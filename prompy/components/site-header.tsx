@@ -60,7 +60,7 @@ export function SiteHeader() {
             href={signedIn ? "/library" : "/auth"}
             className="header-library"
           >
-            {signedIn ? "My library" : "Demo sign in"}
+            {signedIn ? "My library" : "Sign in"}
           </Link>
           <Link href="/create" className="button button-dark header-create">
             Share a prompt <ArrowUpRight size={16} />

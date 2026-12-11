@@ -2,7 +2,7 @@ export const siteConfig = {
   name: "Prompy",
   description: "Useful prompts for real work, study, and life.",
   currency: "INR",
-  demoMode: true,
+  demoMode: false,
   semanticSearchReady: false,
   paymentsReady: false,
 } as const;

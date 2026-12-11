@@ -10,12 +10,14 @@ export type LocalReport = {
 };
 
 const prefix = "prompy:demo:v1:";
-export const storageKeys = {
-  account: `${prefix}account`,
-  stars: `${prefix}stars`,
-  prompts: `${prefix}prompts`,
-  reports: `${prefix}reports`,
-} as const;
+export function storageKeysForUser(userId: string) {
+  const userPrefix = `${prefix}${encodeURIComponent(userId)}:`;
+  return {
+    stars: `${userPrefix}stars`,
+    prompts: `${userPrefix}prompts`,
+    reports: `${userPrefix}reports`,
+  } as const;
+}
 
 export function readArray<T>(
   key: string,

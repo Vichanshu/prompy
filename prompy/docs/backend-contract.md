@@ -1,6 +1,12 @@
 # Backend handoff contract
 
-This document names the data and authorization boundaries expected by the Prompy frontend. The current browser local flows are demos. The backend should replace `lib/catalog.ts`, `lib/search.ts`, and `components/providers/demo-provider.tsx` behind typed server data access functions; keep presentational components focused on rendering.
+This document names the data and authorization boundaries expected by the Prompy frontend. Better Auth now provides account authentication and database-backed sessions; the prompt, star, report, and publication flows remain browser-local demos. Replace `lib/catalog.ts`, `lib/search.ts`, and the local state in `components/providers/demo-provider.tsx` behind typed server data access functions; keep presentational components focused on rendering.
+
+## Authentication currently implemented
+
+Better Auth is configured in `lib/auth.ts` with a PostgreSQL/Drizzle adapter and the schema in `lib/db/schema.ts`; apply `drizzle/0000_auth.sql` before serving auth requests. It supports Google OAuth when credentials are configured, email/password accounts with required email verification, password reset via Resend, seven-day database-backed sessions, and the admin plugin. New accounts receive the `member` role. Admins must be explicitly configured with `ADMIN_USER_IDS` or assigned the `admin` role server-side; never accept role changes from client input. The `/moderation` page checks the authenticated role server-side, but its local preview actions are not persistent moderation endpoints.
+
+Authentication requires `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and a configured Resend sender (`RESEND_API_KEY`, `AUTH_EMAIL_FROM`) for verification and reset emails. Google sign-in additionally needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Browser-local prompt content is not protected by the account session and should not contain confidential information.
 
 ## Resource model
 

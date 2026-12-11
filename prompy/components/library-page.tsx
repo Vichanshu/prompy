@@ -48,7 +48,7 @@ export function LibraryPage({ initialTab }: { initialTab: Tab }) {
       <main className="site-shell standard-page">
         <EmptyState
           title="Your library is personal"
-          description="Use the demo profile to explore the library interface. Real account access comes with the backend."
+          description="Sign in to explore the library interface. Saved items and drafts remain in browser storage."
           href="/auth?next=%2Flibrary"
           action="Enter demo space"
         />

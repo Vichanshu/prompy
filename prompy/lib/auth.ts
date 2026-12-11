@@ -1,9 +1,20 @@
+import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { admin } from "better-auth/plugins";
 import { sendAuthEmail } from "./auth-email";
 import { db } from "./db";
 import * as schema from "./db/schema";
+
+const baseURL = process.env.BETTER_AUTH_URL;
+const secret = process.env.BETTER_AUTH_SECRET;
+
+if (!baseURL) {
+  throw new Error("BETTER_AUTH_URL must be configured before using authentication.");
+}
+if (!secret || secret.length < 32) {
+  throw new Error("BETTER_AUTH_SECRET must be at least 32 characters long.");
+}
 
 const adminUserIds = (process.env.ADMIN_USER_IDS ?? "")
   .split(",")
@@ -12,8 +23,8 @@ const adminUserIds = (process.env.ADMIN_USER_IDS ?? "")
 
 export const auth = betterAuth({
   appName: "Prompy",
-  baseURL: process.env.BETTER_AUTH_URL,
-  secret: process.env.BETTER_AUTH_SECRET,
+  baseURL,
+  secret,
   database: drizzleAdapter(db, {
     provider: "pg",
     schema,
@@ -74,3 +85,7 @@ export const auth = betterAuth({
     }),
   ],
 });
+
+export function isAdminUser(user: { id: string; role?: string | null }) {
+  return user.role === "admin" || adminUserIds.includes(user.id);
+}

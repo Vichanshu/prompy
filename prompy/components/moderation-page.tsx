@@ -52,11 +52,11 @@ export function ModerationPage() {
       <div className="moderation-warning">
         <ShieldAlert size={22} />
         <div>
-          <strong>No real admin authorization</strong>
+          <strong>Prototype moderation data</strong>
           <p>
-            This page is a UI preview. Actions change only browser-local demo
-            records. The backend must restrict moderation to authorized staff
-            and retain an audit trail.
+            Access is restricted to the admin role. These preview actions still
+            change only browser-local records; production moderation requires
+            persistent records and an audit trail.
           </p>
         </div>
       </div>

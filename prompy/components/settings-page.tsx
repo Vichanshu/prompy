@@ -14,8 +14,8 @@ export function SettingsPage() {
           Account settings<em>.</em>
         </h1>
         <p>
-          The account experience is prepared for a future authentication
-          service.
+          Your Prompy identity is managed by Better Auth. Saved prompts and
+          drafts are still stored locally in this prototype.
         </p>
       </div>
       <div className="settings-grid">
@@ -26,7 +26,7 @@ export function SettingsPage() {
             {!ready
               ? "Loading…"
               : signedIn
-                ? "You are using the local demo profile. Public author attribution will be assigned by the backend when you submit a prompt."
+                ? "You are signed in. Public author attribution and synchronized prompt storage are not connected yet."
                 : "You are browsing as a visitor."}
           </p>
           {signedIn ? (
@@ -35,11 +35,11 @@ export function SettingsPage() {
               className="button button-outline"
               onClick={signOut}
             >
-              Leave demo profile
+              Sign out
             </button>
           ) : (
             <Link href="/auth" className="button button-dark">
-              Use demo profile <ArrowRight size={16} />
+              Sign in <ArrowRight size={16} />
             </Link>
           )}
         </section>

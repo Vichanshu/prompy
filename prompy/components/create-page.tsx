@@ -148,7 +148,7 @@ export function CreatePage({ editId }: { editId?: string }) {
       <main className="site-shell standard-page">
         <EmptyState
           title="Create in your demo space"
-          description="Use the demo profile to try the publishing editor. Real author attribution and privacy require the backend."
+          description="Sign in to try the publishing editor. Author attribution and synchronized prompt storage are not connected yet."
           href="/auth?next=%2Fcreate"
           action="Enter demo space"
         />

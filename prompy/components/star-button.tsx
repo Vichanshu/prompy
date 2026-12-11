@@ -27,7 +27,7 @@ export function StarButton({
       title={
         signedIn
           ? "Saved in this browser demo"
-          : "Demo sign in required to star"
+          : "Sign in required to star"
       }
       disabled={!ready}
       onClick={() => {
