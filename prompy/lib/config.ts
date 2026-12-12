@@ -7,12 +7,9 @@ export const siteConfig = {
   paymentsReady: false,
 } as const;
 
-export const formatPrice = (
-  minor: number,
-  currency: string = siteConfig.currency,
-) =>
+export const formatPrice = (minor: number) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
-    currency,
+    currency: siteConfig.currency,
     maximumFractionDigits: 0,
   }).format(minor / 100);

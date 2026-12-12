@@ -75,11 +75,4 @@ export const serverEnv = {
     resendApiKey: read("RESEND_API_KEY"),
   },
   rateLimitEnabled: read("AUTH_RATE_LIMIT") !== "off",
-  /**
-   * Show seeded sample prompts (is_seed) in listings. Defaults to on in
-   * development and off in production; set SHOW_SAMPLE_CONTENT=true or false.
-   */
-  showSampleContent: read("SHOW_SAMPLE_CONTENT")
-    ? read("SHOW_SAMPLE_CONTENT") === "true"
-    : !isProduction,
 };

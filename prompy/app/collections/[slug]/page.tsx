@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { catalog, collections } from "@/lib/catalog";
 import { PromptCard } from "@/components/prompt-card";
-import { catalogCard } from "@/lib/discovery/catalog-cards";
 
 export default async function CollectionPage({
   params,
@@ -31,7 +30,7 @@ export default async function CollectionPage({
       </div>
       <div className="prompt-grid">
         {prompts.map((prompt) => (
-          <PromptCard key={prompt.id} prompt={catalogCard(prompt)} />
+          <PromptCard key={prompt.id} prompt={prompt} />
         ))}
       </div>
     </main>

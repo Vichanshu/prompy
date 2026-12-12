@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { BrowsePage } from "@/components/browse-page";
-import { parseBrowseParams } from "@/lib/discovery/query";
-import { getHub } from "@/lib/server/discovery";
+import { getHub } from "@/lib/catalog";
+import type { CatalogFilters } from "@/lib/search";
 
 export default async function HubPage({
   params,
@@ -11,13 +11,19 @@ export default async function HubPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { slug } = await params;
-  const hub = await getHub(slug);
-  if (!hub) notFound();
-  return (
-    <BrowsePage
-      basePath={`/hubs/${hub.slug}`}
-      query={parseBrowseParams(await searchParams)}
-      fixedHub={hub}
-    />
-  );
+  if (!getHub(slug)) notFound();
+  const query = await searchParams;
+  const filters: CatalogFilters = {};
+  for (const key of [
+    "q",
+    "access",
+    "model",
+    "language",
+    "type",
+    "tag",
+  ] as const) {
+    const value = query[key];
+    if (typeof value === "string") filters[key] = value;
+  }
+  return <BrowsePage filters={filters} fixedHub={slug} />;
 }

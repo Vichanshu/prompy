@@ -1,6 +1,6 @@
 # Backend handoff contract
 
-This document names the data and authorization boundaries expected by the Prompy frontend. The current browser local flows are demos. Browse pages (`/explore`, `/hubs`, `/skills`, `/workflows` and the home page) now read the database through `lib/server/discovery.ts`. The backend should still replace the rest of `lib/catalog.ts` and `components/providers/demo-provider.tsx` behind typed server data access functions; keep presentational components focused on rendering.
+This document names the data and authorization boundaries expected by the Prompy frontend. The current browser local flows are demos. The backend should replace `lib/catalog.ts`, `lib/search.ts`, and `components/providers/demo-provider.tsx` behind typed server data access functions; keep presentational components focused on rendering.
 
 ## Resource model
 

@@ -65,12 +65,3 @@ Prisma does not read CHECK constraints or triggers, so later diffs leave them al
 4. `npm run db:migrate:deploy`, then `npm run db:drift` should print an empty migration.
 
 Never edit an applied migration; add a new one.
-
-## Seeding
-
-`npm run db:seed` adds the eight starting hubs (safe to repeat).
-`npm run db:seed -- --samples --owner=<email>` also publishes the sample prompts from
-`lib/catalog.ts` under that verified account, all marked `is_seed = true`.
-`npm run db:seed -- --remove-samples` deletes them again (hubs and tags stay).
-Listings show samples only when `SHOW_SAMPLE_CONTENT` allows it (on in development, off in
-production unless set), and always label them "Sample".

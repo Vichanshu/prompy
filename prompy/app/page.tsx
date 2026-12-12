@@ -7,33 +7,11 @@ import {
   Compass,
   Sparkles,
 } from "lucide-react";
-import { connection } from "next/server";
-import { collections, creators } from "@/lib/catalog";
-import { listFeaturedPrompts, listHubs } from "@/lib/server/discovery";
-import type { HubSummary, PromptCardData } from "@/lib/discovery/types";
+import { catalog, collections, creators, hubs } from "@/lib/catalog";
 import { PromptCard } from "@/components/prompt-card";
 import { HubCard } from "@/components/hub-card";
 
-/** Database data for the landing page, which must still render if the database is down. */
-async function loadHomeData(): Promise<{
-  featured: PromptCardData[];
-  hubs: HubSummary[];
-}> {
-  await connection();
-  try {
-    const [featured, hubs] = await Promise.all([
-      listFeaturedPrompts(4),
-      listHubs(),
-    ]);
-    return { featured, hubs };
-  } catch (error) {
-    console.error("[prompy] home page data unavailable:", error);
-    return { featured: [], hubs: [] };
-  }
-}
-
-export default async function Home() {
-  const { featured, hubs } = await loadHomeData();
+export default function Home() {
   return (
     <main>
       <TerrainContour />
@@ -53,23 +31,17 @@ export default async function Home() {
             Explore all <ArrowUpRight size={17} />
           </Link>
         </div>
-        {featured.length ? (
-          <div className="prompt-grid featured-grid">
-            {featured.map((prompt) => (
-              <PromptCard key={prompt.id} prompt={prompt} />
-            ))}
-          </div>
-        ) : (
-          <p className="browse-footnote">
-            Published prompts will appear here as soon as creators share them.
-          </p>
-        )}
+        <div className="prompt-grid featured-grid">
+          {catalog.slice(0, 4).map((prompt) => (
+            <PromptCard key={prompt.id} prompt={prompt} />
+          ))}
+        </div>
       </section>
       <section className="section section-tint">
         <div className="site-shell">
           <div className="section-heading">
             <div>
-              <span className="eyebrow">FIELDS TO EXPLORE</span>
+              <span className="eyebrow">EIGHT FIELDS TO EXPLORE</span>
               <h2>
                 Follow your own path<em>.</em>
               </h2>

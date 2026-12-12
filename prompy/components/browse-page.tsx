@@ -1,184 +1,159 @@
 import Link from "next/link";
-import { browseHref, PAGE_SIZE, SORT_LABELS, type BrowseQuery } from "@/lib/discovery/query";
-import type { HubSummary, PromptType } from "@/lib/discovery/types";
-import {
-  listFilterOptions,
-  listHubs,
-  listPublicPrompts,
-  samplesShown,
-} from "@/lib/server/discovery";
-import { FilterForm } from "@/components/browse/filter-form";
-import { HubChips } from "@/components/browse/hub-chips";
-import { Pager } from "@/components/browse/pager";
+import { ArrowRight, Search } from "lucide-react";
+import { catalog, getHub, hubs } from "@/lib/catalog";
+import { filterCatalog, type CatalogFilters } from "@/lib/search";
 import { PromptCard } from "@/components/prompt-card";
 import { EmptyState } from "@/components/ui/empty-state";
 
-const TYPE_TITLES: Record<PromptType, string> = {
-  prompt: "Prompts",
-  skill: "Skills",
-  workflow: "Workflows",
-};
+const models = Array.from(
+  new Set(catalog.flatMap((prompt) => prompt.models)),
+).sort();
+const tags = Array.from(
+  new Set(catalog.flatMap((prompt) => prompt.tags)),
+).sort();
 
-/**
- * The shared listing for /explore, /hubs/[slug], /skills and /workflows.
- * `basePath` is where the filter form and page links point; `fixedHub` and
- * `fixedType` are set by the route and cannot be changed from the form.
- */
-export async function BrowsePage({
-  basePath,
-  query: requested,
+export function BrowsePage({
+  filters,
   fixedHub,
-  fixedType,
 }: {
-  basePath: string;
-  query: BrowseQuery;
-  fixedHub?: HubSummary;
-  fixedType?: PromptType;
+  filters: CatalogFilters;
+  fixedHub?: string;
 }) {
-  const query: BrowseQuery = {
-    ...requested,
-    filters: {
-      ...requested.filters,
-      ...(fixedHub ? { hub: fixedHub.slug } : {}),
-      ...(fixedType ? { type: fixedType } : {}),
-    },
-  };
-  const [page, hubs, options] = await Promise.all([
-    listPublicPrompts(query),
-    listHubs(),
-    listFilterOptions(),
-  ]);
-  // Links and the form show the visitor's own choices, not the route's fixed ones.
-  const chosen = requested.filters;
-  const sort = query.sort;
-  const heading = fixedHub?.name ?? (fixedType ? TYPE_TITLES[fixedType] : "Find your next useful prompt");
-
+  const active = fixedHub ? { ...filters, hub: fixedHub } : filters;
+  const results = filterCatalog(active);
+  const hub = fixedHub ? getHub(fixedHub) : undefined;
   return (
     <main>
       <section className="page-heading site-shell">
-        {fixedHub ? (
-          <nav aria-label="Breadcrumb" className="breadcrumb">
-            <Link href="/explore">Explore</Link>
-            <span aria-hidden="true">/</span>
-            <Link href="/hubs">Hubs</Link>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page">{fixedHub.name}</span>
-          </nav>
-        ) : (
-          <span className="eyebrow">THE DISCOVERY INDEX</span>
-        )}
+        <span className="eyebrow">THE DISCOVERY INDEX / SAMPLE CATALOG</span>
         <h1>
-          {heading}
+          {hub
+            ? hub.name
+            : filters.type === "skill"
+              ? "Skills"
+              : filters.type === "workflow"
+                ? "Workflows"
+                : "Find your next useful prompt"}
           <em>.</em>
         </h1>
         <p>
-          {fixedHub?.description ??
+          {hub?.description ??
             "Browse task-ready ideas, inspect examples, and choose a starting point that fits."}
         </p>
       </section>
-
-      {!fixedHub && hubs.length > 0 && (
-        <HubChips
-          hubs={hubs}
-          basePath={basePath}
-          filters={chosen}
-          sort={sort}
-          activeHub={chosen.hub}
-        />
-      )}
-
       <div className="site-shell browse-layout">
-        <FilterForm
-          basePath={basePath}
-          filters={chosen}
-          sort={sort}
-          hubs={hubs}
-          options={options}
-          hubLocked={Boolean(fixedHub)}
-          typeLocked={Boolean(fixedType)}
-        />
+        <aside className="browse-sidebar">
+          <div className="sidebar-heading">
+            <span>FILTER THE ATLAS</span>
+            <Link href={fixedHub ? `/hubs/${fixedHub}` : "/explore"}>
+              Reset
+            </Link>
+          </div>
+          <form
+            action={fixedHub ? `/hubs/${fixedHub}` : "/explore"}
+            className="filter-form"
+          >
+            <label className="search-field">
+              <Search size={18} />
+              <input
+                name="q"
+                defaultValue={filters.q ?? ""}
+                placeholder={
+                  fixedHub ? "Search this hub" : "Search tasks, tags, authors"
+                }
+                aria-label={fixedHub ? "Search this hub" : "Search prompts"}
+              />
+            </label>
+            {!fixedHub && (
+              <label>
+                Hub
+                <select name="hub" defaultValue={filters.hub ?? ""}>
+                  <option value="">All hubs</option>
+                  {hubs.map((item) => (
+                    <option key={item.slug} value={item.slug}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label>
+              Access
+              <select name="access" defaultValue={filters.access ?? ""}>
+                <option value="">Free & paid</option>
+                <option value="free">Free</option>
+                <option value="paid">Paid</option>
+              </select>
+            </label>
+            <label>
+              Format
+              <select name="type" defaultValue={filters.type ?? ""}>
+                <option value="">All formats</option>
+                <option value="prompt">Prompts</option>
+                <option value="skill">Skills</option>
+                <option value="workflow">Workflows</option>
+              </select>
+            </label>
+            <label>
+              AI tool
+              <select name="model" defaultValue={filters.model ?? ""}>
+                <option value="">Any tool</option>
+                {models.map((model) => (
+                  <option key={model}>{model}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Language
+              <select name="language" defaultValue={filters.language ?? ""}>
+                <option value="">Any language</option>
+                <option>English</option>
+              </select>
+            </label>
+            <label>
+              Tag
+              <select name="tag" defaultValue={filters.tag ?? ""}>
+                <option value="">Any tag</option>
+                {tags.map((tag) => (
+                  <option key={tag}>{tag}</option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" className="button button-dark">
+              Show results <ArrowRight size={16} />
+            </button>
+          </form>
+        </aside>
         <div className="browse-results">
           <div className="results-top">
-            <div aria-live="polite">
-              <strong>{page.total}</strong> {page.total === 1 ? "prompt" : "prompts"}
-              {page.total > PAGE_SIZE && ` · ${SORT_LABELS[sort].toLowerCase()} first`}
+            <div>
+              <strong>{results.length}</strong> sample{" "}
+              {results.length === 1 ? "listing" : "listings"}
             </div>
             <span>
-              {chosen.q
-                ? "Keyword match on titles, summaries and tags"
-                : `Sorted by ${SORT_LABELS[sort].toLowerCase()}`}
+              Keyword + curated hint demo · semantic search needs backend
             </span>
           </div>
-
-          {page.prompts.length ? (
+          {results.length ? (
             <div className="prompt-grid">
-              {page.prompts.map((prompt) => (
+              {results.map((prompt) => (
                 <PromptCard key={prompt.id} prompt={prompt} />
               ))}
             </div>
           ) : (
-            <NoResults
-              total={page.total}
-              hasFilters={Object.keys(chosen).length > 0}
-              basePath={basePath}
-              firstPageHref={browseHref(basePath, { filters: chosen, sort })}
-              inHub={Boolean(fixedHub)}
+            <EmptyState
+              title="No matching prompts yet"
+              description="Try fewer filters or a broader task, such as study, writing, or code."
+              href={fixedHub ? `/hubs/${fixedHub}` : "/explore"}
+              action="Clear filters"
             />
           )}
-
-          <Pager page={page} basePath={basePath} filters={chosen} sort={sort} />
-
           <p className="browse-footnote">
-            Search here matches keywords only; meaning-based search is not set
-            up yet. Star counts come from real stars.
-            {samplesShown() &&
-              " Cards marked Sample are seeded demo content, not real creator listings."}
+            Every listing here is sample content. Public star counts and real
+            reviews will appear only after the backend is connected.
           </p>
         </div>
       </div>
     </main>
-  );
-}
-
-function NoResults({
-  total,
-  hasFilters,
-  basePath,
-  firstPageHref,
-  inHub,
-}: {
-  total: number;
-  hasFilters: boolean;
-  basePath: string;
-  firstPageHref: string;
-  inHub: boolean;
-}) {
-  if (total > 0) {
-    return (
-      <EmptyState
-        title="This page is empty"
-        description="The listing changed since this link was made. Start again from the first page."
-        href={firstPageHref}
-        action="First page"
-      />
-    );
-  }
-  if (hasFilters) {
-    return (
-      <EmptyState
-        title="No matching prompts yet"
-        description="Try fewer filters or a broader word, such as study, writing, or code."
-        href={basePath}
-        action="Clear filters"
-      />
-    );
-  }
-  return (
-    <EmptyState
-      title="Nothing published here yet"
-      description="Published public prompts will appear here as soon as creators share them."
-      href={inHub ? "/hubs" : undefined}
-      action={inHub ? "See other hubs" : undefined}
-    />
   );
 }
