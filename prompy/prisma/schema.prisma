@@ -68,6 +68,16 @@ enum RevisionState {
   @@map("revision_state")
 }
 
+/// How a saved example's output is presented on the detail page.
+enum OutputKind {
+  text
+  code
+  image
+  website
+
+  @@map("output_kind")
+}
+
 enum TagKind {
   topic
   task
@@ -383,6 +393,8 @@ model PromptRevision {
   attribution       String?
   /// Public teaser for paid prompts. Never the full text.
   lockedPreview     String?       @map("locked_preview")
+  /// The AI model the main prompt body works best with, e.g. "Claude Sonnet".
+  bestModel         String?       @map("best_model")
   /// [{ key, label, hint, example }]
   placeholders      Json          @default("[]")
   /// SHA-256 of the normalised body, for duplicate detection.
@@ -397,6 +409,7 @@ model PromptRevision {
   hub             Hub?                @relation(fields: [hubId], references: [id], onDelete: Restrict)
   publishedFor    Prompt?             @relation("PublishedRevision")
   body            PromptRevisionBody?
+  variants        PromptVariant[]
   examples        Example[]
   tags            RevisionTag[]
   reviewDecisions ReviewDecision[]
@@ -426,24 +439,66 @@ model PromptRevisionBody {
   @@map("prompt_revision_body")
 }
 
+/// A version of the prompt written for another AI model. The main body in
+/// prompt_revision_body stays the default; variants add alternatives.
+model PromptVariant {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  revisionId    String   @map("revision_id") @db.Uuid
+  modelName     String   @map("model_name")
+  position      Int      @default(0)
+  /// Shown first and marked "Best" when set.
+  isRecommended Boolean  @default(false) @map("is_recommended")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  revision PromptRevision     @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  body     PromptVariantBody?
+  examples Example[]
+
+  @@unique([revisionId, modelName])
+  @@index([revisionId, position])
+  @@map("prompt_variant")
+}
+
+/// A variant's prompt text, locked exactly like prompt_revision_body.
+/// Read it only through the server function that checks owner or entitlement.
+model PromptVariantBody {
+  variantId String   @id @map("variant_id") @db.Uuid
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  variant PromptVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@map("prompt_variant_body")
+}
+
 /// A saved example run, tied to the exact revision it demonstrates. Always public.
 model Example {
-  id               String    @id @default(uuid(7)) @db.Uuid
-  revisionId       String    @map("revision_id") @db.Uuid
-  position         Int       @default(0)
-  sampleInputLabel String?   @map("sample_input_label")
-  sampleInput      String?   @map("sample_input")
-  sampleAssetKey   String?   @map("sample_asset_key")
+  id               String      @id @default(uuid(7)) @db.Uuid
+  revisionId       String      @map("revision_id") @db.Uuid
+  /// The model variant this example demonstrates. Null means the main prompt.
+  variantId        String?     @map("variant_id") @db.Uuid
+  position         Int         @default(0)
+  sampleInputLabel String?     @map("sample_input_label")
+  sampleInput      String?     @map("sample_input")
+  sampleAssetKey   String?     @map("sample_asset_key")
   output           String
-  modelName        String?   @map("model_name")
-  generatedOn      DateTime? @map("generated_on") @db.Date
+  /// Null lets the server infer the kind from the hub and links.
+  outputKind       OutputKind? @map("output_kind")
+  /// https URL of an image of the output (a screenshot or a generated image).
+  outputImageUrl   String?     @map("output_image_url")
+  /// https URL where the output can be visited. The "Visit output" button needs it.
+  outputUrl        String?     @map("output_url")
+  modelName        String?     @map("model_name")
+  generatedOn      DateTime?   @map("generated_on") @db.Date
   /// Confirms the example uses synthetic or authorised material only.
-  isSynthetic      Boolean   @default(true) @map("is_synthetic")
-  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  isSynthetic      Boolean     @default(true) @map("is_synthetic")
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
 
   revision PromptRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  variant  PromptVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
 
   @@index([revisionId, position])
+  @@index([variantId])
   @@map("example")
 }
 

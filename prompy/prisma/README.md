@@ -20,7 +20,7 @@ Server code imports the client from `lib/db.ts` (server-only).
 | Better Auth | `user`, `session`, `account`, `verification` |
 | Identity | `profile` (public creator profile, `is_official` for the Prompy team) |
 | Taxonomy | `hub`, `tag`, `revision_tag` |
-| Content | `prompt` (listing and lifecycle), `prompt_revision` (immutable snapshot), `prompt_revision_body` (full text, locked), `example` |
+| Content | `prompt` (listing and lifecycle), `prompt_revision` (immutable snapshot), `prompt_revision_body` (full text, locked), `prompt_variant` and `prompt_variant_body` (versions for other AI models, locked), `example` |
 | Library | `star`, `collection`, `collection_item` |
 | Commerce | `purchase_order`, `payment`, `refund`, `entitlement`, `payment_webhook_event` |
 | Trust | `review_decision`, `revision_test`, `report`, `audit_log` |
@@ -48,6 +48,8 @@ Prisma does not read CHECK constraints or triggers, so later diffs leave them al
   examples and tags are frozen; the published revision must be an approved revision of
   the same prompt; orders, reports and search rows must name a revision of their prompt;
   an entitlement needs a paid order for the same buyer, prompt and revision;
+  variants and their bodies freeze with their revision; an example's variant must belong
+  to the example's revision; example output links and images must be https URLs;
   `audit_log` and `review_decision` are append-only.
 - `search_document.search_tsv` is a generated column, and
   `search_document_embedding_hnsw_idx` is an HNSW index (`vector_cosine_ops`).
