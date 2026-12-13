@@ -1,0 +1,72 @@
+# Security rules and review checklist
+
+Use this as a checklist when planning and before opening a pull request. The
+second half lists the bug classes CodeRabbit actually found in earlier PRs, so
+new work can avoid them up front.
+
+## Non-negotiable rules
+
+- [ ] **Paid lock on the server.** Decide access before reading any prompt body
+      (`lib/prompt-detail/access.ts`). For a locked prompt, do not query
+      `prompt_revision_body` or `prompt_variant_body` at all. Locked text must not
+      reach HTML, JSON, metadata, search indexes, exports, logs or caches. CSS
+      blur covers filler lines, never real text.
+- [ ] **Unlock only from verified state.** Free prompt, the owner, or an active
+      entitlement created from a verified paid order. A browser redirect never
+      grants access. A revoked entitlement locks again.
+- [ ] **Owner-only private data.** Drafts and private prompts are read and written
+      only after checking the session owner; a missing or someone else's record
+      is a 404 (do not confirm it exists).
+- [ ] **Never trust the client** for owner id, creator id, status, price,
+      visibility or entitlement. Take the owner from the session.
+- [ ] **Sign-in gate.** `proxy.ts` allows only `/`, `/auth*`, Better Auth's
+      `/api/auth/*`, static files (and, on PR #29, the public avatar route).
+      Prompy API routes return 401 and re-check the session themselves.
+- [ ] **API wrapper.** Write routes use `withAuth` (`lib/server/api.ts`): verified
+      session, trusted origin, permission check, `private, no-store`.
+- [ ] **Public views exclude private data.** Public counts, tag lists, hub pages,
+      profiles and search use only published public prompts.
+- [ ] **Validate input on the server** with the same module the form uses
+      (for example `lib/drafts/validation.ts`). Cap request body size. Refuse
+      unknown keys. Render user content as text, never HTML.
+- [ ] **Database is the last line.** Add CHECKs and triggers for invariants
+      (prices, publish state, frozen revisions, https-only links, immutable slugs).
+- [ ] **Uploads.** Check type by magic bytes, cap size, sign uploads on the
+      server, never accept SVG uploads, serve generated SVG only through `<img>`
+      with a strict CSP and `nosniff`.
+- [ ] **Rate limits and abuse controls** for creation, reports, stars, checkout,
+      search and auth.
+- [ ] **Secrets stay server-side**, by name only in docs.
+
+## Bug classes found in review (CodeRabbit), with the fix pattern
+
+From PR #26 (prompt editor) and PR #27 (details page). All were fixed.
+
+| Class | What went wrong | Do this instead |
+| --- | --- | --- |
+| Body size limit | Size checked after reading the whole body | Read in chunks and stop at the limit |
+| Cross-user data leak | Tag options in the editor included other users' private draft tags | Only offer tags from the caller's own drafts or published public prompts |
+| Race on quota / create | Quota check and insert were separate, so parallel requests passed | Serialize per owner (lock) inside the same transaction; check-and-write in one statement |
+| Read after commit | Created draft read back after the transaction | Read inside the transaction |
+| Type confusion | Object price coerced to a string before validation | Check the type before converting |
+| Silent data loss | Non-Latin tag names dropped by the slug function | Generate a stable fallback slug; refuse true clashes with a clear message |
+| Slug reuse across kinds | Same slug reused for a tag of another kind | Check kind before reusing |
+| Stale async responses | Older autosave or request result overwrote newer state or URL | Apply only the newest response; ignore obsolete ones |
+| Lost edits on navigation | Switching drafts discarded unsaved edits | Guard navigation; warn before leaving |
+| Migration parent moves | A variant or variant body could move to another parent | Trigger forbids changing the parent; check source on update |
+| Cross-row consistency | Example's variant could belong to another revision | Trigger keeps related rows on the same revision |
+| Data shown from two sources | Catalog cards linked to pages that did not exist in the DB | One source of truth per page; hide cards without a target |
+| Money formatting | Fractional prices rounded away | Keep minor units; format with and without decimals correctly |
+| Accessibility | Tab widget missing keyboard and panel behavior; input not tied to label; focus ring removed | Native elements or full ARIA pattern; visible focus |
+| Layout overflow | Long model names widened a phone panel | Clamp widths, allow wrapping |
+
+PR #28 and PR #29 plans included a table mapping each class above to how the
+change avoids it. Keep doing that in plans.
+
+## Known incidents
+
+- **Sign-out 403 / Google `redirect_uri_mismatch` (2026-12-13).** Production
+  trusted only the apex domain while Vercel redirects to `www`. Fix:
+  `BETTER_AUTH_URL` is the `https://www.prompy.tech` origin and the Google
+  redirect URI is registered for `www`. Changing the env needs a fresh deploy
+  (see `architecture.md`).

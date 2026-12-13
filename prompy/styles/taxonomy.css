@@ -1,0 +1,174 @@
+/* Tags: chips, tag links, the /tags index and active filters (issue #6). */
+
+.card-tags,
+.tag-links,
+.tag-chips ul,
+.tag-index ul,
+.active-filters ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card-tags {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.card-tags li {
+  min-width: 0;
+  max-width: 100%;
+}
+.card-tags a {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.card-tags a:hover,
+.tag-links a:hover {
+  text-decoration: underline;
+}
+
+/* Tag lists in the details page aside. */
+.tag-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.tag-links li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tag-links a {
+  color: var(--blue);
+}
+.detail-aside > div .tag-links span {
+  color: inherit;
+  font-size: inherit;
+}
+
+/* Chips: quick tag filters on hub pages and the /tags index. */
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding-top: 22px;
+}
+.tag-chips-label {
+  color: var(--muted);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tag-chips ul,
+.tag-index ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.tag-chips li,
+.tag-index li {
+  min-width: 0;
+  max-width: 100%;
+}
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid #bdc1b4;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tag-chip > span:not(.sr-only) {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+}
+a.tag-chip:hover {
+  background: #e7e8de;
+}
+.tag-chip.active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--light);
+}
+.tag-chip.active > span:not(.sr-only) {
+  color: #c9cec0;
+}
+.tag-chip.active:hover {
+  background: #2c2f29;
+}
+.tag-chip.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tag-index {
+  margin-top: 36px;
+}
+.tag-index h2 {
+  margin: 0 0 14px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 30px;
+}
+
+/* The visitor's filters above the results, each removable. */
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0 0 22px;
+}
+.active-filters ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.active-filters li {
+  min-width: 0;
+  max-width: 100%;
+}
+.active-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 5px 10px 5px 12px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.active-filter span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.active-filter svg {
+  flex: 0 0 auto;
+}
+.active-filter:hover {
+  background: var(--ink);
+  color: var(--light);
+}
+
+.filter-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}

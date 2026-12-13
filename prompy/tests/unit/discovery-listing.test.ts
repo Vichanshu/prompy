@@ -36,11 +36,11 @@ const row: CardRow = {
   publishedRevision: {
     title: "Decode a client brief",
     summary: "See what's missing.",
-    hub: { slug: "work", name: "Work & productivity", imageKey: "observatory.webp" },
+    hub: { slug: "work", name: "Work & productivity", imageKey: "observatory.webp", isActive: true },
     tags: [
-      { tag: { name: "planning", kind: "topic" } },
-      { tag: { name: "ChatGPT", kind: "ai_tool" } },
-      { tag: { name: "brief", kind: "topic" } },
+      { tag: { slug: "planning", name: "planning", kind: "topic" } },
+      { tag: { slug: "chatgpt", name: "ChatGPT", kind: "ai_tool" } },
+      { tag: { slug: "brief", name: "brief", kind: "topic" } },
     ],
   },
 };
@@ -69,7 +69,10 @@ describe("listing privacy", () => {
       "access", "author", "currency", "hub", "id", "isSample", "priceMinor",
       "slug", "starCount", "summary", "tags", "title", "type",
     ]);
-    assert.deepEqual(card.tags, ["brief", "planning"]);
+    assert.deepEqual(card.tags, [
+      { slug: "brief", name: "brief" },
+      { slug: "planning", name: "planning" },
+    ]);
     assert.deepEqual(card.author, {
       handle: "maya",
       href: "/creator/maya",
@@ -89,6 +92,12 @@ describe("listing privacy", () => {
     assert.equal(toCard({ ...row, owner: { ...row.owner!, banned: true, banExpires: later } }).author.href, null);
     const expired = new Date(Date.now() - 86_400_000);
     assert.equal(toCard({ ...row, owner: { ...row.owner!, banned: true, banExpires: expired } }).author.href, "/creator/maya");
+  });
+
+  it("shows no hub for a hidden hub, since its page is gone", () => {
+    const revision = row.publishedRevision!;
+    const hidden = { ...row, publishedRevision: { ...revision, hub: { ...revision.hub!, isActive: false } } };
+    assert.equal(toCard(hidden).hub, null);
   });
 
   it("credits a deleted owner without failing", () => {
@@ -127,6 +136,21 @@ describe("keyset pagination", () => {
 describe("filters", () => {
   it("adds nothing without filters", () => {
     assert.deepEqual(filtersWhere({}), []);
+  });
+
+  it("requires every chosen tag", () => {
+    assert.deepEqual(filtersWhere({ tags: ["notes", "u-1a2b3c4d"] }), [
+      {
+        publishedRevision: {
+          is: {
+            AND: [
+              { tags: { some: { tag: { slug: "notes" } } } },
+              { tags: { some: { tag: { slug: "u-1a2b3c4d" } } } },
+            ],
+          },
+        },
+      },
+    ]);
   });
 
   it("limits AI tool filters to ai_tool tags", () => {

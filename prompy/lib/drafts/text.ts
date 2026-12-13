@@ -41,6 +41,15 @@ export function normaliseTag(raw: string): { name: string; slug: string } | null
   return { name, slug };
 }
 
+/** Whether a tag slug is the hashed form used for names with no Latin letters. */
+export const isHashedTagSlug = (slug: string) => /^u-[0-9a-f]{8}$/.test(slug);
+
+/** Whether two tag names are the same tag name (case and spacing ignored). */
+export const sameTagName = (a: string, b: string) => {
+  const key = (name: string) => name.trim().replace(/\s+/g, " ").normalize("NFC").toLowerCase();
+  return key(a) === key(b);
+};
+
 /** Normalises a list of tags: removes blanks and duplicates (by slug), keeps order. */
 export function normaliseTags(raw: string[]): { name: string; slug: string }[] {
   const seen = new Set<string>();

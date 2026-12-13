@@ -3,7 +3,8 @@ import { listPublicPrompts } from "@/lib/server/discovery";
 import { privateJson, withAuth } from "@/lib/server/api";
 
 /**
- * GET /api/prompts?hub=&type=&access=&tag=&tool=&language=&q=&sort=&cursor=
+ * GET /api/prompts?hub=&type=&access=&tag=&tag=&tool=&language=&q=&sort=&cursor=
+ * `tag` may repeat (up to 3, all required); the response's `filters.tags` lists them.
  * One page of published public prompts (metadata only, never prompt text).
  * Signed-in users only, like every page except the landing page.
  */

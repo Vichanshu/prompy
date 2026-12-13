@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
 import {
   languageName,
+  MAX_TAGS,
   SORT_LABELS,
   SORTS,
   type BrowseFilters,
@@ -12,7 +13,11 @@ import type { BrowseFilterOptions, HubSummary } from "@/lib/discovery/types";
 /**
  * The sidebar search and filter form. It is a plain GET form, so every choice
  * ends up in the URL. `hubLocked` and `typeLocked` hide the controls a route
- * already fixes (hub pages, /skills, /workflows).
+ * already fixes (hub pages, tag pages, /skills, /workflows).
+ *
+ * Tags combine: the ones already chosen ride along as hidden fields (they are
+ * shown and removed through the active filter chips), and the Tag menu adds
+ * one more until the limit is reached.
  */
 export function FilterForm({
   basePath,
@@ -22,6 +27,7 @@ export function FilterForm({
   options,
   hubLocked,
   typeLocked,
+  lockedTags = 0,
 }: {
   basePath: string;
   filters: BrowseFilters;
@@ -30,7 +36,12 @@ export function FilterForm({
   options: BrowseFilterOptions;
   hubLocked: boolean;
   typeLocked: boolean;
+  /** Tags the route already fixes, which count towards the limit. */
+  lockedTags?: number;
 }) {
+  const chosenTags = filters.tags ?? [];
+  const canAddTag = chosenTags.length + lockedTags < MAX_TAGS;
+  const addable = options.tags.filter((tag) => !chosenTags.includes(tag.slug));
   return (
     <aside className="browse-sidebar">
       <div className="sidebar-heading">
@@ -90,13 +101,26 @@ export function FilterForm({
             </option>
           ))}
         </Select>
-        <Select label="Tag" name="tag" value={filters.tag} anyLabel="Any tag">
-          {options.tags.map((tag) => (
-            <option key={tag.slug} value={tag.slug}>
-              {tag.name}
-            </option>
-          ))}
-        </Select>
+        {chosenTags.map((slug) => (
+          <input key={slug} type="hidden" name="tag" value={slug} />
+        ))}
+        {canAddTag ? (
+          <Select
+            label={chosenTags.length || lockedTags ? "Add a tag" : "Tag"}
+            name="tag"
+            anyLabel={chosenTags.length || lockedTags ? "No other tag" : "Any tag"}
+          >
+            {addable.map((tag) => (
+              <option key={tag.slug} value={tag.slug}>
+                {tag.name}
+              </option>
+            ))}
+          </Select>
+        ) : (
+          <p className="filter-note">
+            Up to {MAX_TAGS} tags at once. Remove one above the results to pick another.
+          </p>
+        )}
         <button type="submit" className="button button-dark">
           Show results <ArrowRight size={16} aria-hidden="true" />
         </button>

@@ -1,5 +1,6 @@
 import type { Access, PromptType, PublicationStatus, Visibility } from "@/lib/domain";
 import type { AvatarView } from "@/lib/profiles/avatar";
+import type { TagLink } from "@/lib/discovery/types";
 
 /** How an example's output is presented. Add a kind here and a renderer in components/prompt-detail/outputs. */
 export const OUTPUT_KINDS = ["text", "code", "image", "website"] as const;
@@ -67,9 +68,9 @@ export type PromptDetail = {
   title: string;
   summary: string;
   hub: { slug: string; name: string } | null;
-  tags: string[];
+  tags: TagLink[];
   /** Tools the prompt is tagged as working with. */
-  aiTools: string[];
+  aiTools: TagLink[];
   language: string;
   access: Access;
   /** Minor units (paise). Null when free. */

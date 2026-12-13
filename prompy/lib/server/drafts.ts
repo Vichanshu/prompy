@@ -5,15 +5,18 @@ import { Prisma } from "@/lib/generated/prisma/client";
 import { LIMITS } from "@/lib/drafts/limits";
 import {
   detectPlaceholders,
+  isHashedTagSlug,
   makePromptSlug,
   minorToRupees,
   normaliseForHash,
   placeholderLabel,
+  sameTagName,
 } from "@/lib/drafts/text";
 import type { DraftRecord, DraftSummary } from "@/lib/drafts/types";
 import type { DraftValues } from "@/lib/drafts/validation";
 import { publicPromptWhere } from "@/lib/discovery/listing";
 import { serverEnv } from "./env";
+import { lockOwnedPrompt } from "./prompt-lock";
 import { HttpError } from "./http-error";
 
 /**
@@ -27,8 +30,10 @@ type Tx = Prisma.TransactionClient;
 const EDITABLE_STATUSES = ["draft", "changes_requested"] as const;
 export const EDITABLE_REVISION_STATES = ["editing", "changes_requested"] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Longest a draft creation transaction may run, including its wait for the owner lock. */
+const CREATE_TIMEOUT_MS = 20_000;
 
-const notFound = () => new HttpError(404, "Draft not found.");
+const notFound = () => new HttpError(404, "Prompt not found.");
 const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 
@@ -61,7 +66,9 @@ export async function createDraft(
         });
         await applyValues(tx, prompt.id, prompt.revisions[0]!.id, values);
         return readOwned(tx, ownerId, prompt.id);
-      });
+      // Requests for one owner queue on the lock above, so the time limit
+      // covers the wait as well as the work (Prisma's default is 5 seconds).
+      }, { timeout: CREATE_TIMEOUT_MS });
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
     }
@@ -146,6 +153,8 @@ export async function listEditorOptions(ownerId: string) {
 // ---------------------------------------------------------------------------
 
 async function findEditable(tx: Tx, ownerId: string, promptId: string) {
+  // Wait for a delete or visibility change on this prompt, then read it fresh.
+  await lockOwnedPrompt(tx, ownerId, promptId);
   const prompt = await tx.prompt.findFirst({
     where: { id: promptId, ownerId },
     select: {
@@ -241,6 +250,10 @@ async function applyValues(tx: Tx, promptId: string, revisionId: string, values:
  * tool). An existing tag is reused only if it is the same kind of thing: a name
  * already used as an AI tool cannot be reused as a topic, or the other way
  * round, so nothing is silently moved or dropped.
+ *
+ * Names with no Latin letters share a short hashed slug (see normaliseTag). If
+ * two different names ever hash to the same slug, saving stops with a clear
+ * message instead of attaching the other name's tag.
  */
 async function replaceTags(tx: Tx, revisionId: string, values: DraftValues) {
   const wanted = [
@@ -255,12 +268,16 @@ async function replaceTags(tx: Tx, revisionId: string, values: DraftValues) {
   });
   const rows = await tx.tag.findMany({
     where: { slug: { in: wanted.map((tag) => tag.slug) } },
-    select: { id: true, slug: true, kind: true },
+    select: { id: true, slug: true, name: true, kind: true },
   });
   const bySlug = new Map(rows.map((row) => [row.slug, row]));
   for (const tag of wanted) {
     const existing = bySlug.get(tag.slug);
-    if (!existing) throw new HttpError(500, "Could not save the tags. Try again.");
+    // Removed by an admin between the insert and this read.
+    if (!existing) throw new HttpError(409, "The tags changed while saving. Save again.");
+    if (isHashedTagSlug(existing.slug) && !sameTagName(existing.name, tag.name)) {
+      throw new HttpError(400, `"${tag.name}" clashes with the existing tag "${existing.name}". Reword it slightly.`);
+    }
     if ((existing.kind === "ai_tool") !== (tag.kind === "ai_tool")) {
       const usedAs = existing.kind === "ai_tool" ? "an AI tool" : "a topic tag";
       const wantedAs = tag.kind === "ai_tool" ? "Works with" : "Tags";
@@ -295,7 +312,7 @@ async function readOwned(client: Tx | typeof db, ownerId: string, promptId: stri
           requirements: true,
           limitations: true,
           attribution: true,
-          hub: { select: { slug: true } },
+          hub: { select: { slug: true, isActive: true } },
           body: { select: { body: true } },
           examples: {
             orderBy: { position: "asc" },
@@ -322,7 +339,8 @@ async function readOwned(client: Tx | typeof db, ownerId: string, promptId: stri
     fields: {
       title: revision.title,
       summary: revision.summary,
-      hub: revision.hub?.slug ?? "",
+      // A hidden hub cannot be chosen again, so the editor shows none.
+      hub: revision.hub?.isActive ? revision.hub.slug : "",
       language: revision.language,
       tags: tagNames("topic"),
       aiTools: tagNames("ai_tool"),

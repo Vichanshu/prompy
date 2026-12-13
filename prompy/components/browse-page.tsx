@@ -1,14 +1,27 @@
 import Link from "next/link";
-import { browseHref, PAGE_SIZE, SORT_LABELS, type BrowseQuery } from "@/lib/discovery/query";
-import type { HubSummary, PromptType } from "@/lib/discovery/types";
 import {
+  browseHref,
+  cleanTags,
+  MAX_TAGS,
+  PAGE_SIZE,
+  SORT_LABELS,
+  tagTitle,
+  type BrowseFilters,
+  type BrowseQuery,
+} from "@/lib/discovery/query";
+import type { HubSummary, PromptType, TagLink } from "@/lib/discovery/types";
+import {
+  getPublicTags,
   listFilterOptions,
   listHubs,
   listPublicPrompts,
+  listPublicTags,
   samplesShown,
 } from "@/lib/server/discovery";
+import { ActiveFilters } from "@/components/browse/active-filters";
 import { FilterForm } from "@/components/browse/filter-form";
 import { HubChips } from "@/components/browse/hub-chips";
+import { TagChips } from "@/components/browse/tag-chips";
 import { Pager } from "@/components/browse/pager";
 import { PromptCard } from "@/components/prompt-card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -19,50 +32,93 @@ const TYPE_TITLES: Record<PromptType, string> = {
   workflow: "Workflows",
 };
 
+/** Most-used tags shown as quick filters on a hub page. */
+const HUB_TAG_CHIPS = 12;
+
 /**
- * The shared listing for /explore, /hubs/[slug], /skills and /workflows.
- * `basePath` is where the filter form and page links point; `fixedHub` and
- * `fixedType` are set by the route and cannot be changed from the form.
+ * The visitor's own filters on a route that fixes some of them. Values the
+ * route sets are dropped (so links never carry a second hub or type), the
+ * route's tag is not repeated, and extra tags are trimmed so the total stays
+ * within MAX_TAGS.
+ */
+function visitorFilters(
+  filters: BrowseFilters,
+  fixed: { hub: boolean; type: boolean; tag?: TagLink },
+): BrowseFilters {
+  const result: BrowseFilters = { ...filters };
+  if (fixed.hub) delete result.hub;
+  if (fixed.type) delete result.type;
+  if (fixed.tag) {
+    const fixedSlug = fixed.tag.slug;
+    const tags = (filters.tags ?? []).filter((slug) => slug !== fixedSlug).slice(0, MAX_TAGS - 1);
+    if (tags.length) result.tags = tags;
+    else delete result.tags;
+  }
+  return result;
+}
+
+/**
+ * The shared listing for /explore, /hubs/[slug], /tags/[slug], /skills and
+ * /workflows. `basePath` is where the filter form and page links point;
+ * `fixedHub`, `fixedTag` and `fixedType` are set by the route and cannot be
+ * changed from the form.
  */
 export async function BrowsePage({
   basePath,
   query: requested,
   fixedHub,
+  fixedTag,
   fixedType,
 }: {
   basePath: string;
   query: BrowseQuery;
   fixedHub?: HubSummary;
+  fixedTag?: TagLink & { aiTool: boolean };
   fixedType?: PromptType;
 }) {
+  // Links and the form show the visitor's own choices, not the route's fixed ones.
+  const chosen = visitorFilters(requested.filters, {
+    hub: Boolean(fixedHub),
+    type: Boolean(fixedType),
+    tag: fixedTag,
+  });
   const query: BrowseQuery = {
     ...requested,
     filters: {
-      ...requested.filters,
+      ...chosen,
       ...(fixedHub ? { hub: fixedHub.slug } : {}),
       ...(fixedType ? { type: fixedType } : {}),
+      ...(fixedTag ? { tags: cleanTags([fixedTag.slug, ...(chosen.tags ?? [])]) } : {}),
     },
   };
-  const [page, hubs, options] = await Promise.all([
+  const [page, hubs, options, chosenTags, hubTags] = await Promise.all([
     listPublicPrompts(query),
     listHubs(),
     listFilterOptions(),
+    getPublicTags(chosen.tags ?? []),
+    fixedHub ? listPublicTags({ hub: fixedHub.slug, limit: HUB_TAG_CHIPS }) : Promise.resolve([]),
   ]);
-  // Links and the form show the visitor's own choices, not the route's fixed ones.
-  const chosen = requested.filters;
   const sort = query.sort;
-  const heading = fixedHub?.name ?? (fixedType ? TYPE_TITLES[fixedType] : "Find your next useful prompt");
+  const lockedTags = fixedTag ? 1 : 0;
+  const heading =
+    fixedHub?.name ??
+    (fixedTag ? tagTitle(fixedTag) : fixedType ? TYPE_TITLES[fixedType] : "Find your next useful prompt");
+  const description =
+    fixedHub?.description ??
+    (fixedTag
+      ? `Published prompts ${fixedTag.aiTool ? "that work with" : "tagged"} ${fixedTag.name}. Add filters to narrow them down.`
+      : "Browse task-ready ideas, inspect examples, and choose a starting point that fits.");
 
   return (
     <main>
       <section className="page-heading site-shell">
-        {fixedHub ? (
+        {fixedHub || fixedTag ? (
           <nav aria-label="Breadcrumb" className="breadcrumb">
             <Link href="/explore">Explore</Link>
             <span aria-hidden="true">/</span>
-            <Link href="/hubs">Hubs</Link>
+            {fixedHub ? <Link href="/hubs">Hubs</Link> : <Link href="/tags">Tags</Link>}
             <span aria-hidden="true">/</span>
-            <span aria-current="page">{fixedHub.name}</span>
+            <span aria-current="page">{fixedHub?.name ?? fixedTag?.name}</span>
           </nav>
         ) : (
           <span className="eyebrow">THE DISCOVERY INDEX</span>
@@ -71,11 +127,18 @@ export async function BrowsePage({
           {heading}
           <em>.</em>
         </h1>
-        <p>
-          {fixedHub?.description ??
-            "Browse task-ready ideas, inspect examples, and choose a starting point that fits."}
-        </p>
+        <p>{description}</p>
       </section>
+
+      {fixedHub && (
+        <TagChips
+          label="Popular tags in this hub"
+          tags={hubTags}
+          basePath={basePath}
+          filters={chosen}
+          sort={sort}
+        />
+      )}
 
       {!fixedHub && hubs.length > 0 && (
         <HubChips
@@ -96,6 +159,7 @@ export async function BrowsePage({
           options={options}
           hubLocked={Boolean(fixedHub)}
           typeLocked={Boolean(fixedType)}
+          lockedTags={lockedTags}
         />
         <div className="browse-results">
           <div className="results-top">
@@ -110,6 +174,13 @@ export async function BrowsePage({
             </span>
           </div>
 
+          <ActiveFilters
+            basePath={basePath}
+            filters={chosen}
+            sort={sort}
+            names={{ hubs, tags: chosenTags, aiTools: options.aiTools }}
+          />
+
           {page.prompts.length ? (
             <div className="prompt-grid">
               {page.prompts.map((prompt) => (
@@ -123,6 +194,7 @@ export async function BrowsePage({
               basePath={basePath}
               firstPageHref={browseHref(basePath, { filters: chosen, sort })}
               inHub={Boolean(fixedHub)}
+              inTag={Boolean(fixedTag)}
             />
           )}
 
@@ -146,12 +218,14 @@ function NoResults({
   basePath,
   firstPageHref,
   inHub,
+  inTag,
 }: {
   total: number;
   hasFilters: boolean;
   basePath: string;
   firstPageHref: string;
   inHub: boolean;
+  inTag: boolean;
 }) {
   if (total > 0) {
     return (
@@ -177,8 +251,8 @@ function NoResults({
     <EmptyState
       title="Nothing published here yet"
       description="Published public prompts will appear here as soon as creators share them."
-      href={inHub ? "/hubs" : undefined}
-      action={inHub ? "See other hubs" : undefined}
+      href={inHub ? "/hubs" : inTag ? "/tags" : undefined}
+      action={inHub ? "See other hubs" : inTag ? "See other tags" : undefined}
     />
   );
 }

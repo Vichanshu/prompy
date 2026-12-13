@@ -65,10 +65,10 @@ const revision: RevisionRow = {
   attribution: null,
   lockedPreview: "Generates a complete landing page.",
   bestModel: "Claude Sonnet",
-  hub: { slug: "coding", name: "Coding & technology" },
+  hub: { slug: "coding", name: "Coding & technology", isActive: true },
   tags: [
-    { tag: { name: "web", kind: "topic" } },
-    { tag: { name: "Claude", kind: "ai_tool" } },
+    { tag: { slug: "web", name: "web", kind: "topic" } },
+    { tag: { slug: "claude", name: "Claude", kind: "ai_tool" } },
   ],
   variants: [{ id: "var-gpt", modelName: "GPT-5", position: 0, isRecommended: false }],
   examples: [
@@ -186,6 +186,17 @@ describe("prompt detail serializer", () => {
     assert.equal(gpt.examples[0]!.id, "ex-main");
   });
 
+  it("does not link a hidden hub, but still uses it to pick the output kind", () => {
+    const detail = toPromptDetail(
+      listing("free"),
+      { ...revision, hub: { ...revision.hub!, isActive: false } },
+      { isOwner: false, entitled: false, unlocked: true },
+      bodies,
+    );
+    assert.equal(detail.hub, null);
+    assert.equal(detail.versions[0]!.examples[0]!.kind, "website");
+  });
+
   it("shows a website output with a visit link and site info", () => {
     const detail = toPromptDetail(
       listing("free"),
@@ -201,8 +212,9 @@ describe("prompt detail serializer", () => {
       iconUrl: "https://bakery.example.com/favicon.ico",
     });
     assert.equal(example.generatedOn, "2026-12-01");
-    assert.deepEqual(detail.aiTools, ["Claude"]);
-    assert.deepEqual(detail.tags, ["web"]);
+    assert.deepEqual(detail.aiTools, [{ slug: "claude", name: "Claude" }]);
+    assert.deepEqual(detail.tags, [{ slug: "web", name: "web" }]);
+    assert.deepEqual(detail.hub, { slug: "coding", name: "Coding & technology" });
   });
 
   it("has no visit link when the stored link is unsafe", () => {

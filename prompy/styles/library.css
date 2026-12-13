@@ -1,0 +1,120 @@
+/* Library rows, tabs as links, confirmation dialog. Builds on workspace.css. */
+.library-tabs a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 15px;
+  font-size: 13px;
+}
+.library-tabs a.active {
+  background: var(--ink);
+  color: white;
+}
+.library-tabs a span {
+  color: #899482;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+}
+.library-tabs a.button {
+  justify-content: center;
+}
+.library-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.library-row {
+  grid-template-columns: 45px minmax(0, 1fr) auto;
+  list-style: none;
+  min-width: 0;
+}
+.library-row-main {
+  min-width: 0;
+}
+.library-row h3 {
+  overflow-wrap: anywhere;
+}
+.library-row .local-item-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 360px;
+}
+.row-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+.row-hint:empty {
+  display: none;
+}
+.library-pager {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+#library-results:focus,
+#library-heading:focus {
+  outline: none;
+}
+.delete-local-button {
+  padding: 8px;
+  cursor: pointer;
+}
+.delete-local-button:disabled,
+.library-row button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.button-danger {
+  background: #8f483d;
+  color: white;
+  border: 1px solid #8f483d;
+}
+.button-danger:hover:not(:disabled) {
+  background: #763a31;
+}
+.confirm-dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 26px;
+  border: 1px solid var(--line);
+  background: var(--light);
+  color: var(--ink);
+}
+.confirm-dialog::backdrop {
+  background: rgb(20 24 18 / 55%);
+}
+.confirm-dialog h2 {
+  margin: 0 0 10px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 30px;
+  font-weight: 600;
+}
+.confirm-dialog p {
+  margin: 0 0 14px;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.confirm-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .library-row {
+    grid-template-columns: 38px minmax(0, 1fr);
+  }
+  .library-row .local-item-actions {
+    grid-column: 2;
+  }
+  .library-row .local-item-actions {
+    justify-content: flex-start;
+    max-width: none;
+  }
+  .row-hint {
+    text-align: left;
+  }
+}

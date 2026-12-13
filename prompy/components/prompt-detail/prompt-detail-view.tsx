@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, LockKeyhole } from "lucide-react";
 import { formatPrice } from "@/lib/config";
 import type { PromptDetail } from "@/lib/prompt-detail/types";
 import { StarButton } from "@/components/star-button";
+import { TagLinks } from "@/components/tag-links";
 import { AuthorLine } from "./author-line";
 import { DetailPanels } from "./detail-panels";
 import { ModelBadge } from "./model-badge";
@@ -23,6 +24,8 @@ function priceLabel(detail: PromptDetail) {
 
 /** The prompt details page. Server rendered; only the panels are interactive. */
 export function PromptDetailView({ detail }: { detail: PromptDetail }) {
+  // Tag pages list only published public prompts, so only those link to them.
+  const listed = detail.status === "published" && detail.visibility === "public";
   const ownerNote = detail.viewer.isOwner
     ? (STATUS_NOTE[detail.status] ?? (detail.visibility === "private" ? "Private · only you can see this" : null))
     : null;
@@ -119,7 +122,7 @@ export function PromptDetailView({ detail }: { detail: PromptDetail }) {
           {detail.aiTools.length > 0 && (
             <div>
               <span>Works with</span>
-              <b>{detail.aiTools.join(", ")}</b>
+              <TagLinks tags={detail.aiTools} label="Works with" linked={listed} />
             </div>
           )}
           <div>
@@ -133,7 +136,7 @@ export function PromptDetailView({ detail }: { detail: PromptDetail }) {
           {detail.tags.length > 0 && (
             <div>
               <span>Tags</span>
-              <b>{detail.tags.join(" · ")}</b>
+              <TagLinks tags={detail.tags} label="Tags" hash linked={listed} />
             </div>
           )}
           <div>

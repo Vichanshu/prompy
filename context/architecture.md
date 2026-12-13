@@ -1,0 +1,164 @@
+# Architecture
+
+Snapshot of `main` at `d90bf50` (2026-12-13, PR #28 merged). Open PRs are noted
+where they change this picture.
+
+## Stack
+
+| Layer | Choice |
+| --- | --- |
+| Framework | Next.js 16 (App Router), React 19, TypeScript 5 |
+| Styling | Tailwind CSS 3 plus route-specific CSS in `prompy/styles/` |
+| Database | PostgreSQL on Neon, with pgvector for search embeddings |
+| ORM | Prisma 7 with `@prisma/adapter-pg`; client generated to `lib/generated/prisma` |
+| Auth | Better Auth 1.7 with the Prisma adapter and admin plugin (roles, bans) |
+| Email | Better Auth Infra, or Resend, or dev console fallback |
+| Avatars (PR #29, open) | DiceBear Voxel Art generated server-side; photo uploads to Cloudinary |
+| Tests | Node's built-in runner (`node:test`), no Vitest/Jest |
+| Hosting | Vercel, deployed by a GitHub Actions workflow |
+
+## Repository layout
+
+```
+/                         repo root
+├─ .github/workflows/     deploy.yml (build + prebuilt deploy to Vercel)
+├─ context/               this folder
+├─ blue_website_trial/    old "Atelier AI" prototype, kept for reference only (retired)
+└─ prompy/                the app
+   ├─ app/                routes (pages and app/api/* route handlers)
+   ├─ components/         UI, grouped by feature (browse, create, prompt-detail, auth, ui ...)
+   ├─ lib/
+   │  ├─ auth/            Better Auth server/client, roles, session helpers, redirects
+   │  ├─ server/          server-only data access: discovery, drafts, prompt-detail, profiles,
+   │  │                   api (withAuth), read-json, http-error, email, env
+   │  ├─ discovery/       pure listing/query helpers
+   │  ├─ drafts/          shared validation, limits, text helpers, client
+   │  ├─ prompt-detail/   access rules, serializer, output kinds (pure, unit tested)
+   │  ├─ catalog.ts       legacy sample catalog (still used by a few pages; seed source)
+   │  └─ db.ts            lazy server-only Prisma client
+   ├─ prisma/             schema.prisma, migrations/, README.md
+   ├─ scripts/            seed.mjs, set-role.mjs
+   ├─ tests/              unit/, integration/ (real DB), support/ (loader hooks)
+   ├─ docs/               authentication, backend-contract, taxonomy-admin
+   └─ proxy.ts            site-wide sign-in gate
+```
+
+## Data model overview
+
+26 tables at first (PR #22), extended by later migrations. Details and every
+SQL rule are in `prompy/prisma/README.md`.
+
+| Area | Tables |
+| --- | --- |
+| Better Auth | `user`, `session`, `account`, `verification`, `rate_limit` |
+| Identity | `profile` (public creator profile; `is_official` for the Prompy team) |
+| Taxonomy | `hub`, `tag`, `revision_tag` |
+| Content | `prompt` (listing, owner, lifecycle, price), `prompt_revision` (immutable snapshot), `prompt_revision_body` (locked text), `prompt_variant`, `prompt_variant_body`, `example` |
+| Library | `star`, `collection`, `collection_item` |
+| Commerce | `purchase_order`, `payment`, `refund`, `entitlement`, `payment_webhook_event` |
+| Trust | `review_decision`, `revision_test`, `report`, `audit_log` |
+| Search and jobs | `search_document` (tsvector + pgvector HNSW), `job_outbox` |
+
+Key design points:
+
+- Locked text lives in separate body tables, so listing, search and profile
+  queries cannot select it by accident.
+- `prompt` (listing) is separate from `prompt_revision` (reviewed content); a
+  submitted revision and its body, examples and tags are frozen by triggers.
+- Visibility, publication status and free/paid are three independent fields with
+  CHECKs blocking impossible combinations.
+- `star_count` is kept by a trigger from real star rows; `audit_log` and
+  `review_decision` are append-only; hub and tag slugs never change.
+- Deleting a user leaves their prompts with a null owner.
+
+Migrations on `main`:
+
+| Migration | From |
+| --- | --- |
+| `20261212000000_init`, `20261212000100_fix_paid_price_check` | PR #22 |
+| `20261212010000_better_auth_rate_limit` | PR #24 |
+| `20261213000000_prompt_variants_and_outputs`, `20261213010000_lock_variant_parents` | PR #27 |
+| `20261213020000_taxonomy_rules` | PR #28 |
+| `20261213030000_profiles_avatars_follows` | PR #29 (open, not on main; tested on a Neon test branch, not applied to production per the PR) |
+
+## Authentication and access
+
+- Better Auth endpoints at `/api/auth/*`. Email and password (verification
+  required), Google and GitHub (each enabled only when its keys are set), password
+  reset, database sessions (7 days, refreshed daily, no cookie cache), rate limits
+  stored in the DB.
+- Roles in `user.role`: `user`, `reviewer`, `admin`. `/moderation` is a 404 for
+  everyone else. Better Auth's admin endpoints are not served here.
+- `proxy.ts`: only `/` and `/auth*` are public. Other pages redirect to
+  `/auth?next=...`; unverified accounts go to `/auth/verify-email`. Prompy API
+  routes return 401 and re-check the session.
+- Owner APIs under `/api/me/*` use `withAuth`. Paid access is decided in
+  `lib/prompt-detail/access.ts`.
+
+Full detail: `prompy/docs/authentication.md` and `prompy/docs/backend-contract.md`.
+
+## Admin website (separate)
+
+Admin and moderation tools are a separate website with its own login. It writes
+to the same Neon database through a limited Postgres role (grants listed in
+`prompy/docs/taxonomy-admin.md`) and writes an `audit_log` row with each change.
+This app reads hubs and tags on every request, so admin changes show on the next
+page load. Schema changes come only from this repo.
+
+## Deploys
+
+- `.github/workflows/deploy.yml` runs on every push to any branch. It installs
+  the Vercel CLI, runs `vercel pull`, `vercel build` and `vercel deploy --prebuilt`.
+  Pushes to `main` deploy to production; other branches deploy previews.
+- Because deployments are **prebuilt**, Vercel's **Redeploy** button does not work
+  for them (it would reuse the old build and env). After changing an env var,
+  re-run the workflow in GitHub Actions or push a commit.
+- Vercel blocks deploys of commits whose author is not on the Vercel team, so
+  check the git author before committing.
+- Production domain: `https://www.prompy.tech`. Vercel redirects the apex to
+  `www`, so `BETTER_AUTH_URL` must be the `www` origin and OAuth redirect URIs
+  must be registered for `www` (for Google:
+  `https://www.prompy.tech/api/auth/callback/google`). Source: project chat on
+  2026-12-13; the domain itself is not in the repo.
+- Vercel and Neon regions: **(unverified)**. Keeping them in the same region was
+  recommended for speed on 2026-12-13.
+
+## Environment variables (names only)
+
+Set in `prompy/.env.local` locally and in Vercel (Production and Preview).
+Template: `prompy/.env.example`.
+
+| Name | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Neon pooled connection (runtime) |
+| `DIRECT_URL` | Optional direct connection for migrations (derived from `DATABASE_URL` if unset) |
+| `BETTER_AUTH_SECRET` | Session signing secret, different per environment |
+| `BETTER_AUTH_URL` | Public origin of the app (production: the `www` origin) |
+| `BETTER_AUTH_TRUSTED_ORIGINS` | Optional extra allowed origins |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | GitHub sign-in (one callback per GitHub app, so separate apps for local and production) |
+| `BETTER_AUTH_API_KEY` | Better Auth Infra email templates and dashboard |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Alternative email delivery |
+| `AUTH_RATE_LIMIT` | Set to `off` only for local load testing |
+| `SHOW_SAMPLE_CONTENT` | Show seeded samples (default on in dev, off in production) |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Avatar uploads (PR #29, open); never `NEXT_PUBLIC_` |
+| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Actions secrets for the deploy workflow |
+
+Vercel also provides `VERCEL_URL` / `VERCEL_BRANCH_URL`, which previews use as
+their auth origin.
+
+## Common commands (run in `prompy/`)
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Local dev server on port 3000 |
+| `npm run typecheck`, `npm run build` | Type check, production build |
+| `npm test` / `npm run test:db` | Unit tests / database integration tests |
+| `npm run db:migrate:create -- --name <x>` | Write a migration without applying |
+| `npm run db:migrate:deploy` | Apply migrations |
+| `npm run db:drift` | Should print an empty migration |
+| `npm run db:seed` | Seed hubs (`-- --samples --owner=<email>` for samples, `--remove-samples` to remove) |
+| `npm run auth:set-role -- <email> admin` | Grant a role |
+
+On the owner's Windows machine Node is installed with fnm and may not be on PATH
+in non-interactive shells.

@@ -13,7 +13,7 @@ export type PromptCardData = {
   title: string;
   summary: string;
   hub: { slug: string; name: string; image: string } | null;
-  tags: string[];
+  tags: TagLink[];
   access: Access;
   /** Minor units (paise). Null when free. */
   priceMinor: number | null;
@@ -32,6 +32,16 @@ export type PromptCardData = {
   };
   /** Synthetic demo content; always labelled on the card. */
   isSample: boolean;
+};
+
+/** A tag as shown on cards and pages: its name and the slug its page uses. */
+export type TagLink = { slug: string; name: string };
+
+/** A tag with the number of visible published prompts that use it. */
+export type TagSummary = TagLink & {
+  /** AI tools ("Works with") are listed apart from topic tags. */
+  aiTool: boolean;
+  promptCount: number;
 };
 
 export type HubSummary = {

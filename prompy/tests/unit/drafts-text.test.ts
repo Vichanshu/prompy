@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   detectPlaceholders,
+  isHashedTagSlug,
   makePromptSlug,
   minorToRupees,
   normaliseForHash,
   normaliseTags,
   rupeesToMinor,
+  sameTagName,
   slugify,
 } from "@/lib/drafts/text";
 
@@ -49,6 +51,20 @@ describe("non-Latin tags", () => {
   });
   it("still drops blank tags", () => {
     assert.deepEqual(normaliseTags(["", "  ", "#"]), []);
+  });
+});
+
+describe("hashed tag slugs", () => {
+  it("recognises only the u-<8 hex> form", () => {
+    const [hindi] = normaliseTags(["गणित"]);
+    assert.ok(isHashedTagSlug(hindi!.slug));
+    assert.ok(!isHashedTagSlug("u-notes"));
+    assert.ok(!isHashedTagSlug("maths"));
+  });
+
+  it("treats names that differ only in case or spacing as the same", () => {
+    assert.ok(sameTagName("  Ελληνικά  Λέξεις", "ελληνικά λέξεις"));
+    assert.ok(!sameTagName("गणित", "विज्ञान"));
   });
 });
 

@@ -15,7 +15,7 @@ Open <http://localhost:3000>. Use `npm run typecheck` and `npm run build` before
 
 | Area              | Route                                                                          | Prototype behavior                                                                                    |
 | ----------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| Discovery         | `/`, `/explore`, `/hubs`, `/hubs/[slug]`, `/skills`, `/workflows`              | Sample catalog, task search, hub and access filters                                                   |
+| Discovery         | `/`, `/explore`, `/hubs`, `/hubs/[slug]`, `/tags`, `/tags/[slug]`, `/skills`, `/workflows` | Database listings, keyword search, hub, tag (up to 3 combined), tool and access filters |
 | Public content    | `/prompt/[slug]`, `/practice/[slug]`, `/creator/[slug]`, `/collections/[slug]` | Free prompt reading/copying, saved examples, author context, placeholder filling; locked paid preview |
 | Personal space    | `/auth`, `/library`, `/create`, `/settings`                                    | Browser local demo profile, stars, private prompts, drafts, preview and submission                    |
 | Quality review    | `/moderation`                                                                  | Browser local submission decisions and report handling preview                                        |

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  addTag,
   browseHref,
   decodeCursor,
   encodeCursor,
   MAX_QUERY_LENGTH,
   parseBrowseParams,
+  removeTag,
   type BrowseCursor,
 } from "@/lib/discovery/query";
 
@@ -64,7 +66,7 @@ describe("parseBrowseParams", () => {
         hub: "students",
         type: "skill",
         access: "paid",
-        tag: "active-recall",
+        tags: ["active-recall"],
         tool: "chatgpt",
         language: "en",
       },
@@ -88,6 +90,27 @@ describe("parseBrowseParams", () => {
     assert.equal(query.filters.q?.length, MAX_QUERY_LENGTH);
   });
 
+  it("combines up to three distinct, valid tags in the order given", () => {
+    const query = parseBrowseParams(
+      new URLSearchParams("tag=notes&tag=Bad Tag&tag=notes&tag=u-1a2b3c4d&tag=exam&tag=extra"),
+    );
+    assert.deepEqual(query.filters.tags, ["notes", "u-1a2b3c4d", "exam"]);
+    assert.deepEqual(parseBrowseParams({ tag: ["a", "b"] }).filters.tags, ["a", "b"]);
+    assert.equal(parseBrowseParams({ tag: "" }).filters.tags, undefined);
+  });
+
+  it("only looks at the first few repeated tags", () => {
+    const params = new URLSearchParams();
+    for (let i = 0; i < 5000; i++) params.append("tag", "Not Valid");
+    params.append("tag", "late");
+    assert.equal(parseBrowseParams(params).filters.tags, undefined);
+  });
+
+  it("ignores tags longer than a slug may be", () => {
+    assert.equal(parseBrowseParams({ tag: "a".repeat(81) }).filters.tags, undefined);
+    assert.deepEqual(parseBrowseParams({ tag: "a".repeat(80) }).filters.tags, ["a".repeat(80)]);
+  });
+
   it("discards a cursor made for a different sort", () => {
     const encoded = encodeCursor({ sort: "stars", direction: "after", key: 3, id });
     assert.equal(parseBrowseParams({ cursor: encoded }).cursor, null);
@@ -105,5 +128,23 @@ describe("browseHref", () => {
     );
     assert.equal(browseHref("/explore", { filters: {}, sort: "stars" }), "/explore?sort=stars");
     assert.equal(browseHref("/explore", { filters: {}, sort: "newest" }), "/explore");
+  });
+
+  it("writes tags as repeated values and can replace them", () => {
+    const query = { filters: { tags: ["notes", "exam"], q: "x" }, sort: "stars" as const };
+    assert.equal(browseHref("/explore", query), "/explore?q=x&tag=notes&tag=exam&sort=stars");
+    assert.equal(
+      browseHref("/explore", query, { tags: removeTag(query.filters, "notes"), cursor: "c" }),
+      "/explore?q=x&tag=exam&sort=stars&cursor=c",
+    );
+    assert.deepEqual(addTag({ tags: ["a", "b", "c"] }, "d"), ["a", "b", "c"]);
+    assert.deepEqual(addTag({ tags: ["a"] }, "a"), ["a"]);
+    assert.deepEqual(addTag({}, "a"), ["a"]);
+  });
+
+  it("round-trips through parseBrowseParams", () => {
+    const query = parseBrowseParams(new URLSearchParams("tag=b&tag=a&hub=work&sort=stars"));
+    const href = browseHref("/explore", query);
+    assert.deepEqual(parseBrowseParams(new URL(href, "https://x.test").searchParams), query);
   });
 });

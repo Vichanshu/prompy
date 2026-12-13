@@ -1,5 +1,6 @@
 import { getCreator, getHub } from "@/lib/catalog";
 import type { PublicPrompt } from "@/lib/domain";
+import { normaliseTags } from "@/lib/drafts/text";
 import type { PromptCardData } from "./types";
 
 /**
@@ -17,7 +18,7 @@ export function catalogCard(prompt: PublicPrompt): PromptCardData {
     title: prompt.title,
     summary: prompt.description,
     hub: hub ? { slug: hub.slug, name: hub.name, image: prompt.image } : null,
-    tags: prompt.tags,
+    tags: normaliseTags(prompt.tags),
     access: prompt.access,
     priceMinor: prompt.access === "paid" ? prompt.priceMinor : null,
     currency: prompt.access === "paid" ? "INR" : null,

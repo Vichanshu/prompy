@@ -10,6 +10,7 @@ import { signInHref } from "@/lib/auth/redirect";
 const links = [
   ["Explore", "/explore"],
   ["Hubs", "/hubs"],
+  ["Tags", "/tags"],
   ["Collections", "/collections"],
   ["Creators", "/creators"],
 ];

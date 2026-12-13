@@ -32,7 +32,8 @@ export function filtersWhere(filters: BrowseFilters): Prisma.PromptWhereInput[] 
   const revision: Prisma.PromptRevisionWhereInput[] = [];
   if (filters.hub) revision.push({ hub: { slug: filters.hub, isActive: true } });
   if (filters.language) revision.push({ language: filters.language });
-  if (filters.tag) revision.push({ tags: { some: { tag: { slug: filters.tag } } } });
+  // Every chosen tag must be on the prompt.
+  for (const slug of filters.tags ?? []) revision.push({ tags: { some: { tag: { slug } } } });
   if (filters.tool) {
     revision.push({ tags: { some: { tag: { slug: filters.tool, kind: "ai_tool" } } } });
   }
@@ -125,9 +126,9 @@ export const cardSelect = {
     select: {
       title: true,
       summary: true,
-      hub: { select: { slug: true, name: true, imageKey: true } },
+      hub: { select: { slug: true, name: true, imageKey: true, isActive: true } },
       tags: {
-        select: { tag: { select: { name: true, kind: true } } },
+        select: { tag: { select: { slug: true, name: true, kind: true } } },
       },
     },
   },
@@ -146,13 +147,14 @@ export function toCard(row: CardRow, cloudName?: string): PromptCardData {
     type: row.type,
     title: revision?.title ?? "Untitled prompt",
     summary: revision?.summary ?? "",
-    hub: revision?.hub
+    // A hidden hub has no page to link to, so the card shows none.
+    hub: revision?.hub?.isActive
       ? { slug: revision.hub.slug, name: revision.hub.name, image: hubImage(revision.hub.imageKey) }
       : null,
     tags: (revision?.tags ?? [])
       .filter(({ tag }) => tag.kind !== "ai_tool")
-      .map(({ tag }) => tag.name)
-      .sort((a, b) => a.localeCompare(b)),
+      .map(({ tag }) => ({ slug: tag.slug, name: tag.name }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
     access: row.access,
     priceMinor: row.access === "paid" ? row.priceMinor : null,
     currency: row.access === "paid" ? row.currency : null,

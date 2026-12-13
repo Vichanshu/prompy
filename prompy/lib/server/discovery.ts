@@ -11,12 +11,14 @@ import {
   toCard,
   type CardRow,
 } from "@/lib/discovery/listing";
-import { encodeCursor, PAGE_SIZE, type BrowseQuery } from "@/lib/discovery/query";
+import { cleanTags, encodeCursor, PAGE_SIZE, type BrowseQuery } from "@/lib/discovery/query";
 import type {
   BrowseFilterOptions,
   BrowsePageData,
   HubSummary,
   PromptCardData,
+  TagLink,
+  TagSummary,
 } from "@/lib/discovery/types";
 import { cloudinaryCloudName } from "./cloudinary";
 import { serverEnv } from "./env";
@@ -129,14 +131,78 @@ export async function getHub(slug: string): Promise<HubSummary | null> {
   return hubs.find((hub) => hub.slug === slug) ?? null;
 }
 
+/** Most tags any one public list shows (the /tags page and the filter menus). */
+export const MAX_LISTED_TAGS = 200;
+
+/**
+ * Tags used by visible published prompts, most used first, with their counts.
+ * Only published revisions are counted, so a tag that only drafts use (anyone's)
+ * never appears. `hub` narrows the count to one active hub.
+ */
+export async function listPublicTags(
+  options: { hub?: string; limit?: number } = {},
+): Promise<TagSummary[]> {
+  const limit = Math.min(Math.max(1, Math.trunc(options.limit ?? MAX_LISTED_TAGS)), MAX_LISTED_TAGS);
+  const counts = await db.revisionTag.groupBy({
+    by: ["tagId"],
+    where: {
+      revision: {
+        publishedFor: { is: visible() },
+        ...(options.hub ? { hub: { slug: options.hub, isActive: true } } : {}),
+      },
+    },
+    _count: { tagId: true },
+    orderBy: [{ _count: { tagId: "desc" } }, { tagId: "asc" }],
+    take: limit,
+  });
+  if (!counts.length) return [];
+  const tags = await db.tag.findMany({
+    where: { id: { in: counts.map((row) => row.tagId) } },
+    select: { id: true, slug: true, name: true, kind: true },
+  });
+  const byId = new Map(tags.map((tag) => [tag.id, tag]));
+  return counts.flatMap((row) => {
+    const tag = byId.get(row.tagId);
+    // A tag removed between the two reads is skipped.
+    return tag
+      ? [{ slug: tag.slug, name: tag.name, aiTool: tag.kind === "ai_tool", promptCount: row._count.tagId }]
+      : [];
+  });
+}
+
+/**
+ * The tags among `slugs` that a visible prompt uses, in the order given.
+ * Anything else (unknown, or used only by drafts) is left out, so a tag's
+ * name is never revealed just because someone guessed its slug.
+ */
+export async function getPublicTags(slugs: string[]): Promise<(TagLink & { aiTool: boolean })[]> {
+  const wanted = cleanTags(slugs);
+  if (!wanted.length) return [];
+  const rows = await db.tag.findMany({
+    where: {
+      slug: { in: wanted },
+      revisions: { some: { revision: { publishedFor: { is: visible() } } } },
+    },
+    select: { slug: true, name: true, kind: true },
+  });
+  const bySlug = new Map(rows.map((row) => [row.slug, row]));
+  return wanted.flatMap((slug) => {
+    const row = bySlug.get(slug);
+    return row ? [{ slug: row.slug, name: row.name, aiTool: row.kind === "ai_tool" }] : [];
+  });
+}
+
+export async function getPublicTag(slug: string) {
+  const [tag] = await getPublicTags([slug]);
+  return tag ?? null;
+}
+
+const byName = (a: TagLink, b: TagLink) => a.name.localeCompare(b.name);
+
 /** Tags, AI tools and languages that visible prompts actually use. */
 export async function listFilterOptions(): Promise<BrowseFilterOptions> {
   const [tags, languages] = await Promise.all([
-    db.tag.findMany({
-      where: { revisions: { some: { revision: { publishedFor: { is: visible() } } } } },
-      orderBy: { name: "asc" },
-      select: { slug: true, name: true, kind: true },
-    }),
+    listPublicTags(),
     db.promptRevision.findMany({
       where: { publishedFor: { is: visible() } },
       distinct: ["language"],
@@ -144,9 +210,10 @@ export async function listFilterOptions(): Promise<BrowseFilterOptions> {
       select: { language: true },
     }),
   ]);
+  const link = ({ slug, name }: TagLink) => ({ slug, name });
   return {
-    tags: tags.filter((tag) => tag.kind !== "ai_tool").map(({ slug, name }) => ({ slug, name })),
-    aiTools: tags.filter((tag) => tag.kind === "ai_tool").map(({ slug, name }) => ({ slug, name })),
+    tags: tags.filter((tag) => !tag.aiTool).map(link).sort(byName),
+    aiTools: tags.filter((tag) => tag.aiTool).map(link).sort(byName),
     languages: languages.map((row) => row.language),
   };
 }

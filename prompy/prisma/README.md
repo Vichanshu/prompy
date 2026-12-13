@@ -58,6 +58,11 @@ Prisma does not read CHECK constraints or triggers, so later diffs leave them al
   default (existing rows were backfilled by the same default); an uploaded photo is
   `avatar_key` (a `prompy/avatars/...` Cloudinary public id) plus `avatar_version`,
   always set or cleared together.
+- Taxonomy (issue #6): hub and tag names are trimmed and length-limited, hub names are
+  unique ignoring case (`hub_name_lower_key`, an expression index Prisma cannot declare),
+  hub image keys must name a file in `/public/images`, and hub and tag slugs can never
+  change once created. Hubs and tags are managed from a separate admin website; see
+  `docs/taxonomy-admin.md`.
 - `search_document.search_tsv` is a generated column, and
   `search_document_embedding_hnsw_idx` is an HNSW index (`vector_cosine_ops`).
   The schema declares both in a form Prisma accepts, so `migrate diff` does not try

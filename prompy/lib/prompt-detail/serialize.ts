@@ -14,6 +14,7 @@ import type { Prisma } from "@/lib/generated/prisma/client";
 import { initials } from "@/lib/discovery/query";
 import { authorProfileSelect, avatarView } from "@/lib/profiles/avatar";
 import { authorHref } from "@/lib/profiles/links";
+import type { TagLink } from "@/lib/discovery/types";
 import { resolveOutputKind, safeHttpsUrl, siteInfo, stripCodeFence } from "./output";
 import type { DetailExample, PromptDetail, PromptVersion } from "./types";
 
@@ -58,8 +59,8 @@ export const revisionSelect = {
   attribution: true,
   lockedPreview: true,
   bestModel: true,
-  hub: { select: { slug: true, name: true } },
-  tags: { select: { tag: { select: { name: true, kind: true } } } },
+  hub: { select: { slug: true, name: true, isActive: true } },
+  tags: { select: { tag: { select: { slug: true, name: true, kind: true } } } },
   variants: {
     select: { id: true, modelName: true, position: true, isRecommended: true },
     orderBy: [{ position: "asc" }, { modelName: "asc" }],
@@ -195,7 +196,12 @@ export function toPromptDetail(
   const profile = listing.owner?.profile;
   const name = profile?.displayName ?? listing.owner?.name ?? "Former Prompy creator";
   const tags = revision.tags.map(({ tag }) => tag);
-  const byName = (a: string, b: string) => a.localeCompare(b);
+  const byName = (a: TagLink, b: TagLink) => a.name.localeCompare(b.name);
+  const links = (aiTool: boolean) =>
+    tags
+      .filter((tag) => (tag.kind === "ai_tool") === aiTool)
+      .map(({ slug, name }) => ({ slug, name }))
+      .sort(byName);
   const versions = buildVersions(revision, access, bodies);
   const recommended = versions.find((version) => version.recommended);
   const paid = listing.access === "paid";
@@ -206,9 +212,10 @@ export function toPromptDetail(
     type: listing.type,
     title: revision.title,
     summary: revision.summary,
-    hub: revision.hub ? { slug: revision.hub.slug, name: revision.hub.name } : null,
-    tags: tags.filter((tag) => tag.kind !== "ai_tool").map((tag) => tag.name).sort(byName),
-    aiTools: tags.filter((tag) => tag.kind === "ai_tool").map((tag) => tag.name).sort(byName),
+    // A hidden hub has no page, so the details page does not link to it.
+    hub: revision.hub?.isActive ? { slug: revision.hub.slug, name: revision.hub.name } : null,
+    tags: links(false),
+    aiTools: links(true),
     language: revision.language,
     access: listing.access,
     priceMinor: paid ? listing.priceMinor : null,

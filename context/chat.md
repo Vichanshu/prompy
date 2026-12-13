@@ -1,0 +1,77 @@
+# Conversation digest
+
+Dated summary of the project conversation (owner and Claude) and what was
+decided. Times are UTC. Decisions are also in `decisions.md`.
+
+## 2026-12-11
+
+- **Product context shared.** The owner provided the full product spec (now in
+  `context.md`). Name is Prompy, never the earlier working name.
+- **Codebase comparison.** Prompy vs the old blue prototype (`blue_website_trial`,
+  "Atelier AI"). Verdict: keep Prompy, retire blue. Blue sent paid text to the
+  browser and invented ratings; worth borrowing were sort options, search
+  suggestions, recently viewed and the publish wizard.
+- **Roadmap.** The owner pasted a 20-item roadmap in three phases; it was created
+  as GitHub issues #1 to #20 with labels. Issues were created under the
+  `Vichanshu` GitHub account (the account connected to the project), while the
+  owner also commits as `sahsudhanshu` locally.
+- **Auth first.** Better Auth work started (issue #1). Admin and moderation
+  screens were removed from this app; role and ban columns were kept for a
+  separate admin site.
+- **Data model.** Owner asked for requirements, schema and ER diagram first, then
+  approved it ("go ahead and do the migration"). Built with Prisma on Neon on the
+  `database-modelling` branch: PR #22.
+- **Better Auth** implemented on the new schema: PR #23. The GitHub Actions deploy
+  failed because the build needed `DATABASE_URL`; fixed by creating the Prisma
+  client lazily and accepting a bare `BETTER_AUTH_URL`. GitHub sign-in added.
+
+## 2026-12-12
+
+- **Sign-in everywhere.** Owner: only the landing page and `/auth` are public;
+  everything else redirects to `/auth`; remove "continue browsing publicly".
+- **PR #24** opened as the clean replacement for #23; merge #24, close #23.
+  PRs #22 and #24 merged.
+- **Google OAuth** `redirect_uri_mismatch`: the production redirect URI was
+  registered with `http` instead of `https`.
+- **Issue #3 (discovery).** Plan first, approved, built: PR #25. Owner asked to
+  drop Vitest (Node's built-in runner instead), split the large browse page, and
+  remove all Claude attribution lines from the PR and commits. Merged.
+- **Vercel author block.** The deploy after merging #25 failed because the
+  commit author was not on the Vercel team. Rule: check the git author before
+  committing.
+- **Issue #5 (editor).** Plan approved, built: PR #26.
+- Landing and home images switched from blue to black engravings, pushed to
+  `main`.
+
+## 2026-12-13
+
+- **Sign-out 403 in production.** Cause: Vercel redirects to
+  `https://www.prompy.tech` but auth trusted only the apex. Fix: set
+  `BETTER_AUTH_URL` to the `www` origin. Vercel's Redeploy refused because the
+  deployments are prebuilt; redeploy by re-running the workflow or pushing.
+- **Google `redirect_uri_mismatch` again**, same cause: register
+  `https://www.prompy.tech/api/auth/callback/google`.
+- **Database speed.** Advice: same region for Vercel and Neon, Neon cold starts,
+  pooled connection, fewer round trips, and cache public reads with tag-based
+  revalidation on change. Not implemented.
+- **Issue #4 (details page).** Plan approved; branch `prompt-detail-page`;
+  PR #27 with a migration for model variants and output kinds. CodeRabbit's 8
+  comments fixed, one follow-up migration. Both migrations applied to production
+  after approval. Merged.
+- **PR #26** CodeRabbit's 16 comments fixed (including two security fixes:
+  chunked body-size limit, and no leaking of other users' private draft tags).
+  Merge conflict resolved. Merged.
+- `/moderation` 404s in the console were prefetches of a removed demo page.
+- **Issue #6 (hubs and tags).** Plan included a table of how each earlier
+  CodeRabbit bug class is avoided. The owner said the admin dashboard will be a
+  separate website on the same Neon DB with its own login, so the in-app admin
+  page was dropped. Built: PR #28, migration tested on a Neon test branch, then
+  applied to production. Merged.
+- **Issue #7 (profiles).** Owner asked for avatar on the right, details on the
+  left, DiceBear Voxel Art avatars. Plan with 7 questions approved. Built:
+  PR #29 (follow system, Cloudinary photo upload, username rules). Open; its
+  migration awaits approval for production and Cloudinary env vars are needed.
+- **Issue #8 (private library).** Plan posted in the local folder on branch
+  `private-prompt-library`, awaiting approval at the time of writing.
+- **Context folder.** Owner asked for a `context/` folder holding all project
+  context and rules so future work can start from the repo. This folder.

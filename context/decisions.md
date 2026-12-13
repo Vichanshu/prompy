@@ -1,0 +1,29 @@
+# Decision log
+
+Newest last. Each entry: date, decision, reason, and where it is recorded.
+
+| Date | Decision | Reason | Source |
+| --- | --- | --- | --- |
+| 2026-12-11 | Keep the Prompy codebase; retire the old blue prototype (`blue_website_trial`, "Atelier AI"), borrowing only ideas (sort options, search suggestions, publish wizard) | Prompy already met the brief (server-side paid lock, private library, honest checkout); the blue site shipped paid text to the browser and invented ratings | Project chat |
+| 2026-12-11 | Roadmap of 20 GitHub issues in three phases (#1 to #20) with phase, priority and area labels | Owner's roadmap | GitHub issues |
+| 2026-12-11 | Data model: 26 Postgres tables; locked text in separate body tables; listing separate from immutable revisions; visibility, status and price independent; entitlement covers later updates; reports need sign-in; deleted owner leaves prompts with null owner | Prevent leaks of paid text; let edits not take live prompts down; block impossible states in the DB | PR #22 |
+| 2026-12-11 | Prisma 7 ORM on Neon PostgreSQL | Owner's request | PR #22 |
+| 2026-12-11 | Admin and moderation removed from this app; role and ban columns kept | Administration will be a separate site sharing the users table | Project chat, `docs/authentication.md` |
+| 2026-12-12 | Better Auth for sign-in: email/password with verification, Google, GitHub, DB sessions, roles, DB-stored rate limits | Issue #1 | PR #24 (replaced PR #23) |
+| 2026-12-12 | Every route except the landing page and `/auth` requires sign-in; "continue browsing publicly" removed | Owner's request (overrides the original spec's public browsing) | PR #24, project chat |
+| 2026-12-12 | No Vitest; Node's built-in test runner only | Owner's preference; avoid new dependencies | PR #25 |
+| 2026-12-12 | Keep code modular; split large files | Owner's preference after a large browse page | PR #25 |
+| 2026-12-12 | No Claude attribution lines in commits or PRs | Owner's request; lines removed from PR #25 | Project chat |
+| 2026-12-12 | Plan first, wait for approval, then code; work in the local folder | Owner's workflow | Project chat |
+| 2026-12-12 | Discovery reads the DB with keyset pagination; newest and most-starred sorts; seeded samples labelled and hidden in production unless `SHOW_SAMPLE_CONTENT` | Issue #3; no fake data | PR #25 |
+| 2026-12-12 | Check the git author before committing | Vercel blocked a deploy whose commit author was not on the Vercel team | Project chat |
+| 2026-12-12 | Swap blue engraved images for black ones on landing and home | Matches the dark theme | Commit on `main` |
+| 2026-12-13 | Prompt editor saves private drafts in the DB with autosave; no fake submit button (submission is issue #11) | Issue #5; no fake features | PR #26 |
+| 2026-12-13 | Details page: access decided on the server before any body is read; model variants with a "best model"; outputs by kind (text, code, image, website); no fake checkout | Issue #4; server-side paywall | PR #27 |
+| 2026-12-13 | DB changes go in a new migration, tested on a Neon test branch, applied to production only after approval | Safe migrations; applied migrations are never edited | PRs #27 and #28 |
+| 2026-12-13 | Production origin is `https://www.prompy.tech`; `BETTER_AUTH_URL` and OAuth redirect URIs use `www` | Vercel redirects apex to `www`, which caused sign-out 403 and Google `redirect_uri_mismatch` | Project chat |
+| 2026-12-13 | After env changes, redeploy by re-running the GitHub workflow or pushing a commit, not Vercel's Redeploy | Deploys are prebuilt | Project chat |
+| 2026-12-13 | Caching approach: cache public DB reads with tags and revalidate on change, rather than page caching | All pages are behind sign-in, so page caching helps little. Advice only; **not implemented** | Project chat |
+| 2026-12-13 | Hubs and tags are managed only by the separate admin website, which writes to the same DB with its own login and a limited Postgres role; the DB enforces taxonomy rules; slugs never change | Two sites must agree on rules; slugs are public URLs | PR #28, `docs/taxonomy-admin.md` |
+| 2026-12-13 | Profiles at `/creator/<username>` with DiceBear Voxel Art avatars, Cloudinary photo uploads, a small follow system, username cooldown | Issue #7 | PR #29 (open, not merged) |
+| 2026-12-13 | Private prompt library (issue #8) in progress; the plan recommends a "Mark ready to publish" step hidden from everyone, since review belongs to issue #11 | Keep publishing workflow in one issue | Project chat (plan awaiting approval at the time of writing) |

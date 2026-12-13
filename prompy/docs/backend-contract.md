@@ -1,6 +1,6 @@
 # Backend handoff contract
 
-This document names the data and authorization boundaries expected by the Prompy frontend. The current browser local flows are demos. Browse pages (`/explore`, `/hubs`, `/skills`, `/workflows` and the home page) now read the database through `lib/server/discovery.ts`, and the prompt details page (`/prompt/:slug`, `GET /api/prompts/:slug`) reads it through `lib/server/prompt-detail.ts`. The backend should still replace the rest of `lib/catalog.ts` and `components/providers/demo-provider.tsx` behind typed server data access functions; keep presentational components focused on rendering.
+This document names the data and authorization boundaries expected by the Prompy frontend. The current browser local flows are demos. Browse pages (`/explore`, `/hubs`, `/tags`, `/skills`, `/workflows` and the home page) now read the database through `lib/server/discovery.ts`, and the prompt details page (`/prompt/:slug`, `GET /api/prompts/:slug`) reads it through `lib/server/prompt-detail.ts`. The backend should still replace the rest of `lib/catalog.ts` and `components/providers/demo-provider.tsx` behind typed server data access functions; keep presentational components focused on rendering. Hubs and tags are managed from a separate admin website that writes to the database directly; the rules it must follow are in `docs/taxonomy-admin.md`.
 
 ## Resource model
 
@@ -68,3 +68,13 @@ Profile pages are `/creator/:handle` (case-insensitive) and `/creator/:handle/pr
 | `GET /avatars/voxel/:seed` | Generated DiceBear Voxel Art SVG, served as an image with a locked-down CSP and a one-year cache | Public (no user data) |
 
 Who follows whom is stored for the separate admin website only; this app shows counts, never lists.
+
+## Private library API (issue 8)
+
+The library has three lists, all owner only: **Private** (`visibility = private`, draft), **Ready to publish** (`visibility = public`, still `status = draft`) and **Published** (read only here).
+
+- `GET /api/me/library?scope=private|ready|published&limit=&cursor=` returns one page (titles and metadata, never prompt text) plus counts. `limit` is a whole number capped at 50; `scope`, `limit` and `cursor` may each appear once; anything invalid is a 400.
+- `DELETE /api/me/prompts/:id` permanently deletes a prompt that was never published and has no order or entitlement. Otherwise 409.
+- `POST /api/me/prompts/:id/visibility` with `{"visibility":"public"|"private"}` moves a draft between Private and Ready to publish. Marking ready needs a description, prompt text and an active hub (422 with the missing fields otherwise).
+
+A missing prompt, a malformed id and someone else's prompt all return the same 404. Edit, delete and visibility changes lock the prompt row first, so they run one at a time. "Ready to publish" does not make a prompt public: every public query also requires `status = published`, which only the review workflow (issue 11) can set.
