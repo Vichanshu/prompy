@@ -53,3 +53,13 @@ Before enabling paid sales, decide the provider, supported countries/currencies,
 ## Drafts API (issue 5)
 
 `POST /api/me/prompts` creates a private draft, `GET /api/me/prompts` lists the caller's drafts (titles only), `GET` and `PATCH /api/me/prompts/:id` read and save one draft. All require a verified session and take the owner from it. A draft that is missing or owned by someone else is a 404. Only the owner endpoints return prompt text. Submitting for review and publishing are separate (issue 11).
+
+## Private library API (issue 8)
+
+The library has three lists, all owner only: **Private** (`visibility = private`, draft), **Ready to publish** (`visibility = public`, still `status = draft`) and **Published** (read only here).
+
+- `GET /api/me/library?scope=private|ready|published&limit=&cursor=` returns one page (titles and metadata, never prompt text) plus counts. `limit` is a whole number capped at 50; `scope`, `limit` and `cursor` may each appear once; anything invalid is a 400.
+- `DELETE /api/me/prompts/:id` permanently deletes a prompt that was never published and has no order or entitlement. Otherwise 409.
+- `POST /api/me/prompts/:id/visibility` with `{"visibility":"public"|"private"}` moves a draft between Private and Ready to publish. Marking ready needs a description, prompt text and an active hub (422 with the missing fields otherwise).
+
+A missing prompt, a malformed id and someone else's prompt all return the same 404. Edit, delete and visibility changes lock the prompt row first, so they run one at a time. "Ready to publish" does not make a prompt public: every public query also requires `status = published`, which only the review workflow (issue 11) can set.

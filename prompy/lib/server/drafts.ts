@@ -16,6 +16,7 @@ import type { DraftRecord, DraftSummary } from "@/lib/drafts/types";
 import type { DraftValues } from "@/lib/drafts/validation";
 import { publicPromptWhere } from "@/lib/discovery/listing";
 import { serverEnv } from "./env";
+import { lockOwnedPrompt } from "./prompt-lock";
 import { HttpError } from "./http-error";
 
 /**
@@ -32,7 +33,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Longest a draft creation transaction may run, including its wait for the owner lock. */
 const CREATE_TIMEOUT_MS = 20_000;
 
-const notFound = () => new HttpError(404, "Draft not found.");
+const notFound = () => new HttpError(404, "Prompt not found.");
 const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 
@@ -152,6 +153,8 @@ export async function listEditorOptions(ownerId: string) {
 // ---------------------------------------------------------------------------
 
 async function findEditable(tx: Tx, ownerId: string, promptId: string) {
+  // Wait for a delete or visibility change on this prompt, then read it fresh.
+  await lockOwnedPrompt(tx, ownerId, promptId);
   const prompt = await tx.prompt.findFirst({
     where: { id: promptId, ownerId },
     select: {

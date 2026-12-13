@@ -18,6 +18,7 @@ import "@/styles/browse.css";
 import "@/styles/detail.css";
 import "@/styles/workspace.css";
 import "@/styles/taxonomy.css";
+import "@/styles/library.css";
 import "@/styles/responsive.css";
 
 export const metadata: Metadata = {
