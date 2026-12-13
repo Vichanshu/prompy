@@ -3,8 +3,8 @@
 import { useRef, useState } from "react";
 
 /**
- * Follow / Following toggle. Only the response to the latest click is
- * applied, so quick repeated clicks cannot leave a stale state on screen.
+ * Follow / Following toggle. One request at a time: the button is disabled
+ * until the server answers, so a follow and an unfollow can never race.
  */
 export function FollowButton({
   handle,
@@ -21,6 +21,7 @@ export function FollowButton({
   const latest = useRef(0);
 
   async function toggle() {
+    if (busy) return;
     const request = ++latest.current;
     const next = !following;
     setBusy(true);
@@ -58,6 +59,7 @@ export function FollowButton({
         className={`button ${following ? "button-outline" : "button-dark"}`}
         aria-pressed={following}
         aria-busy={busy}
+        disabled={busy}
         onClick={toggle}
       >
         {following ? "Following" : "Follow"}

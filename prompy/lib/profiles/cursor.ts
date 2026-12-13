@@ -12,6 +12,10 @@ export type CollectionCursor = {
   id: string;
 };
 
+/** 1970-01-01 (the fallback key) to the end of year 9999. */
+const EARLIEST = 0;
+const LATEST = Date.UTC(9999, 11, 31, 23, 59, 59, 999);
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const toBase64Url = (text: string) =>
@@ -39,7 +43,9 @@ export function decodeCollectionCursor(value: unknown, tab: CollectionTab): Coll
     if (direction !== "a" && direction !== "b") return null;
     if (typeof at !== "string" || at.length > 40 || typeof id !== "string" || !UUID.test(id)) return null;
     const date = new Date(at);
-    if (Number.isNaN(date.getTime())) return null;
+    // Only dates PostgreSQL and this app can hold; anything else starts over.
+    const time = date.getTime();
+    if (Number.isNaN(time) || time < EARLIEST || time > LATEST) return null;
     return { tab, direction: direction === "b" ? "before" : "after", at: date, id: id.toLowerCase() };
   } catch {
     return null;

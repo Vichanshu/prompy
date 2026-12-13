@@ -13,6 +13,7 @@
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { initials } from "@/lib/discovery/query";
 import { authorProfileSelect, avatarView } from "@/lib/profiles/avatar";
+import { authorHref } from "@/lib/profiles/links";
 import { resolveOutputKind, safeHttpsUrl, siteInfo, stripCodeFence } from "./output";
 import type { DetailExample, PromptDetail, PromptVersion } from "./types";
 
@@ -36,6 +37,8 @@ export const listingSelect = {
   owner: {
     select: {
       name: true,
+      banned: true,
+      banExpires: true,
       profile: { select: authorProfileSelect },
     },
   },
@@ -218,6 +221,7 @@ export function toPromptDetail(
     author: {
       name,
       handle: profile?.handle ?? null,
+      href: authorHref(listing.owner, profile?.handle),
       initials: initials(name),
       avatar: profile ? avatarView(profile, cloudName) : null,
       official: profile?.isOfficial ?? false,

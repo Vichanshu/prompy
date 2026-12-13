@@ -33,7 +33,9 @@ export default async function Creators({ searchParams }: Props) {
           ))}
         </div>
       ) : (
-        <p className="profile-empty">No creators have published yet.</p>
+        <p className="profile-empty">
+          {page === 1 ? "No creators have published yet." : "No creators on this page."}
+        </p>
       )}
       {(page > 1 || (hasMore && page < CREATORS_MAX_PAGE)) && (
         <nav className="pager" aria-label="Pages">

@@ -51,6 +51,8 @@ export type PromptVersion =
 export type DetailAuthor = {
   name: string;
   handle: string | null;
+  /** Profile link, or null for a deleted or banned creator. */
+  href: string | null;
   initials: string;
   /** Null for a deleted creator. */
   avatar: AvatarView | null;

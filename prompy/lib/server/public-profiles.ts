@@ -8,6 +8,7 @@ import type { PromptType, PublicationStatus, Visibility } from "@/lib/domain";
 import { avatarView, type AvatarView } from "@/lib/profiles/avatar";
 import { decodeCollectionCursor, pageFromRows, type CollectionCursor } from "@/lib/profiles/cursor";
 import { isHandleShaped } from "@/lib/profiles/handle";
+import { isActivelyBanned } from "@/lib/profiles/links";
 import {
   canOpenTab,
   COLLECTION_KINDS,
@@ -19,6 +20,7 @@ import {
 } from "@/lib/profiles/tabs";
 import { cloudinaryCloudName } from "./cloudinary";
 import { samplesShown, serverCard } from "./discovery";
+import { EDITABLE_REVISION_STATES } from "./drafts";
 import { isFollowing } from "./follows";
 
 /**
@@ -62,14 +64,12 @@ const profileSelect = {
   user: { select: { banned: true, banExpires: true } },
 } satisfies Prisma.ProfileSelect;
 
-const isBanned = (user: { banned: boolean | null; banExpires: Date | null }) =>
-  Boolean(user.banned) && (!user.banExpires || user.banExpires > new Date());
 
 /** Profile row for a handle (case-insensitive), or null if missing or banned. */
 export async function findActiveProfileByHandle(handle: string) {
   if (!isHandleShaped(handle)) return null;
   const row = await db.profile.findUnique({ where: { handle }, select: profileSelect });
-  if (!row || isBanned(row.user)) return null;
+  if (!row || isActivelyBanned(row.user)) return null;
   return row;
 }
 
@@ -150,6 +150,11 @@ export async function listTopPerforming(ownerId: string): Promise<Record<Collect
 /** An owner's own unpublished item. Titles only, never prompt text. */
 export type PrivateItem = {
   id: string;
+  slug: string;
+  /** Has a revision the editor can open (editing or changes requested). */
+  editable: boolean;
+  /** Has a published revision the owner can view on its details page. */
+  viewable: boolean;
   type: PromptType;
   title: string;
   summary: string;
@@ -164,6 +169,8 @@ export type CollectionEntry =
 
 export type CollectionPage = {
   entries: CollectionEntry[];
+  /** True when a cursor led to an empty page (the list changed): offer the first page. */
+  stale: boolean;
   next: string | null;
   prev: string | null;
 };
@@ -225,10 +232,13 @@ async function privateTab(ownerId: string, type: PromptType, cursor: CollectionC
     take,
     select: {
       id: true,
+      slug: true,
       type: true,
       status: true,
       visibility: true,
       updatedAt: true,
+      publishedRevisionId: true,
+      _count: { select: { revisions: { where: { state: { in: [...EDITABLE_REVISION_STATES] } } } } },
       revisions: { orderBy: { version: "desc" }, take: 1, select: { title: true, summary: true } },
     },
   });
@@ -242,6 +252,9 @@ async function privateTab(ownerId: string, type: PromptType, cursor: CollectionC
       kind: "private" as const,
       item: {
         id: row.id,
+        slug: row.slug,
+        editable: row._count.revisions > 0,
+        viewable: row.publishedRevisionId !== null,
         type: row.type,
         title: row.revisions[0]?.title || "Untitled",
         summary: row.revisions[0]?.summary ?? "",
@@ -309,7 +322,12 @@ export async function listCollection(
         : tab === "purchased"
           ? await purchasedTab(ownerId, type, cursor)
           : await starredTab(ownerId, type, cursor);
-  return { entries: result.entries, next: result.next, prev: result.prev };
+  return {
+    entries: result.entries,
+    stale: cursor !== null && result.entries.length === 0,
+    next: result.next,
+    prev: result.prev,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -329,26 +347,42 @@ export type CreatorSummary = {
   totalStars: number;
 };
 
-/**
- * Creators with at least one public item, most total stars first. Banned
- * accounts are left out. Page numbers are capped.
- */
-export async function listCreators(page: number): Promise<{ creators: CreatorSummary[]; hasMore: boolean }> {
-  const safePage = Math.min(Math.max(1, Math.trunc(page) || 1), CREATORS_MAX_PAGE);
-  const groups = await db.prompt.groupBy({
+/** Most official creators shown at the top of the first page. */
+export const OFFICIAL_CREATORS_MAX = 24;
+
+const activeOwner = (): Prisma.UserWhereInput => ({
+  OR: [{ banned: false }, { banned: null }, { banExpires: { lte: new Date() } }],
+});
+
+/** Creators of one group (official or not) with public work, most stars first. */
+async function creatorGroups(official: boolean, skip: number, take: number) {
+  return db.prompt.groupBy({
     by: ["ownerId"],
     where: {
       ...publicPromptWhere(samplesShown()),
       ownerId: { not: null },
-      owner: { OR: [{ banned: false }, { banned: null }, { banExpires: { lte: new Date() } }] },
+      owner: { AND: [activeOwner(), { profile: { is: { isOfficial: official } } }] },
     },
     _count: { _all: true },
     _sum: { starCount: true },
     orderBy: [{ _sum: { starCount: "desc" } }, { ownerId: "asc" }],
-    skip: (safePage - 1) * CREATORS_PAGE_SIZE,
-    take: CREATORS_PAGE_SIZE + 1,
+    skip,
+    take,
   });
-  const visible = groups.slice(0, CREATORS_PAGE_SIZE);
+}
+
+/**
+ * Creators with at least one public item. Prompy team authors come first (on
+ * page one, before paging starts), then everyone else by total stars. Banned
+ * accounts are left out. Page numbers are capped.
+ */
+export async function listCreators(page: number): Promise<{ creators: CreatorSummary[]; hasMore: boolean }> {
+  const safePage = Math.min(Math.max(1, Math.trunc(page) || 1), CREATORS_MAX_PAGE);
+  const [officials, groups] = await Promise.all([
+    safePage === 1 ? creatorGroups(true, 0, OFFICIAL_CREATORS_MAX) : Promise.resolve([]),
+    creatorGroups(false, (safePage - 1) * CREATORS_PAGE_SIZE, CREATORS_PAGE_SIZE + 1),
+  ]);
+  const visible = [...officials, ...groups.slice(0, CREATORS_PAGE_SIZE)];
   const ids = visible.map((group) => group.ownerId).filter((id): id is string => Boolean(id));
   const profiles = await db.profile.findMany({ where: { userId: { in: ids } }, select: profileSelect });
   const byId = new Map(profiles.map((profile) => [profile.userId, profile]));
@@ -368,7 +402,5 @@ export async function listCreators(page: number): Promise<{ creators: CreatorSum
       },
     ];
   });
-  // Prompy team authors first, keeping star order inside each group.
-  creators.sort((a, b) => Number(b.official) - Number(a.official));
   return { creators, hasMore: groups.length > CREATORS_PAGE_SIZE };
 }

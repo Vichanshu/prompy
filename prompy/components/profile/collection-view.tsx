@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, PencilLine } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, PencilLine } from "lucide-react";
 import { PromptCard } from "@/components/prompt-card";
+import { formatDate } from "@/lib/profiles/dates";
 import { collectionHref } from "@/lib/profiles/links";
 import { KIND_LABEL, TAB_LABEL, type CollectionKind, type CollectionTab } from "@/lib/profiles/tabs";
 import type { CollectionPage, PrivateItem } from "@/lib/server/public-profiles";
@@ -44,7 +45,7 @@ export function CollectionTabs({
 }
 
 function PrivateCard({ item }: { item: PrivateItem }) {
-  const updated = new Date(item.updatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const updated = formatDate(item.updatedAt);
   return (
     <article className="private-card">
       <span className="eyebrow">
@@ -54,9 +55,17 @@ function PrivateCard({ item }: { item: PrivateItem }) {
       {item.summary && <p>{item.summary}</p>}
       <div className="private-card-end">
         <small>Updated {updated}</small>
-        <Link href={`/create?edit=${item.id}`} className="text-link">
-          <PencilLine size={15} aria-hidden="true" /> Open in editor
-        </Link>
+        {item.editable ? (
+          <Link href={`/create?edit=${item.id}`} className="text-link">
+            <PencilLine size={15} aria-hidden="true" /> Open in editor
+          </Link>
+        ) : item.viewable ? (
+          <Link href={`/prompt/${item.slug}`} className="text-link">
+            <Eye size={15} aria-hidden="true" /> View
+          </Link>
+        ) : (
+          <small>{item.status === "submitted" ? "Locked while in review" : "No editable version"}</small>
+        )}
       </div>
     </article>
   );
@@ -82,7 +91,17 @@ export function CollectionList({
   tab: CollectionTab;
   isOwner: boolean;
 }) {
-  if (!page.entries.length && !page.prev) {
+  if (page.stale) {
+    return (
+      <p className="profile-empty">
+        This page is empty because the list changed.{" "}
+        <Link href={collectionHref(handle, kind, { tab })} className="inline-link">
+          Back to the first page
+        </Link>
+      </p>
+    );
+  }
+  if (!page.entries.length) {
     return <p className="profile-empty">{EMPTY[tab](KIND_LABEL[kind].many, isOwner)}</p>;
   }
   return (

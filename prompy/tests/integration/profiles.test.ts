@@ -12,7 +12,7 @@ process.env.SHOW_SAMPLE_CONTENT = "false";
 const { db } = await import("@/lib/db");
 const { ensureProfile, getOwnProfile, updateOwnProfile } = await import("@/lib/server/profiles");
 const { follow, unfollow } = await import("@/lib/server/follows");
-const { getPublicProfile, listCollection, listTopPerforming, listCreators } = await import("@/lib/server/public-profiles");
+const { getPublicProfile, listCollection, listTopPerforming, listCreators, CREATORS_MAX_PAGE } = await import("@/lib/server/public-profiles");
 const { chooseAvatarSeed, resetOwnAvatar } = await import("@/lib/server/avatars");
 
 const run = randomBytes(4).toString("hex");
@@ -182,9 +182,41 @@ describe("profiles against the database", () => {
     await db.user.update({ where: { id: users.other.id }, data: { banned: false } });
   });
 
-  it("lists creators with public work", async () => {
-    const { creators } = await listCreators(1);
-    assert.ok(creators.some((creator) => creator.displayName === users.owner.name));
-    assert.ok(!creators.some((creator) => creator.displayName === users.fan.name));
+  it("lists creators with public work, wherever they rank", async () => {
+    // Walk every page: the shared database may hold many better-starred creators.
+    const handles: string[] = [];
+    for (let page = 1; page <= CREATORS_MAX_PAGE; page++) {
+      const result = await listCreators(page);
+      handles.push(...result.creators.map((creator) => creator.handle));
+      if (!result.hasMore) break;
+    }
+    assert.ok(handles.includes(await handleOf(users.owner.id)));
+    assert.ok(!handles.includes(await handleOf(users.fan.id)), "no public work, not listed");
+    assert.ok(!handles.includes(await handleOf(users.other.id)), "no public work, not listed");
+  });
+
+  it("puts Prompy team authors first on page one, before paging", async () => {
+    await db.profile.update({ where: { userId: users.owner.id }, data: { isOfficial: true } });
+    try {
+      const { creators } = await listCreators(1);
+      const firstRegular = creators.findIndex((creator) => !creator.official);
+      const lastOfficial = creators.map((creator) => creator.official).lastIndexOf(true);
+      assert.ok(firstRegular === -1 || lastOfficial < firstRegular);
+      assert.ok(creators.some((creator) => creator.official && creator.displayName === users.owner.name));
+    } finally {
+      await db.profile.update({ where: { userId: users.owner.id }, data: { isOfficial: false } });
+    }
+  });
+
+  it("does not deadlock when two people follow each other at once", async () => {
+    const [fanHandle, otherHandle] = await Promise.all([handleOf(users.fan.id), handleOf(users.other.id)]);
+    for (let round = 0; round < 3; round++) {
+      await Promise.all([follow(users.fan, otherHandle), follow(users.other, fanHandle)]);
+      await Promise.all([unfollow(users.fan, otherHandle), unfollow(users.other, fanHandle)]);
+    }
+    const rows = await db.follow.count({
+      where: { followerId: { in: [users.fan.id, users.other.id] }, followeeId: { in: [users.fan.id, users.other.id] } },
+    });
+    assert.equal(rows, 0);
   });
 });

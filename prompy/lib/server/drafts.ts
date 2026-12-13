@@ -25,7 +25,7 @@ import { HttpError } from "./http-error";
 type Tx = Prisma.TransactionClient;
 
 const EDITABLE_STATUSES = ["draft", "changes_requested"] as const;
-const EDITABLE_REVISION_STATES = ["editing", "changes_requested"] as const;
+export const EDITABLE_REVISION_STATES = ["editing", "changes_requested"] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const notFound = () => new HttpError(404, "Draft not found.");

@@ -157,6 +157,13 @@ describe("collection cursors", () => {
     assert.equal(decodeCollectionCursor(value, "public"), null);
   });
 
+  it("starts over for dates the database cannot hold", () => {
+    const raw = (date: string) => Buffer.from(JSON.stringify([0, "a", date, id])).toString("base64url");
+    assert.equal(decodeCollectionCursor(raw("-010000-01-01T00:00:00.000Z"), "public"), null);
+    assert.equal(decodeCollectionCursor(raw("+275760-09-13T00:00:00.000Z"), "public"), null);
+    assert.ok(decodeCollectionCursor(raw("1970-01-01T00:00:00.000Z"), "public"));
+  });
+
   it("refuses junk", () => {
     for (const junk of ["", "!!!", "a".repeat(300), 5, ["x"], Buffer.from("[0,\"a\",\"bad\",\"x\"]").toString("base64url")]) {
       assert.equal(decodeCollectionCursor(junk, "public"), null);

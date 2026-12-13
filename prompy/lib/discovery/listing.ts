@@ -9,7 +9,7 @@
  */
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { avatarView, authorProfileSelect } from "@/lib/profiles/avatar";
-import { creatorHref } from "@/lib/profiles/links";
+import { authorHref } from "@/lib/profiles/links";
 import { hubImage } from "./hub-art";
 import { initials, type BrowseCursor, type BrowseFilters, type BrowseSort } from "./query";
 import type { PromptCardData } from "./types";
@@ -116,6 +116,8 @@ export const cardSelect = {
   owner: {
     select: {
       name: true,
+      banned: true,
+      banExpires: true,
       profile: { select: authorProfileSelect },
     },
   },
@@ -157,7 +159,7 @@ export function toCard(row: CardRow, cloudName?: string): PromptCardData {
     starCount: row.starCount,
     author: {
       handle: profile?.handle ?? null,
-      href: profile?.handle ? creatorHref(profile.handle) : null,
+      href: authorHref(row.owner, profile?.handle),
       name,
       initials: initials(name),
       avatar: profile ? avatarView(profile, cloudName) : null,

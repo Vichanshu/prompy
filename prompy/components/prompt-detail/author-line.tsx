@@ -1,17 +1,19 @@
 import Link from "next/link";
 import type { DetailAuthor } from "@/lib/prompt-detail/types";
-import { creatorHref } from "@/lib/profiles/links";
 import { AuthorAvatar } from "@/components/profile/author-avatar";
 
 /** Author shown beside the prompt, linked to their public profile. */
 export function AuthorLine({ author }: { author: DetailAuthor }) {
-  const name = author.handle ? (
-    <Link href={creatorHref(author.handle)} className="author-link">
+  const name = author.href ? (
+    <Link href={author.href} className="author-link">
       <b>{author.name}</b>
       <span className="author-handle"> @{author.handle}</span>
     </Link>
   ) : (
-    <b>{author.name}</b>
+    <>
+      <b>{author.name}</b>
+      {author.handle && <span className="author-handle"> @{author.handle}</span>}
+    </>
   );
   return (
     <span className="detail-author">
