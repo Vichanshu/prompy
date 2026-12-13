@@ -1,8 +1,19 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { creators } from "@/lib/catalog";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { CreatorCard } from "@/components/profile/creator-card";
+import { CREATORS_MAX_PAGE, listCreators } from "@/lib/server/public-profiles";
 
-export default function Creators() {
+export const metadata: Metadata = { title: "Creators" };
+export const dynamic = "force-dynamic";
+
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function Creators({ searchParams }: Props) {
+  const { page: rawPage } = await searchParams;
+  const parsed = typeof rawPage === "string" && /^\d{1,3}$/.test(rawPage) ? Number(rawPage) : 1;
+  const page = Math.min(Math.max(parsed, 1), CREATORS_MAX_PAGE);
+  const { creators, hasMore } = await listCreators(page);
   return (
     <main className="site-shell standard-page">
       <div className="page-heading compact">
@@ -11,32 +22,35 @@ export default function Creators() {
           Meet the creators<em>.</em>
         </h1>
         <p>
-          Know who made the prompt before you use it. These profiles are
-          illustrative; Prompy Studio marks team authored examples.
+          Know who made the prompt before you use it. Everyone here has published at least one
+          public item; Prompy team authors are listed first.
         </p>
       </div>
-      <div className="creator-grid full">
-        {creators.map((creator) => (
-          <Link
-            key={creator.id}
-            href={`/creator/${creator.id}`}
-            className="creator-card"
-          >
-            <span className="avatar">{creator.initials}</span>
-            <span className="creator-card-text">
-              <strong>{creator.name}</strong>
-              <small>
-                {creator.handle}{" "}
-                {creator.official
-                  ? "· Prompy team author"
-                  : "· Sample community creator"}
-              </small>
-              <em>{creator.bio}</em>
-            </span>
-            <ArrowUpRight size={18} />
-          </Link>
-        ))}
-      </div>
+      {creators.length ? (
+        <div className="creator-grid full">
+          {creators.map((creator) => (
+            <CreatorCard key={creator.handle} creator={creator} />
+          ))}
+        </div>
+      ) : (
+        <p className="profile-empty">No creators have published yet.</p>
+      )}
+      {(page > 1 || (hasMore && page < CREATORS_MAX_PAGE)) && (
+        <nav className="pager" aria-label="Pages">
+          {page > 1 ? (
+            <Link href={page === 2 ? "/creators" : `/creators?page=${page - 1}`} className="button button-outline" rel="prev">
+              <ArrowLeft size={16} aria-hidden="true" /> Previous
+            </Link>
+          ) : (
+            <span />
+          )}
+          {hasMore && page < CREATORS_MAX_PAGE && (
+            <Link href={`/creators?page=${page + 1}`} className="button button-outline" rel="next">
+              Next <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          )}
+        </nav>
+      )}
     </main>
   );
 }

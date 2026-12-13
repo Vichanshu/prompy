@@ -209,6 +209,8 @@ model User {
   reportsFiled      Report[]         @relation("ReportReporter")
   reportsHandled    Report[]         @relation("ReportHandler")
   auditEntries      AuditLog[]
+  following         Follow[]         @relation("FollowFollower")
+  followers         Follow[]         @relation("FollowFollowee")
 
   @@map("user")
 }
@@ -283,19 +285,43 @@ model RateLimit {
 
 /// Public creator profile. Only these fields appear on creator pages.
 model Profile {
-  userId      String   @id @map("user_id")
-  handle      String   @unique @db.Citext
-  displayName String   @map("display_name")
-  bio         String?
-  avatarKey   String?  @map("avatar_key")
+  userId          String    @id @map("user_id")
+  handle          String    @unique @db.Citext
+  displayName     String    @map("display_name")
+  bio             String?
+  /// Cloudinary public id of an uploaded photo. Null means the generated avatar.
+  avatarKey       String?   @map("avatar_key")
+  /// Cloudinary version of the uploaded photo; set exactly when avatar_key is.
+  avatarVersion   Int?      @map("avatar_version")
+  /// DiceBear Voxel Art seed, random per profile, so the generated avatar never changes on its own.
+  avatarSeed      String    @default(dbgenerated("(gen_random_uuid())::text")) @map("avatar_seed")
+  /// When the owner last changed their handle (30-day cooldown).
+  handleChangedAt DateTime? @map("handle_changed_at") @db.Timestamptz(3)
+  /// Kept exact by a trigger on follow rows.
+  followerCount   Int       @default(0) @map("follower_count")
+  followingCount  Int       @default(0) @map("following_count")
   /// Marks the Prompy team creator. Only staff may set it.
-  isOfficial  Boolean  @default(false) @map("is_official")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  isOfficial      Boolean   @default(false) @map("is_official")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("profile")
+}
+
+/// One follow per pair. Lists of who follows whom are for the admin website only.
+model Follow {
+  followerId String   @map("follower_id")
+  followeeId String   @map("followee_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  follower User @relation("FollowFollower", fields: [followerId], references: [id], onDelete: Cascade)
+  followee User @relation("FollowFollowee", fields: [followeeId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followeeId])
+  @@index([followeeId, createdAt(sort: Desc)])
+  @@map("follow")
 }
 
 // ---------------------------------------------------------------------------

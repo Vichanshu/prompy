@@ -70,7 +70,7 @@ describe("listing privacy", () => {
     assert.deepEqual(card.tags, ["brief", "planning"]);
     assert.deepEqual(card.author, {
       handle: "maya",
-      href: null,
+      href: "/creator/maya",
       name: "Maya Shah",
       initials: "MS",
       official: false,

@@ -1,0 +1,117 @@
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, PencilLine } from "lucide-react";
+import { PromptCard } from "@/components/prompt-card";
+import { collectionHref } from "@/lib/profiles/links";
+import { KIND_LABEL, TAB_LABEL, type CollectionKind, type CollectionTab } from "@/lib/profiles/tabs";
+import type { CollectionPage, PrivateItem } from "@/lib/server/public-profiles";
+
+const STATUS_LABEL: Record<PrivateItem["status"], string> = {
+  draft: "Draft",
+  submitted: "In review",
+  changes_requested: "Changes requested",
+  rejected: "Not approved",
+  published: "Published",
+  archived: "Archived",
+};
+
+/** Tab links for a collection page. Visitors only ever receive the Public tab. */
+export function CollectionTabs({
+  handle,
+  kind,
+  tabs,
+  active,
+}: {
+  handle: string;
+  kind: CollectionKind;
+  tabs: CollectionTab[];
+  active: CollectionTab;
+}) {
+  if (tabs.length < 2) return null;
+  return (
+    <nav className="profile-tabs" aria-label={`${KIND_LABEL[kind].title} tabs`}>
+      {tabs.map((tab) => (
+        <Link
+          key={tab}
+          href={collectionHref(handle, kind, { tab })}
+          className="profile-tab"
+          aria-current={tab === active ? "page" : undefined}
+        >
+          {TAB_LABEL[tab]}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function PrivateCard({ item }: { item: PrivateItem }) {
+  const updated = new Date(item.updatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return (
+    <article className="private-card">
+      <span className="eyebrow">
+        {item.type.toUpperCase()} · {STATUS_LABEL[item.status]}
+      </span>
+      <h3>{item.title}</h3>
+      {item.summary && <p>{item.summary}</p>}
+      <div className="private-card-end">
+        <small>Updated {updated}</small>
+        <Link href={`/create?edit=${item.id}`} className="text-link">
+          <PencilLine size={15} aria-hidden="true" /> Open in editor
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+const EMPTY: Record<CollectionTab, (many: string, isOwner: boolean) => string> = {
+  public: (many, isOwner) => (isOwner ? `You have no published ${many} yet.` : `No published ${many} yet.`),
+  private: (many) => `No private ${many}. Drafts and unpublished ${many} show up here.`,
+  purchased: (many) => `No purchased ${many} yet. Paid ${many} you buy will show up here.`,
+  starred: (many) => `No starred ${many} yet. Public ${many} you star will show up here.`,
+};
+
+export function CollectionList({
+  page,
+  handle,
+  kind,
+  tab,
+  isOwner,
+}: {
+  page: CollectionPage;
+  handle: string;
+  kind: CollectionKind;
+  tab: CollectionTab;
+  isOwner: boolean;
+}) {
+  if (!page.entries.length && !page.prev) {
+    return <p className="profile-empty">{EMPTY[tab](KIND_LABEL[kind].many, isOwner)}</p>;
+  }
+  return (
+    <>
+      <div className="prompt-grid">
+        {page.entries.map((entry) =>
+          entry.kind === "card" ? (
+            <PromptCard key={entry.card.id} prompt={entry.card} />
+          ) : (
+            <PrivateCard key={entry.item.id} item={entry.item} />
+          ),
+        )}
+      </div>
+      {(page.prev || page.next) && (
+        <nav className="pager" aria-label="Pages">
+          {page.prev ? (
+            <Link href={collectionHref(handle, kind, { tab, cursor: page.prev })} className="button button-outline" rel="prev">
+              <ArrowLeft size={16} aria-hidden="true" /> Previous
+            </Link>
+          ) : (
+            <span />
+          )}
+          {page.next && (
+            <Link href={collectionHref(handle, kind, { tab, cursor: page.next })} className="button button-outline" rel="next">
+              Next <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          )}
+        </nav>
+      )}
+    </>
+  );
+}

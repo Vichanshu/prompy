@@ -103,6 +103,9 @@ export function SiteHeader() {
                     <strong>{user.name}</strong>
                     {user.email}
                   </div>
+                  <Link href="/me" role="menuitem" onClick={() => setMenu(false)}>
+                    Your profile
+                  </Link>
                   <Link href="/library" role="menuitem" onClick={() => setMenu(false)}>
                     My library
                   </Link>

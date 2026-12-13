@@ -4,14 +4,19 @@ import { safeRedirect, signInHref } from "@/lib/auth/redirect";
 import { hasPermission } from "@/lib/auth/roles";
 
 /**
- * Site-wide sign-in gate. Only the landing page and the /auth pages (sign in,
- * register, password reset, email verification) are public. Every other page
+ * Site-wide sign-in gate. Only the landing page, the /auth pages (sign in,
+ * register, password reset, email verification) and generated avatar images
+ * are public. Every other page
  * needs a signed-in account with a verified email: guests are redirected to
  * /auth and sent back afterwards. Prompy's API routes answer 401 instead of
  * redirecting, and also check the session themselves (lib/server/api.ts).
  */
 const isPublicPage = (pathname: string) =>
-  pathname === "/" || pathname === "/auth" || pathname.startsWith("/auth/");
+  pathname === "/" ||
+  pathname === "/auth" ||
+  pathname.startsWith("/auth/") ||
+  // Generated avatars: pictures drawn from a random seed, no user data, cached for a year.
+  pathname.startsWith("/avatars/voxel/");
 
 /** Sign-in pages that a signed-in visitor should skip. */
 const SIGN_IN_PAGES = new Set(["/auth", "/auth/register", "/auth/forgot-password"]);

@@ -74,6 +74,15 @@ export const serverEnv = {
     from: read("EMAIL_FROM"),
     resendApiKey: read("RESEND_API_KEY"),
   },
+  /** Cloudinary for uploaded profile photos. Upload is switched off unless all three are set. */
+  cloudinary:
+    read("CLOUDINARY_CLOUD_NAME") && read("CLOUDINARY_API_KEY") && read("CLOUDINARY_API_SECRET")
+      ? {
+          cloudName: read("CLOUDINARY_CLOUD_NAME")!,
+          apiKey: read("CLOUDINARY_API_KEY")!,
+          apiSecret: read("CLOUDINARY_API_SECRET")!,
+        }
+      : null,
   rateLimitEnabled: read("AUTH_RATE_LIMIT") !== "off",
   /**
    * Show seeded sample prompts (is_seed) in listings. Defaults to on in

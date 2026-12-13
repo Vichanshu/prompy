@@ -21,7 +21,7 @@ export type PromptCardData = {
   starCount: number | null;
   author: {
     handle: string | null;
-    /** Profile link, or null while creator pages still read the sample catalog. */
+    /** Profile link, or null for sample-catalog cards and deleted creators. */
     href: string | null;
     name: string;
     initials: string;

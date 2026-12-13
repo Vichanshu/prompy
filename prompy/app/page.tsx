@@ -8,32 +8,36 @@ import {
   Sparkles,
 } from "lucide-react";
 import { connection } from "next/server";
-import { collections, creators } from "@/lib/catalog";
+import { collections } from "@/lib/catalog";
 import { listFeaturedPrompts, listHubs } from "@/lib/server/discovery";
 import type { HubSummary, PromptCardData } from "@/lib/discovery/types";
 import { PromptCard } from "@/components/prompt-card";
 import { HubCard } from "@/components/hub-card";
+import { CreatorCard } from "@/components/profile/creator-card";
+import { listCreators, type CreatorSummary } from "@/lib/server/public-profiles";
 
 /** Database data for the landing page, which must still render if the database is down. */
 async function loadHomeData(): Promise<{
   featured: PromptCardData[];
   hubs: HubSummary[];
+  creators: CreatorSummary[];
 }> {
   await connection();
   try {
-    const [featured, hubs] = await Promise.all([
+    const [featured, hubs, makers] = await Promise.all([
       listFeaturedPrompts(4),
       listHubs(),
+      listCreators(1),
     ]);
-    return { featured, hubs };
+    return { featured, hubs, creators: makers.creators.slice(0, 3) };
   } catch (error) {
     console.error("[prompy] home page data unavailable:", error);
-    return { featured: [], hubs: [] };
+    return { featured: [], hubs: [], creators: [] };
   }
 }
 
 export default async function Home() {
-  const { featured, hubs } = await loadHomeData();
+  const { featured, hubs, creators } = await loadHomeData();
   return (
     <main>
       <TerrainContour />
@@ -145,43 +149,30 @@ export default async function Home() {
           </div>
         </div>
       </section>
-      <section className="section site-shell">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">THE PEOPLE BEHIND THE PROMPTS</span>
-            <h2>
-              Meet the makers<em>.</em>
-            </h2>
-            <p>
-              Every public listing shows who made it. Team authored and
-              community work stay distinct.
-            </p>
-          </div>
-          <Link href="/creators" className="text-link">
-            All creators <ArrowUpRight size={17} />
-          </Link>
-        </div>
-        <div className="creator-grid">
-          {creators.map((creator) => (
-            <Link
-              key={creator.id}
-              href={`/creator/${creator.id}`}
-              className="creator-card"
-            >
-              <span className="avatar">{creator.initials}</span>
-              <span className="creator-card-text">
-                <strong>{creator.name}</strong>
-                <small>
-                  {creator.handle}{" "}
-                  {creator.official ? "· Prompy team" : "· Sample creator"}
-                </small>
-                <em>{creator.bio}</em>
-              </span>
-              <ArrowUpRight size={18} />
+      {creators.length > 0 && (
+        <section className="section site-shell">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">THE PEOPLE BEHIND THE PROMPTS</span>
+              <h2>
+                Meet the makers<em>.</em>
+              </h2>
+              <p>
+                Every public listing shows who made it. Team authored and
+                community work stay distinct.
+              </p>
+            </div>
+            <Link href="/creators" className="text-link">
+              All creators <ArrowUpRight size={17} />
             </Link>
-          ))}
-        </div>
-      </section>
+          </div>
+          <div className="creator-grid">
+            {creators.map((creator) => (
+              <CreatorCard key={creator.handle} creator={creator} />
+            ))}
+          </div>
+        </section>
+      )}
       <section className="closing-section">
         <div className="site-shell">
           <span className="eyebrow">A BETTER WAY TO BEGIN</span>

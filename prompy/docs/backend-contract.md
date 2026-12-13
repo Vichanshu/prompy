@@ -53,3 +53,18 @@ Before enabling paid sales, decide the provider, supported countries/currencies,
 ## Drafts API (issue 5)
 
 `POST /api/me/prompts` creates a private draft, `GET /api/me/prompts` lists the caller's drafts (titles only), `GET` and `PATCH /api/me/prompts/:id` read and save one draft. All require a verified session and take the owner from it. A draft that is missing or owned by someone else is a 404. Only the owner endpoints return prompt text. Submitting for review and publishing are separate (issue 11).
+
+## Profiles API (issue 7)
+
+Profile pages are `/creator/:handle` (case-insensitive) and `/creator/:handle/prompts|skills|workflows?tab=public|private|purchased|starred`. Private, purchased and starred tabs are checked against the session on the server and answer 404 to anyone but the owner. Banned accounts have no profile. `/me` redirects to the signed-in user's profile.
+
+| Operation | Accepts / returns | Authorization |
+| --- | --- | --- |
+| `PATCH /api/me/profile` | `{ displayName, bio?, handle? }`; handle rules, reserved names and a 30-day cooldown are enforced on the server | Signed in owner |
+| `POST /api/me/avatar` | The image bytes as the body (PNG, JPEG or WebP, 2 MB max, sniffed); uploaded to Cloudinary with server credentials | Signed in owner |
+| `DELETE /api/me/avatar` | Removes the uploaded photo; the stored generated avatar returns | Signed in owner |
+| `GET/PUT /api/me/avatar/seed` | Six fresh generated choices / `{ seed }` to keep one | Signed in owner |
+| `PUT/DELETE /api/creators/:handle/follow` | Idempotent follow state and the real follower count | Signed in, not yourself |
+| `GET /avatars/voxel/:seed` | Generated DiceBear Voxel Art SVG, served as an image with a locked-down CSP and a one-year cache | Public (no user data) |
+
+Who follows whom is stored for the separate admin website only; this app shows counts, never lists.

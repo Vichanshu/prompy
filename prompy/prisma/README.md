@@ -18,7 +18,7 @@ Server code imports the client from `lib/db.ts` (server-only).
 | Area | Tables |
 | --- | --- |
 | Better Auth | `user`, `session`, `account`, `verification` |
-| Identity | `profile` (public creator profile, `is_official` for the Prompy team) |
+| Identity | `profile` (public creator profile, `is_official` for the Prompy team, avatar seed or uploaded photo, follower counts), `follow` |
 | Taxonomy | `hub`, `tag`, `revision_tag` |
 | Content | `prompt` (listing and lifecycle), `prompt_revision` (immutable snapshot), `prompt_revision_body` (full text, locked), `prompt_variant` and `prompt_variant_body` (versions for other AI models, locked), `example` |
 | Library | `star`, `collection`, `collection_item` |
@@ -51,7 +51,13 @@ Prisma does not read CHECK constraints or triggers, so later diffs leave them al
   variants and their bodies freeze with their revision and can never move to another
   revision or variant; an example's variant must belong
   to the example's revision; example output links and images must be https URLs;
-  `audit_log` and `review_decision` are append-only.
+  `audit_log` and `review_decision` are append-only; `profile.follower_count` and
+  `following_count` follow real `follow` rows, a follow can never be edited, and
+  nobody can follow themselves.
+- Profile avatars: every profile gets a random `avatar_seed` from the database
+  default (existing rows were backfilled by the same default); an uploaded photo is
+  `avatar_key` (a `prompy/avatars/...` Cloudinary public id) plus `avatar_version`,
+  always set or cleared together.
 - `search_document.search_tsv` is a generated column, and
   `search_document_embedding_hnsw_idx` is an HNSW index (`vector_cosine_ops`).
   The schema declares both in a form Prisma accepts, so `migrate diff` does not try

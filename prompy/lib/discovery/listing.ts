@@ -8,6 +8,7 @@
  *   prompt_revision_body, so locked prompt text cannot reach a listing.
  */
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { creatorHref } from "@/lib/profiles/links";
 import { hubImage } from "./hub-art";
 import { initials, type BrowseCursor, type BrowseFilters, type BrowseSort } from "./query";
 import type { PromptCardData } from "./types";
@@ -154,8 +155,7 @@ export function toCard(row: CardRow): PromptCardData {
     starCount: row.starCount,
     author: {
       handle: profile?.handle ?? null,
-      // Creator pages still read the sample catalog (issue 7), so no link yet.
-      href: null,
+      href: profile?.handle ? creatorHref(profile.handle) : null,
       name,
       initials: initials(name),
       official: profile?.isOfficial ?? false,
