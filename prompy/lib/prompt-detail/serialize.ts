@@ -12,6 +12,7 @@
  */
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { initials } from "@/lib/discovery/query";
+import { authorProfileSelect, avatarView } from "@/lib/profiles/avatar";
 import { resolveOutputKind, safeHttpsUrl, siteInfo, stripCodeFence } from "./output";
 import type { DetailExample, PromptDetail, PromptVersion } from "./types";
 
@@ -35,7 +36,7 @@ export const listingSelect = {
   owner: {
     select: {
       name: true,
-      profile: { select: { handle: true, displayName: true, isOfficial: true } },
+      profile: { select: authorProfileSelect },
     },
   },
 } satisfies Prisma.PromptSelect;
@@ -186,6 +187,7 @@ export function toPromptDetail(
   revision: RevisionRow,
   access: ViewerAccess,
   bodies: PromptBodies | null,
+  cloudName?: string,
 ): PromptDetail {
   const profile = listing.owner?.profile;
   const name = profile?.displayName ?? listing.owner?.name ?? "Former Prompy creator";
@@ -217,6 +219,7 @@ export function toPromptDetail(
       name,
       handle: profile?.handle ?? null,
       initials: initials(name),
+      avatar: profile ? avatarView(profile, cloudName) : null,
       official: profile?.isOfficial ?? false,
     },
     bestModel: recommended?.modelName ?? null,

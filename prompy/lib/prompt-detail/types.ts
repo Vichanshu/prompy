@@ -1,4 +1,5 @@
 import type { Access, PromptType, PublicationStatus, Visibility } from "@/lib/domain";
+import type { AvatarView } from "@/lib/profiles/avatar";
 
 /** How an example's output is presented. Add a kind here and a renderer in components/prompt-detail/outputs. */
 export const OUTPUT_KINDS = ["text", "code", "image", "website"] as const;
@@ -51,6 +52,8 @@ export type DetailAuthor = {
   name: string;
   handle: string | null;
   initials: string;
+  /** Null for a deleted creator. */
+  avatar: AvatarView | null;
   official: boolean;
 };
 

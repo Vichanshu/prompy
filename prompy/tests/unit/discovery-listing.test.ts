@@ -29,7 +29,7 @@ const row: CardRow = {
   isSeed: true,
   owner: {
     name: "Account Name",
-    profile: { handle: "maya", displayName: "Maya Shah", isOfficial: false },
+    profile: { handle: "maya", displayName: "Maya Shah", isOfficial: false, avatarSeed: "MayaSeed01", avatarKey: null, avatarVersion: null },
   },
   publishedRevision: {
     title: "Decode a client brief",
@@ -73,6 +73,7 @@ describe("listing privacy", () => {
       href: "/creator/maya",
       name: "Maya Shah",
       initials: "MS",
+      avatar: { kind: "generated", src: "/avatars/voxel/MayaSeed01" },
       official: false,
     });
     assert.equal(card.hub?.image, "/images/observatory.webp");

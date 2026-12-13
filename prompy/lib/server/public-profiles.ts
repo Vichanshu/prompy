@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/lib/generated/prisma/client";
-import { cardSelect, publicPromptWhere, toCard } from "@/lib/discovery/listing";
+import { cardSelect, publicPromptWhere } from "@/lib/discovery/listing";
 import type { PromptCardData } from "@/lib/discovery/types";
 import type { PromptType, PublicationStatus, Visibility } from "@/lib/domain";
 import { avatarView, type AvatarView } from "@/lib/profiles/avatar";
@@ -18,7 +18,7 @@ import {
   type CollectionTab,
 } from "@/lib/profiles/tabs";
 import { cloudinaryCloudName } from "./cloudinary";
-import { samplesShown } from "./discovery";
+import { samplesShown, serverCard } from "./discovery";
 import { isFollowing } from "./follows";
 
 /**
@@ -139,7 +139,7 @@ export async function listTopPerforming(ownerId: string): Promise<Record<Collect
     ),
   );
   return Object.fromEntries(
-    COLLECTION_KINDS.map((kind, index) => [kind, lists[index].map(toCard)]),
+    COLLECTION_KINDS.map((kind, index) => [kind, lists[index].map(serverCard)]),
   ) as Record<CollectionKind, PromptCardData[]>;
 }
 
@@ -207,7 +207,7 @@ async function publicTab(ownerId: string, type: PromptType, cursor: CollectionCu
     at: row.publishedAt ?? new Date(0),
     id: row.id,
   }));
-  return { ...page, entries: page.items.map((row) => ({ kind: "card" as const, card: toCard(row) })) };
+  return { ...page, entries: page.items.map((row) => ({ kind: "card" as const, card: serverCard(row) })) };
 }
 
 async function privateTab(ownerId: string, type: PromptType, cursor: CollectionCursor | null) {
@@ -264,7 +264,7 @@ async function purchasedTab(ownerId: string, type: PromptType, cursor: Collectio
     at: row.grantedAt,
     id: row.id,
   }));
-  return { ...page, entries: page.items.map((row) => ({ kind: "card" as const, card: toCard(row.prompt) })) };
+  return { ...page, entries: page.items.map((row) => ({ kind: "card" as const, card: serverCard(row.prompt) })) };
 }
 
 async function starredTab(ownerId: string, type: PromptType, cursor: CollectionCursor | null) {
@@ -284,7 +284,7 @@ async function starredTab(ownerId: string, type: PromptType, cursor: CollectionC
     at: row.createdAt,
     id: row.promptId,
   }));
-  return { ...page, entries: page.items.map((row) => ({ kind: "card" as const, card: toCard(row.prompt) })) };
+  return { ...page, entries: page.items.map((row) => ({ kind: "card" as const, card: serverCard(row.prompt) })) };
 }
 
 /**

@@ -14,6 +14,16 @@ const CLOUD_NAME_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 /** The one delivery transformation Prompy uses (allow it under strict transformations). */
 export const AVATAR_TRANSFORMATION = "c_fill,g_face,w_512,h_512/f_auto/q_auto";
 
+/** Profile columns any author byline needs (name, link, badge and avatar). */
+export const authorProfileSelect = {
+  handle: true,
+  displayName: true,
+  isOfficial: true,
+  avatarSeed: true,
+  avatarKey: true,
+  avatarVersion: true,
+} as const;
+
 export type ImageFormat = "png" | "jpeg" | "webp";
 
 export type AvatarView = {

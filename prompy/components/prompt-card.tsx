@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight, LockKeyhole, Star } from "lucide-react";
 import type { PromptCardData } from "@/lib/discovery/types";
 import { formatPrice } from "@/lib/config";
+import { AuthorAvatar } from "@/components/profile/author-avatar";
 
 const FALLBACK_IMAGE = "/images/categories.webp";
 
@@ -10,9 +11,7 @@ export function PromptCard({ prompt }: { prompt: PromptCardData }) {
   const { author } = prompt;
   const authorInner = (
     <>
-      <span className="avatar small" aria-hidden="true">
-        {author.initials}
-      </span>
+      <AuthorAvatar avatar={author.avatar} initials={author.initials} />
       <span>{author.name}</span>
       {author.official && (
         <span className="official-dot" title="Prompy team author" />

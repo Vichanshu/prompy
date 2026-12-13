@@ -8,6 +8,7 @@
  *   prompt_revision_body, so locked prompt text cannot reach a listing.
  */
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { avatarView, authorProfileSelect } from "@/lib/profiles/avatar";
 import { creatorHref } from "@/lib/profiles/links";
 import { hubImage } from "./hub-art";
 import { initials, type BrowseCursor, type BrowseFilters, type BrowseSort } from "./query";
@@ -115,7 +116,7 @@ export const cardSelect = {
   owner: {
     select: {
       name: true,
-      profile: { select: { handle: true, displayName: true, isOfficial: true } },
+      profile: { select: authorProfileSelect },
     },
   },
   publishedRevision: {
@@ -132,7 +133,8 @@ export const cardSelect = {
 
 export type CardRow = Prisma.PromptGetPayload<{ select: typeof cardSelect }>;
 
-export function toCard(row: CardRow): PromptCardData {
+/** `cloudName` turns stored photo ids into URLs; without it the generated avatar shows. */
+export function toCard(row: CardRow, cloudName?: string): PromptCardData {
   const revision = row.publishedRevision;
   const profile = row.owner?.profile;
   const name = profile?.displayName ?? row.owner?.name ?? "Former Prompy creator";
@@ -158,6 +160,7 @@ export function toCard(row: CardRow): PromptCardData {
       href: profile?.handle ? creatorHref(profile.handle) : null,
       name,
       initials: initials(name),
+      avatar: profile ? avatarView(profile, cloudName) : null,
       official: profile?.isOfficial ?? false,
     },
     isSample: row.isSeed,

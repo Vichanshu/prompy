@@ -28,6 +28,7 @@ export function catalogCard(prompt: PublicPrompt): PromptCardData {
       href: null,
       name: creator?.name ?? "Prompy Studio",
       initials: creator?.initials ?? "P",
+      avatar: null,
       official: creator?.official ?? false,
     },
     isSample: true,

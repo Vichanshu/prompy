@@ -1,4 +1,5 @@
 import "server-only";
+import { cloudinaryCloudName } from "./cloudinary";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { canReadPromptText, canViewListing, isOwner, isPubliclyListed } from "@/lib/prompt-detail/access";
@@ -94,5 +95,5 @@ export const getPromptDetail = cache(async function getPromptDetail(
     ? await loadBodies(revision.id, revision.variants.map((variant) => variant.id))
     : null;
 
-  return toPromptDetail(listing, revision, { isOwner: owner, entitled, unlocked }, bodies);
+  return toPromptDetail(listing, revision, { isOwner: owner, entitled, unlocked }, bodies, cloudinaryCloudName());
 });

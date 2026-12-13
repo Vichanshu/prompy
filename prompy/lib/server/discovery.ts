@@ -9,6 +9,7 @@ import {
   listingOrder,
   publicPromptWhere,
   toCard,
+  type CardRow,
 } from "@/lib/discovery/listing";
 import { encodeCursor, PAGE_SIZE, type BrowseQuery } from "@/lib/discovery/query";
 import type {
@@ -17,7 +18,11 @@ import type {
   HubSummary,
   PromptCardData,
 } from "@/lib/discovery/types";
+import { cloudinaryCloudName } from "./cloudinary";
 import { serverEnv } from "./env";
+
+/** Card for a listing row, with the author's avatar URL resolved. */
+export const serverCard = (row: CardRow) => toCard(row, cloudinaryCloudName());
 
 const visible = () => publicPromptWhere(serverEnv.showSampleContent);
 
@@ -59,7 +64,7 @@ export async function listPublicPrompts(
   const hasNext = backwards ? true : hasMore;
 
   return {
-    prompts: page.map(toCard),
+    prompts: page.map(serverCard),
     total,
     nextCursor:
       hasNext && last ? encodeCursor(cursorFor(last, sort, "after")) : null,
@@ -91,7 +96,7 @@ export async function listFeaturedPrompts(limit = 4): Promise<PromptCardData[]> 
     take: limit,
     select: cardSelect,
   });
-  return rows.map(toCard);
+  return rows.map(serverCard);
 }
 
 /** Active hubs in display order, with their visible prompt counts. */

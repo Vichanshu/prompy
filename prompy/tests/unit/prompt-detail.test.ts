@@ -49,7 +49,7 @@ const listing = (access: "free" | "paid"): ListingRow => ({
   publishedAt: new Date("2026-12-10T09:00:00Z"),
   starCount: 4,
   isSeed: false,
-  owner: { name: "Account", profile: { handle: "maya", displayName: "Maya Shah", isOfficial: false } },
+  owner: { name: "Account", profile: { handle: "maya", displayName: "Maya Shah", isOfficial: false, avatarSeed: "MayaSeed01", avatarKey: null, avatarVersion: null } },
 });
 
 const revision: RevisionRow = {
