@@ -1,0 +1,151 @@
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, LockKeyhole } from "lucide-react";
+import { formatPrice } from "@/lib/config";
+import type { PromptDetail } from "@/lib/prompt-detail/types";
+import { StarButton } from "@/components/star-button";
+import { AuthorLine } from "./author-line";
+import { DetailPanels } from "./detail-panels";
+import { ModelBadge } from "./model-badge";
+import { ReportListing } from "./report-listing";
+
+const STATUS_NOTE: Partial<Record<PromptDetail["status"], string>> = {
+  draft: "Draft · only you can see this",
+  submitted: "In review · only you can see this",
+  changes_requested: "Changes requested · only you can see this",
+  rejected: "Not approved · only you can see this",
+  archived: "Archived · only you can see this",
+};
+
+function priceLabel(detail: PromptDetail) {
+  if (detail.access === "free" || detail.priceMinor === null) return "Free to use";
+  return formatPrice(detail.priceMinor, detail.currency ?? undefined);
+}
+
+/** The prompt details page. Server rendered; only the panels are interactive. */
+export function PromptDetailView({ detail }: { detail: PromptDetail }) {
+  const ownerNote = detail.viewer.isOwner
+    ? (STATUS_NOTE[detail.status] ?? (detail.visibility === "private" ? "Private · only you can see this" : null))
+    : null;
+  const accessNote = detail.viewer.isOwner
+    ? "You own this prompt"
+    : detail.viewer.entitled
+      ? "Purchased"
+      : null;
+
+  return (
+    <main className="site-shell detail-page">
+      <div className="breadcrumb">
+        <Link href="/explore">
+          <ArrowLeft size={15} /> Explore
+        </Link>
+        <span>/</span>
+        {detail.hub ? <Link href={`/hubs/${detail.hub.slug}`}>{detail.hub.name}</Link> : <span>Prompt</span>}
+        <span>/</span>
+        <span>{detail.title}</span>
+      </div>
+
+      <div className="detail-heading">
+        <div>
+          <span className="eyebrow">
+            {detail.type.toUpperCase()}
+            {detail.hub && ` / ${detail.hub.name.toUpperCase()}`}
+            {detail.isSample && " / SAMPLE LISTING"}
+          </span>
+          <h1>
+            {detail.title}
+            <em>.</em>
+          </h1>
+          {detail.summary && <p>{detail.summary}</p>}
+        </div>
+        <div className="detail-top-actions">
+          <StarButton id={detail.id} />
+          <span className={detail.access === "free" ? "access-tag free" : "access-tag paid"}>
+            {detail.access === "paid" && <LockKeyhole size={12} aria-hidden="true" />}
+            {priceLabel(detail)}
+          </span>
+        </div>
+      </div>
+
+      <div className="detail-meta">
+        <AuthorLine author={detail.author} />
+        <span className="detail-meta-right">
+          <ModelBadge model={detail.bestModel} />
+          {ownerNote && <span className="owner-note">{ownerNote}</span>}
+          {accessNote && <span className="owner-note">{accessNote}</span>}
+        </span>
+      </div>
+
+      <DetailPanels detail={detail} />
+
+      <div className="detail-lower">
+        <section>
+          <span className="eyebrow">ABOUT THIS RESOURCE</span>
+          <h2>What to know before using it</h2>
+          <dl className="fact-list">
+            {(
+              [
+                ["Intended use", detail.about.intendedUse],
+                ["Requirements", detail.about.requirements],
+                ["How to use", detail.about.usageInstructions],
+                ["Limitations", detail.about.limitations],
+                ["Source / attribution", detail.about.attribution],
+              ] as const
+            )
+              .filter(([, value]) => value && value.trim())
+              .map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+          </dl>
+        </section>
+        <aside className="detail-aside">
+          <h3>At a glance</h3>
+          {detail.bestModel && (
+            <div>
+              <span>Works best with</span>
+              <b>{detail.bestModel}</b>
+            </div>
+          )}
+          {detail.versions.length > 1 && (
+            <div>
+              <span>Model versions</span>
+              <b>{detail.versions.map((version) => version.modelName ?? "Any model").join(", ")}</b>
+            </div>
+          )}
+          {detail.aiTools.length > 0 && (
+            <div>
+              <span>Works with</span>
+              <b>{detail.aiTools.join(", ")}</b>
+            </div>
+          )}
+          <div>
+            <span>Language</span>
+            <b>{detail.language}</b>
+          </div>
+          <div>
+            <span>Access</span>
+            <b>{detail.access === "free" ? "Free" : `Paid · ${priceLabel(detail)}`}</b>
+          </div>
+          {detail.tags.length > 0 && (
+            <div>
+              <span>Tags</span>
+              <b>{detail.tags.join(" · ")}</b>
+            </div>
+          )}
+          <div>
+            <span>Version</span>
+            <b>{detail.revision}</b>
+          </div>
+          {!detail.locked && detail.isSample && detail.access === "free" && (
+            <Link href={`/practice/${detail.slug}`} className="button button-dark">
+              Fill placeholders <ArrowRight size={16} />
+            </Link>
+          )}
+          <ReportListing promptId={detail.id} />
+        </aside>
+      </div>
+    </main>
+  );
+}

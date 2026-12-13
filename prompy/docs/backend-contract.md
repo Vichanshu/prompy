@@ -1,13 +1,14 @@
 # Backend handoff contract
 
-This document names the data and authorization boundaries expected by the Prompy frontend. The current browser local flows are demos. Browse pages (`/explore`, `/hubs`, `/skills`, `/workflows` and the home page) now read the database through `lib/server/discovery.ts`. The backend should still replace the rest of `lib/catalog.ts` and `components/providers/demo-provider.tsx` behind typed server data access functions; keep presentational components focused on rendering.
+This document names the data and authorization boundaries expected by the Prompy frontend. The current browser local flows are demos. Browse pages (`/explore`, `/hubs`, `/skills`, `/workflows` and the home page) now read the database through `lib/server/discovery.ts`, and the prompt details page (`/prompt/:slug`, `GET /api/prompts/:slug`) reads it through `lib/server/prompt-detail.ts`. The backend should still replace the rest of `lib/catalog.ts` and `components/providers/demo-provider.tsx` behind typed server data access functions; keep presentational components focused on rendering.
 
 ## Resource model
 
 - **User and creator profile:** private account identity, public display name, handle, avatar, bio, official team author flag. Public profiles expose only published public listings.
 - **Prompt:** stable ID, owner ID, type (`prompt`, `skill`, `workflow`), hub, tags, language, compatible tools, visibility (`private` or `public`), access (`free` or `paid`), price in minor currency units, and publication status. Visibility, access, and status are independent.
 - **Prompt revision:** immutable version number, full prompt text, usage notes, requirements, limitations, attribution, author and timestamps. Keep the example tied to its prompt revision. Publishing edits creates a new reviewed revision.
-- **Example:** sample input or context, saved output, model/tool and date when known. Use synthetic or authorized source material.
+- **Model variant:** an extra version of the prompt written for another AI model (`prompt_variant`, text in `prompt_variant_body`). The revision's `best_model` names the model the main text works best with. Variant text is locked exactly like the main text.
+- **Example:** sample input or context, saved output, model/tool and date when known, the variant it demonstrates, an output kind (`text`, `code`, `image`, `website`; inferred when empty), an https output image and an https link for "Visit output". Use synthetic or authorized source material.
 - **Star:** unique `(user_id, prompt_id)`. Count visible stars from real records only; never treat a star as a review score or proof of testing.
 - **Purchase and entitlement:** verified order/payment reference, buyer, prompt, purchased revision, price, currency, status, and timestamps. An entitlement grants access to the purchased revision even if the listing changes or is archived, subject to an explicit refund policy.
 - **Report and review decision:** target, reason, details, actor, status, timestamps and an audit record. Distinguish official authorship from tested/reviewed status.
@@ -20,6 +21,8 @@ Use distinct response serializers at the server boundary:
 2. Public paid listing/detail: approved metadata, preview, example, price, and revision identifier; **no full prompt text**. Exclude locked text from HTML, JSON, metadata, search indexes, exports, logs and caches.
 3. Owner draft/private detail: full content only after checking the authenticated owner.
 4. Purchased content: full text of the entitled revision only after checking the authenticated buyer and valid entitlement on every request.
+
+The details page decides access in `lib/prompt-detail/access.ts` before any body is read: free prompts, the owner, or an active entitlement unlock the text (purchases include later updates). For a locked prompt the body tables are not queried at all, and the locked response type has no text field; the page blurs fixed filler lines, not the prompt. Private, draft and archived prompts return 404 to everyone but their owner.
 
 Never trust a client supplied owner ID, creator ID, status, price, or entitlement. Build author attribution from the session. Check object authorization on read and mutation routes, including search and profile queries. Public counts exclude private prompts and drafts. Use server side validation and output encoding; render user content as text rather than HTML. Add rate limits and abuse controls for creation, reports, stars, checkout, and search.
 
