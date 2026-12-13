@@ -69,6 +69,20 @@ export async function listPublicPrompts(
   };
 }
 
+/**
+ * Which of these slugs have a details page this deployment can show. Lets
+ * pages that still list the sample catalog (creator profiles, collections)
+ * hide cards whose prompt is not in the database or is a hidden sample.
+ */
+export async function visiblePromptSlugs(slugs: string[]): Promise<Set<string>> {
+  if (!slugs.length) return new Set();
+  const rows = await db.prompt.findMany({
+    where: { AND: [visible(), { slug: { in: slugs } }] },
+    select: { slug: true },
+  });
+  return new Set(rows.map((row) => row.slug));
+}
+
 /** A few prompts for the home page: most starred, then newest. */
 export async function listFeaturedPrompts(limit = 4): Promise<PromptCardData[]> {
   const rows = await db.prompt.findMany({

@@ -6,6 +6,7 @@ import {
   isPubliclyListed,
   type ListingState,
 } from "@/lib/prompt-detail/access";
+import { formatPrice } from "@/lib/config";
 import { resolveOutputKind, safeHttpsUrl, siteInfo, stripCodeFence } from "@/lib/prompt-detail/output";
 import {
   listingSelect,
@@ -255,5 +256,13 @@ describe("output rules", () => {
     assert.equal(stripCodeFence("plain"), "plain");
     assert.equal(siteInfo("https://www.example.com/page")!.host, "example.com");
     assert.equal(siteInfo(null), null);
+  });
+});
+
+describe("price display", () => {
+  it("keeps paise and drops decimals for whole amounts", () => {
+    assert.equal(formatPrice(1999, "INR"), "₹19.99");
+    assert.equal(formatPrice(2000, "INR"), "₹20");
+    assert.equal(formatPrice(49900, "INR"), "₹499");
   });
 });

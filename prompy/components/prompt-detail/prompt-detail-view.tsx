@@ -58,7 +58,9 @@ export function PromptDetailView({ detail }: { detail: PromptDetail }) {
           {detail.summary && <p>{detail.summary}</p>}
         </div>
         <div className="detail-top-actions">
-          <StarButton id={detail.id} />
+          {/* Stars are still browser-local (issue 8). The slug is the key the
+              library can resolve for both catalog and database prompts. */}
+          <StarButton id={detail.slug} />
           <span className={detail.access === "free" ? "access-tag free" : "access-tag paid"}>
             {detail.access === "paid" && <LockKeyhole size={12} aria-hidden="true" />}
             {priceLabel(detail)}

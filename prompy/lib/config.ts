@@ -14,5 +14,7 @@ export const formatPrice = (
   new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency,
-    maximumFractionDigits: 0,
+    // Whole amounts print without decimals (₹499); paise are kept (₹19.99).
+    minimumFractionDigits: minor % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: minor % 100 === 0 ? 0 : 2,
   }).format(minor / 100);

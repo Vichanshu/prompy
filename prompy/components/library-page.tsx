@@ -64,7 +64,10 @@ export function LibraryPage({ initialTab }: { initialTab: Tab }) {
   const ownPublished = prompts.filter(
     (item) => item.visibility === "public" && item.status === "published",
   );
-  const starredPrompts = catalog.filter((item) => stars.includes(item.id));
+  // Older stars used catalog ids; the details page now stars by slug.
+  const starredPrompts = catalog.filter(
+    (item) => stars.includes(item.id) || stars.includes(item.slug),
+  );
   const localItems =
     tab === "private"
       ? privatePrompts

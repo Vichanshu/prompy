@@ -28,7 +28,7 @@ export function PromptPanel({
           {many && version && (
             <ModelSelect versions={detail.versions} value={version.key} onChange={onSelect} />
           )}
-          {version && !version.locked && <CopyButton text={version.text} />}
+          {version && !version.locked && <CopyButton key={version.key} text={version.text} />}
         </div>
       </div>
       <div className="prompt-meta">
