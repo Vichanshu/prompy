@@ -186,6 +186,27 @@ describe("prompt details against the database", () => {
     assert.equal(await getPromptDetail(`missing-${run}`, users.owner), null);
   });
 
+  it("never lets a variant or its body move to another parent", async () => {
+    const [a, b] = await Promise.all(
+      [97, 98].map((version) =>
+        db.promptRevision.create({ data: { promptId: promptIds[0]!, version, title: "Move check" } }),
+      ),
+    );
+    const variant = await db.promptVariant.create({
+      data: { revisionId: a!.id, modelName: "GPT-5", body: { create: { body: "Text" } } },
+    });
+    const other = await db.promptVariant.create({ data: { revisionId: a!.id, modelName: "Gemini" } });
+    await assert.rejects(
+      db.promptVariant.update({ where: { id: variant.id }, data: { revisionId: b!.id } }),
+    );
+    await assert.rejects(
+      db.promptVariantBody.update({ where: { variantId: variant.id }, data: { variantId: other.id } }),
+    );
+    // Ordinary edits under an editing revision still work.
+    await db.promptVariant.update({ where: { id: variant.id }, data: { modelName: "GPT-5 mini" } });
+    await db.promptVariantBody.update({ where: { variantId: variant.id }, data: { body: "Edited" } });
+  });
+
   it("rejects a non-https output link in the database itself", async () => {
     const revision = await db.promptRevision.create({
       data: { promptId: promptIds[0]!, version: 99, title: "Link check" },

@@ -48,7 +48,8 @@ Prisma does not read CHECK constraints or triggers, so later diffs leave them al
   examples and tags are frozen; the published revision must be an approved revision of
   the same prompt; orders, reports and search rows must name a revision of their prompt;
   an entitlement needs a paid order for the same buyer, prompt and revision;
-  variants and their bodies freeze with their revision; an example's variant must belong
+  variants and their bodies freeze with their revision and can never move to another
+  revision or variant; an example's variant must belong
   to the example's revision; example output links and images must be https URLs;
   `audit_log` and `review_decision` are append-only.
 - `search_document.search_tsv` is a generated column, and
