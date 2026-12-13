@@ -22,8 +22,18 @@ Deeper references that already live next to the code:
 
 ## Keeping this folder current
 
-- Update `roadmap.md` when an issue's PR opens or merges.
-- Add a line to `decisions.md` (and `chat.md` when useful) when a decision is made.
+This is a standing task on **every** pull request, not a one-off (rule 4 in
+[rules.md](rules.md)). The PR template (`.github/pull_request_template.md`)
+carries the checklist, and the root `CLAUDE.md` tells Claude sessions the same.
+
+| When this happens | Update |
+| --- | --- |
+| An issue's PR opens or merges, or an issue closes | `roadmap.md` |
+| A decision, rule or preference is made | `decisions.md`, plus `rules.md` or `security.md` if it is a standing rule |
+| A migration, table, env var, service or deploy step changes | `architecture.md` (env vars by name only) |
+| A review finds a new class of bug | `security.md` checklist |
+| Anything worth remembering from the conversation | `chat.md`, dated |
+
 - Never put secrets, tokens, connection strings or personal emails in these files.
   Environment variables are listed by name only.
 - Status snapshot: these files were written on 2026-12-13 against `main` at

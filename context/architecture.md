@@ -13,7 +13,7 @@ where they change this picture.
 | ORM | Prisma 7 with `@prisma/adapter-pg`; client generated to `lib/generated/prisma` |
 | Auth | Better Auth 1.7 with the Prisma adapter and admin plugin (roles, bans) |
 | Email | Better Auth Infra, or Resend, or dev console fallback |
-| Avatars (PR #29, open) | DiceBear Voxel Art generated server-side; photo uploads to Cloudinary |
+| Avatars (PR #29) | DiceBear Voxel Art generated server-side; photo uploads to Cloudinary |
 | Tests | Node's built-in runner (`node:test`), no Vitest/Jest |
 | Hosting | Vercel, deployed by a GitHub Actions workflow |
 
@@ -79,7 +79,7 @@ Migrations on `main`:
 | `20261212010000_better_auth_rate_limit` | PR #24 |
 | `20261213000000_prompt_variants_and_outputs`, `20261213010000_lock_variant_parents` | PR #27 |
 | `20261213020000_taxonomy_rules` | PR #28 |
-| `20261213030000_profiles_avatars_follows` | PR #29 (open, not on main; tested on a Neon test branch, not applied to production per the PR) |
+| `20261213030000_profiles_avatars_follows`, `20261213040000_follow_count_lock_order` | PR #29 (merged; whether they are applied to production is **(unverified)** from the repo) |
 
 ## Authentication and access
 
@@ -141,7 +141,7 @@ Template: `prompy/.env.example`.
 | `RESEND_API_KEY`, `EMAIL_FROM` | Alternative email delivery |
 | `AUTH_RATE_LIMIT` | Set to `off` only for local load testing |
 | `SHOW_SAMPLE_CONTENT` | Show seeded samples (default on in dev, off in production) |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Avatar uploads (PR #29, open); never `NEXT_PUBLIC_` |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Avatar uploads (PR #29); never `NEXT_PUBLIC_` |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Actions secrets for the deploy workflow |
 
 Vercel also provides `VERCEL_URL` / `VERCEL_BRANCH_URL`, which previews use as

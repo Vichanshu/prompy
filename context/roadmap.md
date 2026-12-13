@@ -1,7 +1,7 @@
 # Roadmap
 
 Issues #1 to #20 on https://github.com/Vichanshu/prompy/issues. Status checked
-against GitHub on 2026-12-13.
+against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 
 **Done** = PR merged and issue closed. **In review** = PR open.
 **In progress** = being built, no PR yet. **Not started** = no work yet.
@@ -16,13 +16,13 @@ against GitHub on 2026-12-13.
 | 4 | Implement prompt details page | P0 | Frontend | Done | #27 |
 | 5 | Implement prompt creation and editing | P0 | Full stack | Done | #26 |
 | 6 | Implement categories, hubs and tags | P1 | Full stack | Done | #28 |
-| 7 | Implement user and creator profiles | P1 | Full stack | In review | #29 (migration not yet on production) |
+| 7 | Implement user and creator profiles | P1 | Full stack | Done | #29 |
 
 ## Phase 2: User features and discovery
 
 | # | Issue | Priority | Area | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| 8 | Implement private prompt library | P1 | Full stack, Security | In progress (local branch `private-prompt-library`) | none yet |
+| 8 | Implement private prompt library | P1 | Full stack, Security | Done | #31 |
 | 9 | Implement hybrid semantic search | P1 | Backend, AI | Not started | |
 | 10 | Implement starring and starred prompts | P1 | Full stack | Not started | |
 | 11 | Implement prompt publishing workflow | P1 | Full stack | Not started | |
