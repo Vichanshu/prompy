@@ -56,6 +56,7 @@ describe("library cursor", () => {
       b64(["2026-12-13T10:20:30.456Z", "not-a-uuid"]),
       b64(["2026-12-13T10:20:30.456Z", ID, "extra"]),
       b64(["2026-13-45T10:20:30.456Z", ID]),
+      b64(["2026-02-30T10:20:30.456Z", ID]),
       b64({ 0: "2026-12-13T10:20:30.456Z", 1: ID }),
     ];
     for (const value of bad) assert.equal(decodeCursor(value), null, JSON.stringify(value));

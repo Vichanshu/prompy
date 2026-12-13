@@ -15,6 +15,7 @@ export function ConfirmDialog({
   error,
   onConfirm,
   onCancel,
+  onClosed,
   children,
 }: {
   open: boolean;
@@ -24,6 +25,8 @@ export function ConfirmDialog({
   error: string;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Called once the dialog has actually closed, so focus can be moved safely. */
+  onClosed?: () => void;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -40,6 +43,7 @@ export function ConfirmDialog({
       ref={ref}
       className="confirm-dialog"
       aria-labelledby="confirm-dialog-title"
+      onClose={() => onClosed?.()}
       onCancel={(event) => {
         event.preventDefault();
         if (!pending) onCancel();

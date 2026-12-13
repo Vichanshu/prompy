@@ -15,7 +15,7 @@ async function send(url: string, init: RequestInit): Promise<{ response: Respons
 }
 
 function failure(sent: Awaited<ReturnType<typeof send>>, fallback: string): ActionResult {
-  if (!sent) return { ok: false, message: "No connection. Nothing was changed; try again." };
+  if (!sent) return { ok: false, message: "Could not confirm the result. Refresh the library before trying again." };
   const { response, data } = sent;
   if (response.status === 401) return { ok: false, message: "You were signed out. Sign in again, then retry.", signedOut: true };
   return {

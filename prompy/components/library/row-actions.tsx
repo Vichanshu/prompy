@@ -17,6 +17,7 @@ import { ConfirmDialog } from "./confirm-dialog";
 export function RowActions({ item, scope }: { item: LibraryItem; scope: LibraryScope }) {
   const router = useRouter();
   const busy = useRef(false);
+  const focusResults = useRef(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [confirming, setConfirming] = useState(false);
@@ -94,6 +95,11 @@ export function RowActions({ item, scope }: { item: LibraryItem; scope: LibraryS
         confirmLabel="Delete permanently"
         pending={pending}
         error={confirming ? message : ""}
+        onClosed={() => {
+          if (!focusResults.current) return;
+          focusResults.current = false;
+          document.getElementById("library-results")?.focus();
+        }}
         onCancel={() => {
           setConfirming(false);
           setMessage("");
@@ -102,8 +108,9 @@ export function RowActions({ item, scope }: { item: LibraryItem; scope: LibraryS
           run(
             () => deleteOwnPrompt(item.id),
             () => {
+              // The modal still makes the page inert; focus moves once it has closed.
+              focusResults.current = true;
               setConfirming(false);
-              document.getElementById("library-results")?.focus();
             },
           )
         }

@@ -108,6 +108,9 @@
     grid-template-columns: 38px minmax(0, 1fr);
   }
   .library-row .local-item-actions {
+    grid-column: 2;
+  }
+  .library-row .local-item-actions {
     justify-content: flex-start;
     max-width: none;
   }

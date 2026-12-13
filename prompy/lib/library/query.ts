@@ -45,7 +45,8 @@ export function decodeCursor(value: unknown): LibraryCursor | null | undefined {
     const [at, id] = parsed as unknown[];
     if (typeof at !== "string" || !ISO.test(at) || !isPromptId(id)) return null;
     const updatedAt = new Date(at);
-    return Number.isNaN(updatedAt.getTime()) ? null : { updatedAt, id: id.toLowerCase() };
+    // Dates like Feb 30 roll over to another day; accept only exact round-trips.
+    return updatedAt.toISOString() === at ? { updatedAt, id: id.toLowerCase() } : null;
   } catch {
     return null;
   }
