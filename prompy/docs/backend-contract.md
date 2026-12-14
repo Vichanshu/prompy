@@ -69,11 +69,17 @@ Profile pages are `/creator/:handle` (case-insensitive) and `/creator/:handle/pr
 
 Who follows whom is stored for the separate admin website only; this app shows counts, never lists.
 
-## Private library API (issue 8)
+## Dashboard and private library API (issues 8 and 12)
 
-The library has three lists, all owner only: **Private** (`visibility = private`, draft), **Ready to publish** (`visibility = public`, still `status = draft`) and **Published** (read only here).
+The library lives in the dashboard (`/dashboard`, `/dashboard/<section>`; old `/library` links redirect). The dashboard never takes a user id or handle from the URL: it always reads the signed-in user from the session. Its own-work lists split every prompt into exactly one list by status:
 
-- `GET /api/me/library?scope=private|ready|published&limit=&cursor=` returns one page (titles and metadata, never prompt text) plus counts. `limit` is a whole number capped at 50; `scope`, `limit` and `cursor` may each appear once; anything invalid is a 400.
+- **Private**: `status = draft`, `visibility = private`.
+- **Drafts**: on the way to publishing: `status = draft` with `visibility = public` (Ready to publish), `submitted` (In review), `changes_requested`, `rejected` (Not approved).
+- **Published**: `published`, plus `archived` (no longer listed, owner only).
+
+**Starred** and **Purchases** list every kind (prompts, skills, workflows) from the `star` and active `entitlement` rows, using the same owner-checked queries as the profile tabs. Starred lists only items that are still public. Until issues 10 and 15 land these sections say the feature is not connected yet.
+
+- `GET /api/me/library?scope=private|drafts|published&limit=&cursor=` returns one page (titles and metadata, never prompt text) plus counts. `limit` is a whole number capped at 50; `scope`, `limit` and `cursor` may each appear once; anything invalid is a 400.
 - `DELETE /api/me/prompts/:id` permanently deletes a prompt that was never published and has no order or entitlement. Otherwise 409.
 - `POST /api/me/prompts/:id/visibility` with `{"visibility":"public"|"private"}` moves a draft between Private and Ready to publish. Marking ready needs a description, prompt text and an active hub (422 with the missing fields otherwise).
 

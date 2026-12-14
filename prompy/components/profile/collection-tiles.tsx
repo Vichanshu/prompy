@@ -14,10 +14,13 @@ export function CollectionTiles({
   handle,
   counts,
   isOwner,
+  preview = false,
 }: {
   handle: string;
   counts: Record<CollectionKind, number>;
   isOwner: boolean;
+  /** Keeps the owner's visitor preview on when a tile is opened. */
+  preview?: boolean;
 }) {
   return (
     <section className="profile-section" aria-labelledby="collections-heading">
@@ -34,7 +37,7 @@ export function CollectionTiles({
           const label = KIND_LABEL[kind];
           const count = counts[kind];
           return (
-            <Link key={kind} href={collectionHref(handle, kind)} className="collection-card">
+            <Link key={kind} href={collectionHref(handle, kind, { preview })} className="collection-card">
               <span className="eyebrow">{count === 1 ? `1 public ${label.one}` : `${count} public ${label.many}`}</span>
               <h2>{label.title}</h2>
               <p>{BLURB[kind]}</p>

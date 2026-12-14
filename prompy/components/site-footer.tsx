@@ -21,7 +21,7 @@ export function SiteFooter() {
         </div>
         <div>
           <h3>Your space</h3>
-          <Link href="/library">My library</Link>
+          <Link href="/dashboard">Dashboard</Link>
           <Link href="/create">Share a prompt</Link>
           <Link href="/settings">Settings</Link>
           <Link href="/moderation">Review studio preview</Link>

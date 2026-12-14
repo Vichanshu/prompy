@@ -65,11 +65,11 @@ export function SiteHeader() {
             </Link>
           ))}
           <Link
-            href="/library"
+            href="/dashboard"
             onClick={() => setOpen(false)}
             className="nav-mobile-only"
           >
-            My library
+            Dashboard
           </Link>
         </nav>
         <div className="header-actions">
@@ -107,10 +107,10 @@ export function SiteHeader() {
                   <Link href="/me" role="menuitem" onClick={() => setMenu(false)}>
                     Your profile
                   </Link>
-                  <Link href="/library" role="menuitem" onClick={() => setMenu(false)}>
-                    My library
+                  <Link href="/dashboard" role="menuitem" onClick={() => setMenu(false)}>
+                    Dashboard
                   </Link>
-                  <Link href="/library" role="menuitem" onClick={() => setMenu(false)}>
+                  <Link href="/dashboard/starred" role="menuitem" onClick={() => setMenu(false)}>
                     Starred prompts
                   </Link>
                   <Link href="/settings" role="menuitem" onClick={() => setMenu(false)}>
@@ -132,7 +132,7 @@ export function SiteHeader() {
               )}
             </div>
           ) : (
-            <Link href={signInHref("/library")} className="header-library">
+            <Link href={signInHref("/dashboard")} className="header-library">
               Sign in
             </Link>
           )}

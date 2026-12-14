@@ -34,6 +34,8 @@ where they change this picture.
    │  ├─ discovery/       pure listing/query helpers
    │  ├─ drafts/          shared validation, limits, text helpers, client
    │  ├─ prompt-detail/   access rules, serializer, output kinds (pure, unit tested)
+   │  ├─ dashboard/       dashboard sections, links, feature flags (pure, unit tested)
+   │  ├─ library/         owner list scopes, stages, cursors, readiness (pure)
    │  ├─ catalog.ts       legacy sample catalog (still used by a few pages; seed source)
    │  └─ db.ts            lazy server-only Prisma client
    ├─ prisma/             schema.prisma, migrations/, README.md
@@ -97,6 +99,12 @@ Migrations on `main`:
   routes return 401 and re-check the session.
 - Owner APIs under `/api/me/*` use `withAuth`. Paid access is decided in
   `lib/prompt-detail/access.ts`.
+- Owner dashboard (issue #12): `/dashboard` (overview) and
+  `/dashboard/<private|drafts|published|starred|purchases>`, served by
+  `lib/server/dashboard.ts` and `lib/server/library.ts` for the session user
+  only. `/library` redirects there. Creator pages (`/creator/<handle>`) show
+  visitors public data only; owner-only tabs are refused on the server, and the
+  owner can preview the visitor view with `?view=visitor`.
 
 Full detail: `prompy/docs/authentication.md` and `prompy/docs/backend-contract.md`.
 

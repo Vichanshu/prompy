@@ -1,0 +1,163 @@
+/* Owner dashboard (issue 12). Builds on workspace.css and library.css. */
+.dashboard-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 34px;
+  border-bottom: 1px solid var(--line);
+}
+.dashboard-who {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+.dashboard-who > div {
+  min-width: 0;
+}
+.dashboard-who img {
+  flex: none;
+  border-radius: 18px;
+}
+.dashboard-who h1 {
+  margin: 8px 0 6px;
+  font-size: clamp(38px, 5vw, 64px);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+  overflow-wrap: anywhere;
+}
+.dashboard-who h1 em {
+  color: var(--blue);
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 500;
+}
+.dashboard-who .profile-handle {
+  margin: 0;
+}
+.dashboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.dashboard-main {
+  min-width: 0;
+}
+.dashboard-overview {
+  display: grid;
+  gap: 42px;
+}
+#library-results.dashboard-overview:focus {
+  outline: none;
+}
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 18px;
+  border: 1px solid var(--line);
+  background: var(--light);
+}
+a.stat-tile:hover {
+  border-color: #aab6a0;
+}
+.stat-tile strong {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+}
+.stat-tile small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.library-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.library-row-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+/* Stage badges carry their meaning in text; colour is only a second cue. */
+.stage-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid #bdc1b4;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.stage-ready,
+.stage-published {
+  border-color: #b5c7a6;
+  background: #e9eee4;
+  color: #394734;
+}
+.stage-in_review {
+  border-color: #9fb6e6;
+  background: #e3eaf9;
+  color: var(--blue);
+}
+.stage-changes_requested,
+.stage-not_approved {
+  border-color: #dcb7ad;
+  background: #f6e8e4;
+  color: #8f483d;
+}
+.dashboard-notice {
+  margin-bottom: 18px;
+}
+.dashboard-notice svg {
+  flex: none;
+}
+.owner-banner {
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+.owner-banner svg {
+  flex: none;
+}
+.owner-banner > span:nth-of-type(1) {
+  flex: 1 1 280px;
+}
+.owner-banner-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.owner-banner-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+@media (max-width: 640px) {
+  .dashboard-who {
+    align-items: flex-start;
+  }
+  .dashboard-who img {
+    width: 52px;
+    height: 52px;
+  }
+  .stat-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

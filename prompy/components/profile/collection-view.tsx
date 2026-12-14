@@ -27,6 +27,7 @@ export function CollectionTabs({
   tabs: CollectionTab[];
   active: CollectionTab;
 }) {
+  // Visitors, and the owner's visitor preview, only ever get the Public tab.
   if (tabs.length < 2) return null;
   return (
     <nav className="profile-tabs" aria-label={`${KIND_LABEL[kind].title} tabs`}>
@@ -84,18 +85,20 @@ export function CollectionList({
   kind,
   tab,
   isOwner,
+  preview = false,
 }: {
   page: CollectionPage;
   handle: string;
   kind: CollectionKind;
   tab: CollectionTab;
   isOwner: boolean;
+  preview?: boolean;
 }) {
   if (page.stale) {
     return (
       <p className="profile-empty">
         This page is empty because the list changed.{" "}
-        <Link href={collectionHref(handle, kind, { tab })} className="inline-link">
+        <Link href={collectionHref(handle, kind, { tab, preview })} className="inline-link">
           Back to the first page
         </Link>
       </p>
@@ -118,14 +121,14 @@ export function CollectionList({
       {(page.prev || page.next) && (
         <nav className="pager" aria-label="Pages">
           {page.prev ? (
-            <Link href={collectionHref(handle, kind, { tab, cursor: page.prev })} className="button button-outline" rel="prev">
+            <Link href={collectionHref(handle, kind, { tab, cursor: page.prev, preview })} className="button button-outline" rel="prev">
               <ArrowLeft size={16} aria-hidden="true" /> Previous
             </Link>
           ) : (
             <span />
           )}
           {page.next && (
-            <Link href={collectionHref(handle, kind, { tab, cursor: page.next })} className="button button-outline" rel="next">
+            <Link href={collectionHref(handle, kind, { tab, cursor: page.next, preview })} className="button button-outline" rel="next">
               Next <ArrowRight size={16} aria-hidden="true" />
             </Link>
           )}

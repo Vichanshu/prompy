@@ -1,4 +1,4 @@
-export const DEFAULT_AFTER_AUTH = "/library";
+export const DEFAULT_AFTER_AUTH = "/dashboard";
 
 const AUTH_PAGES = /^\/auth(\/|$|\?)/;
 

@@ -19,6 +19,7 @@ export function ProfileHeader({ profile }: { profile: PublicProfile }) {
           handle={profile.handle}
           official={profile.official}
           followers={profile.followerCount}
+          following={profile.followingCount}
           totalStars={profile.stats.totalStars}
           published={profile.stats.published}
           viewer={profile.viewer}

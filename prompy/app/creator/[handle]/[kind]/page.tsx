@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { CollectionList, CollectionTabs } from "@/components/profile/collection-view";
 import { getSession } from "@/lib/auth/session";
-import { creatorHref } from "@/lib/profiles/links";
+import { OwnerBanner } from "@/components/profile/owner-banner";
+import { creatorHref, previewHref, profileView } from "@/lib/profiles/links";
 import { KIND_LABEL, parseKind, parseTab, tabsFor, TAB_LABEL } from "@/lib/profiles/tabs";
 import { getPublicProfile, listCollection } from "@/lib/server/public-profiles";
 
@@ -33,16 +34,23 @@ export default async function CollectionPage({ params, searchParams }: Props) {
   const profile = await getPublicProfile(handle, viewerId);
   if (!profile) notFound();
 
-  const isOwner = profile.viewer.isOwner;
+  // The owner's visitor preview drops owner access entirely: the list is read
+  // as if nobody were signed in, so it can only show public items.
+  const view = profileView(profile.viewer.isOwner, query.view);
+  const isOwner = view.isOwner;
   // listCollection refuses owner-only tabs for anyone else (null): same 404
   // as a missing page, so the URL reveals nothing.
-  const page = await listCollection(profile.userId, viewerId, kind, tab, query.cursor);
+  const page = await listCollection(profile.userId, view.previewing ? null : viewerId, kind, tab, query.cursor);
   if (!page) notFound();
 
   const label = KIND_LABEL[kind];
   return (
     <main className="site-shell standard-page profile-page">
-      <Link href={creatorHref(profile.handle)} className="text-link back-to-profile">
+      {profile.viewer.isOwner && <OwnerBanner handle={profile.handle} previewing={view.previewing} />}
+      <Link
+        href={view.previewing ? previewHref(profile.handle) : creatorHref(profile.handle)}
+        className="text-link back-to-profile"
+      >
         <ArrowLeft size={15} aria-hidden="true" /> {profile.displayName}
       </Link>
       <div className="page-heading compact">
@@ -56,7 +64,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
         {isOwner && tab !== "public" && <p>Only you can see this tab.</p>}
       </div>
       <CollectionTabs handle={profile.handle} kind={kind} tabs={tabsFor(isOwner)} active={tab} />
-      <CollectionList page={page} handle={profile.handle} kind={kind} tab={tab} isOwner={isOwner} />
+      <CollectionList page={page} handle={profile.handle} kind={kind} tab={tab} isOwner={isOwner} preview={view.previewing} />
     </main>
   );
 }

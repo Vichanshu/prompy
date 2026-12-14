@@ -3,7 +3,17 @@ import { db } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { encodeCursor, type LibraryCursor } from "@/lib/library/query";
 import { missingForReady } from "@/lib/library/readiness";
-import type { LibraryCounts, LibraryItem, LibraryPage, LibraryScope, MissingField } from "@/lib/library/types";
+import {
+  scopeOfStage,
+  stageOf,
+  type LibraryCounts,
+  type LibraryItem,
+  type LibraryPage,
+  type LibraryScope,
+  type LibraryStage,
+  type MissingField,
+  type StageCounts,
+} from "@/lib/library/types";
 import { HttpError } from "./http-error";
 import { lockOwnedPrompt } from "./prompt-lock";
 
@@ -19,10 +29,16 @@ const EDITABLE_REVISION_STATES = ["editing", "changes_requested"] as const;
 const DELETABLE_STATUSES = ["draft", "changes_requested", "rejected"] as const;
 const notFound = () => new HttpError(404, "Prompt not found.");
 
-const SCOPE_WHERE: Record<LibraryScope, Prisma.PromptWhereInput> = {
-  private: { visibility: "private", status: "draft" },
-  ready: { visibility: "public", status: "draft" },
-  published: { visibility: "public", status: "published" },
+/** Each list's filter. Together they cover every status exactly once (see types.ts). */
+export const SCOPE_WHERE: Record<LibraryScope, Prisma.PromptWhereInput> = {
+  private: { status: "draft", visibility: "private" },
+  drafts: {
+    OR: [
+      { status: "draft", visibility: "public" },
+      { status: { in: ["submitted", "changes_requested", "rejected"] } },
+    ],
+  },
+  published: { status: { in: ["published", "archived"] } },
 };
 
 const revisionSelect = {
@@ -32,6 +48,56 @@ const revisionSelect = {
   // Only whether a body exists: the prompt text is never read for a list.
   body: { select: { revisionId: true } },
 } satisfies Prisma.PromptRevisionSelect;
+
+const librarySelect = {
+  id: true,
+  slug: true,
+  type: true,
+  access: true,
+  status: true,
+  visibility: true,
+  starCount: true,
+  updatedAt: true,
+  publishedRevisionId: true,
+  publishedRevision: { select: revisionSelect },
+  // Newest revision in any state: an item in review has no editable one, but
+  // still needs its title.
+  revisions: { orderBy: { version: "desc" }, take: 1, select: { ...revisionSelect, state: true } },
+} satisfies Prisma.PromptSelect;
+
+type LibraryRow = Prisma.PromptGetPayload<{ select: typeof librarySelect }>;
+
+function toItem(row: LibraryRow): LibraryItem {
+  const latest = row.revisions[0] ?? null;
+  const stage = stageOf(row.status, row.visibility);
+  const live = stage === "published" || stage === "archived";
+  const revision = live ? (row.publishedRevision ?? latest) : latest;
+  const editable = latest !== null && (EDITABLE_REVISION_STATES as readonly string[]).includes(latest.state);
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: revision?.title || "Untitled prompt",
+    type: row.type,
+    access: row.access,
+    stage,
+    hub: revision?.hub?.name ?? null,
+    updatedAt: row.updatedAt.toISOString(),
+    // Editing a live prompt needs the publishing workflow (issue 11), and an
+    // item in review is locked until a reviewer decides.
+    editable: editable && !live && stage !== "in_review",
+    viewable: row.publishedRevisionId !== null,
+    deletable: (DELETABLE_STATUSES as readonly string[]).includes(row.status) && row.publishedRevisionId === null,
+    missing:
+      (stage === "private" || stage === "ready") && latest
+        ? missingForReady({
+            summary: latest.summary,
+            hasBody: Boolean(latest.body),
+            hasActiveHub: Boolean(latest.hub?.isActive),
+          })
+        : [],
+    stars: stage === "published" ? row.starCount : 0,
+  };
+}
 
 export async function listLibrary(
   ownerId: string,
@@ -56,58 +122,56 @@ export async function listLibrary(
     },
     orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
     take: limit + 1,
-    select: {
-      id: true,
-      slug: true,
-      type: true,
-      access: true,
-      updatedAt: true,
-      publishedRevision: { select: revisionSelect },
-      revisions: {
-        where: { state: { in: [...EDITABLE_REVISION_STATES] } },
-        orderBy: { version: "desc" },
-        take: 1,
-        select: revisionSelect,
-      },
-    },
+    select: librarySelect,
   });
-
   const page = rows.slice(0, limit);
-  const items: LibraryItem[] = page.map((row) => {
-    const revision = scope === "published" ? row.publishedRevision : (row.revisions[0] ?? null);
-    return {
-      id: row.id,
-      slug: row.slug,
-      title: revision?.title ?? "Untitled prompt",
-      type: row.type,
-      access: row.access,
-      hub: revision?.hub?.name ?? null,
-      updatedAt: row.updatedAt.toISOString(),
-      missing:
-        scope === "published" || !revision
-          ? []
-          : missingForReady({
-              summary: revision.summary,
-              hasBody: Boolean(revision.body),
-              hasActiveHub: Boolean(revision.hub?.isActive),
-            }),
-    };
-  });
   const last = page.at(-1);
   return {
-    items,
+    items: page.map(toItem),
     nextCursor: rows.length > limit && last ? encodeCursor({ updatedAt: last.updatedAt, id: last.id }) : null,
   };
 }
 
-/** How many prompts the owner has in each list, for the tab badges. */
+/** The owner's live items, most starred first (ties: newest). */
+export async function listTopPublished(ownerId: string, limit: number): Promise<LibraryItem[]> {
+  const rows = await db.prompt.findMany({
+    where: { ownerId, status: "published" },
+    orderBy: [{ starCount: "desc" }, { publishedAt: "desc" }, { id: "asc" }],
+    take: limit,
+    select: librarySelect,
+  });
+  return rows.map(toItem);
+}
+
+/** How many of the owner's prompts are at each stage, in one grouped query. */
+export async function countStages(ownerId: string): Promise<StageCounts> {
+  const groups = await db.prompt.groupBy({
+    by: ["status", "visibility"],
+    where: { ownerId },
+    _count: { _all: true },
+  });
+  const counts: StageCounts = {
+    private: 0,
+    ready: 0,
+    in_review: 0,
+    changes_requested: 0,
+    not_approved: 0,
+    published: 0,
+    archived: 0,
+  };
+  for (const group of groups) counts[stageOf(group.status, group.visibility)] += group._count._all;
+  return counts;
+}
+
+/** How many prompts the owner has in each list, for the section badges. */
 export async function countLibrary(ownerId: string): Promise<LibraryCounts> {
-  const [priv, ready, published] = await Promise.all(
-    (["private", "ready", "published"] as const).map((scope) =>
-      db.prompt.count({ where: { ownerId, ...SCOPE_WHERE[scope] } }),
-    ),
-  );
-  return { private: priv, ready, published };
+  return libraryCountsFrom(await countStages(ownerId));
+}
+
+export function libraryCountsFrom(stages: StageCounts): LibraryCounts {
+  const counts: LibraryCounts = { private: 0, drafts: 0, published: 0 };
+  for (const stage of Object.keys(stages) as LibraryStage[]) counts[scopeOfStage(stage)] += stages[stage];
+  return counts;
 }
 
 /**

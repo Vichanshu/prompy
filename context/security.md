@@ -17,6 +17,9 @@ new work can avoid them up front.
 - [ ] **Owner-only private data.** Drafts and private prompts are read and written
       only after checking the session owner; a missing or someone else's record
       is a 404 (do not confirm it exists).
+- [ ] **Own-data pages name no user in the URL.** The dashboard reads only the
+      session user. Public profile pages never show owner controls or owner-only
+      tabs to anyone else; a "preview as visitor" switch may only remove powers.
 - [ ] **Never trust the client** for owner id, creator id, status, price,
       visibility or entitlement. Take the owner from the session.
 - [ ] **Sign-in gate.** `proxy.ts` allows only `/`, `/auth*`, Better Auth's
@@ -71,6 +74,7 @@ From PR #26 (prompt editor) and PR #27 (details page). All were fixed.
 | Money formatting | Fractional prices rounded away | Keep minor units; format with and without decimals correctly |
 | Accessibility | Tab widget missing keyboard and panel behavior; input not tied to label; focus ring removed | Native elements or full ARIA pattern; visible focus |
 | Layout overflow | Long model names widened a phone panel | Clamp widths, allow wrapping |
+| Invisible states | Library lists filtered by a few statuses, so prompts in review, sent back or archived disappeared | Split lists so every status lands in exactly one; test it against every status |
 
 PR #28 and PR #29 plans included a table mapping each class above to how the
 change avoids it. Keep doing that in plans.

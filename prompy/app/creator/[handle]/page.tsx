@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CollectionTiles } from "@/components/profile/collection-tiles";
+import { OwnerBanner } from "@/components/profile/owner-banner";
 import { ProfileHeader } from "@/components/profile/profile-header";
 import { TopPerforming } from "@/components/profile/top-performing";
 import { getSession } from "@/lib/auth/session";
+import { profileView } from "@/lib/profiles/links";
 import { getPublicProfile, listTopPerforming } from "@/lib/server/public-profiles";
 
 // Per viewer (follow state, owner actions): never cached across people.
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ handle: string }> };
+type Props = {
+  params: Promise<{ handle: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { handle } = await params;
@@ -18,16 +23,28 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: profile ? `${profile.displayName} (@${profile.handle})` : "Profile not found" };
 }
 
-export default async function CreatorPage({ params }: Props) {
-  const { handle } = await params;
+export default async function CreatorPage({ params, searchParams }: Props) {
+  const [{ handle }, query] = await Promise.all([params, searchParams]);
   const session = await getSession();
-  const profile = await getPublicProfile(handle, session?.user.id ?? null);
-  if (!profile) notFound();
+  const loaded = await getPublicProfile(handle, session?.user.id ?? null);
+  if (!loaded) notFound();
+  // Everything on this page is public except the owner's own actions, which
+  // the owner can switch off to preview what visitors see.
+  const view = profileView(loaded.viewer.isOwner, query.view);
+  const profile = view.previewing
+    ? { ...loaded, viewer: { isOwner: false, following: false, signedIn: false } }
+    : loaded;
   const top = await listTopPerforming(profile.userId);
   return (
     <main className="site-shell standard-page profile-page">
+      {loaded.viewer.isOwner && <OwnerBanner handle={profile.handle} previewing={view.previewing} />}
       <ProfileHeader profile={profile} />
-      <CollectionTiles handle={profile.handle} counts={profile.stats.byKind} isOwner={profile.viewer.isOwner} />
+      <CollectionTiles
+        handle={profile.handle}
+        counts={profile.stats.byKind}
+        isOwner={view.isOwner}
+        preview={view.previewing}
+      />
       <TopPerforming lists={top} />
     </main>
   );

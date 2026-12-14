@@ -110,3 +110,11 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   owner advised to keep `SHOW_SAMPLE_CONTENT` off in production and test
   locally or on Preview. Owner asked why searching reloads the whole page:
   switched the form to `next/form` so only the results column re-renders.
+- Issue #12 (user dashboard) started. Owner asked to check what exists, plan
+  the rest production-grade, and make sure visitors to a creator's page see
+  only public information (name, followers, stars, published work) and never
+  owner controls such as Edit profile. Plan doc shared in the thread. Built
+  `/dashboard` (overview plus Private, Drafts, Published, Starred, Purchases),
+  moved the library into it with redirects, added a "View as visitor" preview
+  and a following count on creator pages. No migration. Tested on Neon test
+  branch `creator-dashboard`.

@@ -6,15 +6,16 @@ import { useRef, useState } from "react";
 import { ArrowUpRight, Pencil, Trash2 } from "lucide-react";
 import { deleteOwnPrompt, setPromptVisibility, type ActionResult } from "@/lib/library/client";
 import { describeMissing } from "@/lib/library/readiness";
-import type { LibraryItem, LibraryScope } from "@/lib/library/types";
+import type { LibraryItem } from "@/lib/library/types";
 import { ConfirmDialog } from "./confirm-dialog";
 
 /**
- * Buttons on one library row. Only one request runs at a time per row (a ref
- * blocks a second click before React re-renders), and the server decides
- * everything: after any change the page is re-read from the server.
+ * Buttons on one library row, chosen by the row's stage. They only offer what
+ * the server would allow; the server still decides everything and the page is
+ * re-read after any change. Only one request runs at a time per row (a ref
+ * blocks a second click before React re-renders).
  */
-export function RowActions({ item, scope }: { item: LibraryItem; scope: LibraryScope }) {
+export function RowActions({ item }: { item: LibraryItem }) {
   const router = useRouter();
   const busy = useRef(false);
   const focusResults = useRef(false);
@@ -39,49 +40,69 @@ export function RowActions({ item, scope }: { item: LibraryItem; scope: LibraryS
     router.refresh();
   };
 
-  if (scope === "published") {
+  const view = item.viewable ? (
+    <Link href={`/prompt/${item.slug}`} className="button button-outline">
+      View <ArrowUpRight size={16} aria-hidden="true" />
+      <span className="sr-only"> {item.title}</span>
+    </Link>
+  ) : null;
+
+  // Live or archived, or waiting for review: nothing to change from here.
+  if (item.stage === "published" || item.stage === "archived" || item.stage === "in_review") {
     return (
       <div className="local-item-actions">
-        <Link href={`/prompt/${item.slug}`} className="button button-outline">
-          View <ArrowUpRight size={16} aria-hidden="true" />
-          <span className="sr-only"> {item.title}</span>
-        </Link>
+        {view}
+        {item.stage === "in_review" && <p className="row-hint">Locked while it is being reviewed.</p>}
+        {item.stage === "archived" && <p className="row-hint">No longer listed. Only you can open it.</p>}
       </div>
     );
   }
 
+  const isDraft = item.stage === "private" || item.stage === "ready";
   const canMarkReady = item.missing.length === 0;
   const hintId = `missing-${item.id}`;
-  const toggle = scope === "private" ? "public" : "private";
+  const toggle = item.stage === "private" ? "public" : "private";
+  const needsHint = item.stage === "private" && !canMarkReady;
 
   return (
     <div className="local-item-actions">
-      <Link href={`/create?edit=${encodeURIComponent(item.id)}`} className="button button-outline">
-        <Pencil size={16} aria-hidden="true" /> Edit<span className="sr-only"> {item.title}</span>
-      </Link>
-      <button
-        type="button"
-        className="button button-outline"
-        disabled={pending || (scope === "private" && !canMarkReady)}
-        aria-describedby={scope === "private" && !canMarkReady ? hintId : undefined}
-        onClick={() => run(() => setPromptVisibility(item.id, toggle))}
-      >
-        {scope === "private" ? "Mark ready to publish" : "Move back to private"}
-        <span className="sr-only"> {item.title}</span>
-      </button>
-      <button
-        type="button"
-        className="delete-local-button"
-        aria-label={`Delete ${item.title}`}
-        disabled={pending}
-        onClick={() => {
-          setMessage("");
-          setConfirming(true);
-        }}
-      >
-        <Trash2 size={18} aria-hidden="true" />
-      </button>
-      {scope === "private" && !canMarkReady && (
+      {item.editable && (
+        <Link href={`/create?edit=${encodeURIComponent(item.id)}`} className="button button-outline">
+          <Pencil size={16} aria-hidden="true" /> Edit<span className="sr-only"> {item.title}</span>
+        </Link>
+      )}
+      {isDraft && (
+        <button
+          type="button"
+          className="button button-outline"
+          disabled={pending || needsHint}
+          aria-describedby={needsHint ? hintId : undefined}
+          onClick={() => run(() => setPromptVisibility(item.id, toggle))}
+        >
+          {item.stage === "private" ? "Mark ready to publish" : "Move back to private"}
+          <span className="sr-only"> {item.title}</span>
+        </button>
+      )}
+      {!item.editable && !isDraft && view}
+      {item.deletable && (
+        <button
+          type="button"
+          className="delete-local-button"
+          aria-label={`Delete ${item.title}`}
+          disabled={pending}
+          onClick={() => {
+            setMessage("");
+            setConfirming(true);
+          }}
+        >
+          <Trash2 size={18} aria-hidden="true" />
+        </button>
+      )}
+      {item.stage === "changes_requested" && (
+        <p className="row-hint">Reviewers asked for changes. Edit it, then send it again once publishing opens.</p>
+      )}
+      {item.stage === "not_approved" && <p className="row-hint">This version was not approved.</p>}
+      {needsHint && (
         <p id={hintId} className="row-hint">
           Add {describeMissing(item.missing)} to mark this ready.
         </p>

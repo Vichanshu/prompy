@@ -3,7 +3,7 @@ import { countLibrary, listLibrary } from "@/lib/server/library";
 import { apiError, privateJson, withAuth } from "@/lib/server/api";
 
 /**
- * GET /api/me/library?scope=private|ready|published&limit=&cursor=
+ * GET /api/me/library?scope=private|drafts|published&limit=&cursor=
  * One page of the signed-in user's own prompts (no prompt text), plus counts.
  */
 export const GET = withAuth(async ({ request, session }) => {

@@ -18,8 +18,8 @@ const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("bas
 describe("library scope and limit", () => {
   it("defaults to private and refuses anything unknown", () => {
     assert.equal(parseScope(undefined), "private");
-    assert.equal(parseScope("ready"), "ready");
-    for (const bad of ["", "all", "PRIVATE", "starred", ["private"], 1, null]) assert.equal(parseScope(bad), null);
+    assert.equal(parseScope("drafts"), "drafts");
+    for (const bad of ["", "all", "PRIVATE", "ready", "starred", ["private"], 1, null]) assert.equal(parseScope(bad), null);
   });
 
   it("accepts only whole numbers and caps the page size", () => {

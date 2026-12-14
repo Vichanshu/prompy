@@ -82,7 +82,7 @@ const TYPE_KIND = Object.fromEntries(
   COLLECTION_KINDS.map((kind) => [KIND_TYPE[kind], kind]),
 ) as Record<PromptType, CollectionKind>;
 
-async function profileStats(ownerId: string): Promise<PublicProfile["stats"]> {
+export async function profileStats(ownerId: string): Promise<PublicProfile["stats"]> {
   const groups = await db.prompt.groupBy({
     by: ["type"],
     where: ownedPublicWhere(ownerId),
@@ -203,7 +203,7 @@ function order<T extends string, I extends string>(cursor: CollectionCursor | nu
 
 const take = COLLECTION_PAGE_SIZE + 1;
 
-async function publicTab(ownerId: string, type: PromptType, cursor: CollectionCursor | null) {
+async function publicTab(ownerId: string, type: PromptType | undefined, cursor: CollectionCursor | null) {
   const rows = await db.prompt.findMany({
     where: { AND: [ownedPublicWhere(ownerId), { type }, keyset(cursor, "publishedAt", "id")] },
     orderBy: order(cursor, "publishedAt", "id") as unknown as Prisma.PromptOrderByWithRelationInput[],
@@ -217,7 +217,7 @@ async function publicTab(ownerId: string, type: PromptType, cursor: CollectionCu
   return { ...page, entries: page.items.map((row) => ({ kind: "card" as const, card: serverCard(row) })) };
 }
 
-async function privateTab(ownerId: string, type: PromptType, cursor: CollectionCursor | null) {
+async function privateTab(ownerId: string, type: PromptType | undefined, cursor: CollectionCursor | null) {
   // Everything the owner has that is not publicly listed: drafts, items in
   // review, rejected and archived ones.
   const rows = await db.prompt.findMany({
@@ -266,7 +266,7 @@ async function privateTab(ownerId: string, type: PromptType, cursor: CollectionC
   };
 }
 
-async function purchasedTab(ownerId: string, type: PromptType, cursor: CollectionCursor | null) {
+async function purchasedTab(ownerId: string, type: PromptType | undefined, cursor: CollectionCursor | null) {
   const rows = await db.entitlement.findMany({
     where: { AND: [{ buyerId: ownerId, status: "active", prompt: { type } }, keyset(cursor, "grantedAt", "id")] },
     orderBy: order(cursor, "grantedAt", "id") as unknown as Prisma.EntitlementOrderByWithRelationInput[],
@@ -280,7 +280,7 @@ async function purchasedTab(ownerId: string, type: PromptType, cursor: Collectio
   return { ...page, entries: page.items.map((row) => ({ kind: "card" as const, card: serverCard(row.prompt) })) };
 }
 
-async function starredTab(ownerId: string, type: PromptType, cursor: CollectionCursor | null) {
+async function starredTab(ownerId: string, type: PromptType | undefined, cursor: CollectionCursor | null) {
   // Only items that are still public: a star never reveals a private prompt.
   const rows = await db.star.findMany({
     where: {
@@ -301,19 +301,21 @@ async function starredTab(ownerId: string, type: PromptType, cursor: CollectionC
 }
 
 /**
- * One page of a profile collection. Returns null when the viewer may not open
- * the tab, which the page turns into a 404 so the URL reveals nothing.
+ * One page of a profile collection (or, with kind "all", of every kind, for the
+ * dashboard). Returns null when the viewer may not open the tab, which the page
+ * turns into a 404 so the URL reveals nothing.
  */
 export async function listCollection(
   ownerId: string,
   viewerId: string | null,
-  kind: CollectionKind,
+  kind: CollectionKind | "all",
   tab: CollectionTab,
   rawCursor: unknown,
 ): Promise<CollectionPage | null> {
   if (!canOpenTab(tab, viewerId === ownerId)) return null;
   const cursor = decodeCollectionCursor(rawCursor, tab);
-  const type = KIND_TYPE[kind];
+  // "all" (the dashboard) leaves the type out of the filter.
+  const type = kind === "all" ? undefined : KIND_TYPE[kind];
   const result =
     tab === "public"
       ? await publicTab(ownerId, type, cursor)

@@ -11,6 +11,7 @@ export function ProfileSocial({
   handle,
   official,
   followers,
+  following,
   totalStars,
   published,
   viewer,
@@ -18,6 +19,7 @@ export function ProfileSocial({
   handle: string;
   official: boolean;
   followers: number;
+  following: number;
   totalStars: number;
   published: number;
   viewer: { isOwner: boolean; following: boolean; signedIn: boolean };
@@ -25,7 +27,7 @@ export function ProfileSocial({
   const [count, setCount] = useState(followers);
   return (
     <>
-      <StatChips followers={count} totalStars={totalStars} published={published} official={official} />
+      <StatChips followers={count} following={following} totalStars={totalStars} published={published} official={official} />
       <div className="profile-actions">
         {viewer.isOwner ? (
           <Link href="/settings" className="button button-outline">

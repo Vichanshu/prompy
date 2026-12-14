@@ -151,8 +151,8 @@ export function ModerationPage() {
           )}
         </section>
       </div>
-      <Link href="/library" className="text-link">
-        Your library <ArrowRight size={16} />
+      <Link href="/dashboard" className="text-link">
+        Your dashboard <ArrowRight size={16} />
       </Link>
     </main>
   );

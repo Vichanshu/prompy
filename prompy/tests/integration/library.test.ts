@@ -11,7 +11,9 @@ process.env.SHOW_SAMPLE_CONTENT = "true";
 
 const { db } = await import("@/lib/db");
 const { createDraft, getOwnDraft, updateDraft } = await import("@/lib/server/drafts");
-const { countLibrary, deletePrompt, listLibrary, setVisibility } = await import("@/lib/server/library");
+const { countLibrary, countStages, deletePrompt, listLibrary, listTopPublished, setVisibility } = await import(
+  "@/lib/server/library"
+);
 const { searchPublicPrompts } = await import("@/lib/server/search/hybrid");
 // Keyword search only: visibility checks must not depend on Cloudflare keys
 // in .env.local or on the network.
@@ -34,7 +36,7 @@ const draft = (input: Record<string, unknown>) => {
 const status = (promise: Promise<unknown>) =>
   promise.then(() => 0, (error: { status?: number }) => error.status ?? -1);
 const complete = { summary: "Does a thing", body: "Do the thing with {input}.", hub: "students" };
-const ids = async (who: string, scope: "private" | "ready" | "published", limit = 50) =>
+const ids = async (who: string, scope: "private" | "drafts" | "published", limit = 50) =>
   (await listLibrary(who, scope, limit, null)).items.map((item) => item.id);
 
 before(async () => {
@@ -61,14 +63,14 @@ describe("private library against the database", () => {
   it("lists only the owner's prompts, in the right scope, without prompt text", async () => {
     assert.deepEqual((await ids(owner, "private")).sort(), [incomplete, ready].sort());
     assert.deepEqual(await ids(other, "private"), []);
-    assert.deepEqual(await ids(owner, "ready"), []);
+    assert.deepEqual(await ids(owner, "drafts"), []);
     const page = await listLibrary(owner, "private", 50, null);
     assert.ok(!JSON.stringify(page).includes("Do the thing"));
     const byId = new Map(page.items.map((item) => [item.id, item]));
     assert.deepEqual(byId.get(incomplete)!.missing, ["summary", "body", "hub"]);
     assert.deepEqual(byId.get(ready)!.missing, []);
-    assert.deepEqual(await countLibrary(owner), { private: 2, ready: 0, published: 0 });
-    assert.deepEqual(await countLibrary(other), { private: 0, ready: 0, published: 0 });
+    assert.deepEqual(await countLibrary(owner), { private: 2, drafts: 0, published: 0 });
+    assert.deepEqual(await countLibrary(other), { private: 0, drafts: 0, published: 0 });
   });
 
   it("pages by keyset without repeating or skipping rows", async () => {
@@ -93,7 +95,7 @@ describe("private library against the database", () => {
     assert.equal(row.visibility, "public");
     assert.equal(row.status, "draft");
     assert.equal(row.publishedRevisionId, null);
-    assert.deepEqual(await ids(owner, "ready"), [ready]);
+    assert.deepEqual(await ids(owner, "drafts"), [ready]);
     assert.ok(!(await ids(owner, "private")).includes(ready));
     const found = await publicSearch(run);
     assert.equal(found.total, 0);
@@ -108,6 +110,35 @@ describe("private library against the database", () => {
     await db.$executeRaw`UPDATE prompt SET status = 'archived', visibility = 'private' WHERE id = ${ready}::uuid`;
     assert.equal(await status(setVisibility(owner, ready, "public")), 409);
     await db.$executeRaw`UPDATE prompt SET status = 'draft' WHERE id = ${ready}::uuid`;
+  });
+
+  it("puts every status in exactly one list, with the right actions", async () => {
+    const stage = async (status: string, visibility: string) => {
+      await db.$executeRaw`UPDATE prompt SET status = ${status}::publication_status, visibility = ${visibility}::visibility WHERE id = ${ready}::uuid`;
+      const lists = await Promise.all((["private", "drafts", "published"] as const).map((scope) => listLibrary(owner, scope, 50, null)));
+      const found = lists.flatMap((page, index) =>
+        page.items.filter((item) => item.id === ready).map((item) => ({ scope: index, item })),
+      );
+      assert.equal(found.length, 1, `${status}/${visibility} appears once`);
+      return { scope: (["private", "drafts", "published"] as const)[found[0]!.scope], item: found[0]!.item };
+    };
+    const inReview = await stage("submitted", "public");
+    assert.equal(inReview.scope, "drafts");
+    assert.equal(inReview.item.stage, "in_review");
+    // Its title still shows although no revision is editable while in review.
+    assert.equal(inReview.item.title, `Renamed ${run}`);
+    assert.equal(inReview.item.editable, false);
+    assert.equal(inReview.item.deletable, false);
+    const sentBack = await stage("changes_requested", "public");
+    assert.equal(sentBack.scope, "drafts");
+    assert.equal(sentBack.item.deletable, true);
+    assert.equal((await stage("rejected", "public")).item.stage, "not_approved");
+    assert.equal((await stage("archived", "private")).scope, "published");
+    const counts = await countStages(owner);
+    assert.equal(counts.archived, 1);
+    assert.equal(counts.private, 1);
+    assert.deepEqual(await countLibrary(owner), { private: 1, drafts: 0, published: 1 });
+    await db.$executeRaw`UPDATE prompt SET status = 'draft', visibility = 'private' WHERE id = ${ready}::uuid`;
   });
 });
 
@@ -165,7 +196,13 @@ describe("deleting", () => {
     assert.equal(await db.prompt.count({ where: { id: made.id } }), 1);
     assert.deepEqual(await ids(owner, "published"), [made.id]);
     assert.equal(await status(setVisibility(owner, made.id, "private")), 409);
-    assert.equal((await listLibrary(owner, "published", 5, null)).items[0]!.title, `Live ${run}`);
+    const live = (await listLibrary(owner, "published", 5, null)).items[0]!;
+    assert.equal(live.title, `Live ${run}`);
+    assert.equal(live.stage, "published");
+    assert.equal(live.editable, false);
+    assert.equal(live.viewable, true);
+    assert.deepEqual((await listTopPublished(owner, 4)).map((item) => item.id), [made.id]);
+    assert.deepEqual(await listTopPublished(other, 4), []);
   });
 
   it("is refused when a purchase order exists, even for a draft", async () => {
