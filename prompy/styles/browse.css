@@ -261,3 +261,17 @@
     background-position: -200% 0;
   }
 }
+/* Search box: the input drops its own outline, so the field shows the focus ring. */
+.filter-form .search-field:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.results-top > .search-status-fallback {
+  color: #8a5a00;
+}
+.results-top {
+  flex-wrap: wrap;
+}
+.price-field input {
+  max-width: 100%;
+}

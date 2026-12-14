@@ -24,7 +24,7 @@ Server code imports the client from `lib/db.ts` (server-only).
 | Library | `star`, `collection`, `collection_item` |
 | Commerce | `purchase_order`, `payment`, `refund`, `entitlement`, `payment_webhook_event` |
 | Trust | `review_decision`, `revision_test`, `report`, `audit_log` |
-| Search and jobs | `search_document` (tsvector + pgvector), `job_outbox` |
+| Search and jobs | `search_document` (tsvector), `search_embedding` (pgvector, one row per prompt and model), `search_query_embedding`, `api_rate_limit`, `job_outbox` |
 
 ## Better Auth compatibility
 
@@ -63,10 +63,18 @@ Prisma does not read CHECK constraints or triggers, so later diffs leave them al
   hub image keys must name a file in `/public/images`, and hub and tag slugs can never
   change once created. Hubs and tags are managed from a separate admin website; see
   `docs/taxonomy-admin.md`.
-- `search_document.search_tsv` is a generated column, and
-  `search_document_embedding_hnsw_idx` is an HNSW index (`vector_cosine_ops`).
-  The schema declares both in a form Prisma accepts, so `migrate diff` does not try
-  to drop them.
+- `search_document.search_tsv` is a generated column. `search_embedding_qwen_hnsw_idx`
+  and `search_embedding_bge_hnsw_idx` are partial HNSW indexes (`vector_cosine_ops`),
+  one per embedding model. The schema declares them in a form Prisma accepts, so
+  `migrate diff` does not try to drop them.
+- Search (issue #9): `prompy_search_refresh(prompt_id)` rebuilds a prompt's
+  `search_document` row from its published revision's public fields (never prompt
+  bodies) or deletes it, and queues one `search.embed` job when the text changed
+  (`job_outbox_search_embed_pending_key` allows one waiting job per prompt). Triggers
+  on `prompt`, `prompt_revision`, `revision_tag`, `hub` and `tag` call it. Model names
+  are limited by CHECKs; `embed_text` is at most 2,000 characters; query cache keys
+  must be SHA-256 hex. The view `search_index_status` (for the admin website) shows
+  which model embedded which prompt. See `docs/search.md`.
 
 ## Making a schema change
 
@@ -75,7 +83,7 @@ Prisma does not read CHECK constraints or triggers, so later diffs leave them al
    (`migrate dev` needs a shadow database; on Neon, set `shadowDatabaseUrl` in
    `prisma.config.ts` to a separate branch or database.)
 3. Read the SQL. Add any CHECK or trigger by hand. If it drops
-   `search_document_embedding_hnsw_idx` or changes `search_tsv`, remove those lines.
+   the `search_embedding_*_hnsw_idx` indexes or changes `search_tsv`, remove those lines.
 4. `npm run db:migrate:deploy`, then `npm run db:drift` should print an empty migration.
 
 Never edit an applied migration; add a new one.

@@ -36,6 +36,12 @@ new work can avoid them up front.
       with a strict CSP and `nosniff`.
 - [ ] **Rate limits and abuse controls** for creation, reports, stars, checkout,
       search and auth.
+- [ ] **Search.** Index only published public text (`prompy_search_refresh`);
+      per-user search limits (120 a minute, 30 meaning-based); a daily embedding
+      budget; the cron route `/api/internal/search-index` is the only sign-in
+      exception for a server route and answers 404 without `CRON_SECRET`
+      (constant-time compare); no model or provider names in user responses;
+      provider errors logged and stored without the token or response text.
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern

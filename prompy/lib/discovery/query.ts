@@ -2,6 +2,8 @@
  * Parsing and validation for browse URLs (?hub=&type=&sort=&cursor=...).
  * Pure functions with no database access, shared by pages and API routes.
  */
+import { decodeSearchCursor, type SearchCursor } from "@/lib/search/cursor";
+import { cleanQuery } from "@/lib/search/text";
 
 export const PAGE_SIZE = 24;
 export const MAX_QUERY_LENGTH = 100;
@@ -10,13 +12,23 @@ export const MAX_TAGS = 3;
 /** Longest slug the browse URLs accept (the database allows 60 for hubs, 80 for tags). */
 export const MAX_SLUG_LENGTH = 80;
 
-export const SORTS = ["newest", "stars"] as const;
+export const SORTS = ["relevance", "newest", "stars"] as const;
 export type BrowseSort = (typeof SORTS)[number];
+/** Sorts that page by keyset. "relevance" exists only with a search query. */
+export type ListingSort = Exclude<BrowseSort, "relevance">;
 
 export const SORT_LABELS: Record<BrowseSort, string> = {
+  relevance: "Best match",
   newest: "Newest",
   stars: "Most starred",
 };
+
+/** The sort used when the URL names none: best match for a search, else newest. */
+export const defaultSort = (filters: { q?: string }): BrowseSort =>
+  filters.q ? "relevance" : "newest";
+
+/** Highest "max price" filter accepted, in whole rupees. */
+export const MAX_PRICE_FILTER = 100_000;
 
 const TYPES = ["prompt", "skill", "workflow"] as const;
 const ACCESS = ["free", "paid"] as const;
@@ -30,10 +42,12 @@ export type BrowseFilters = {
   tags?: string[];
   tool?: string;
   language?: string;
+  /** Highest price in whole rupees; free prompts always pass. URL: `max_price`. */
+  maxPrice?: number;
 };
 
 export type BrowseCursor = {
-  sort: BrowseSort;
+  sort: ListingSort;
   /** "after" pages forward, "before" pages back. */
   direction: "after" | "before";
   /** Sort key of the boundary row: ISO date for newest, star count for stars. */
@@ -44,7 +58,10 @@ export type BrowseCursor = {
 export type BrowseQuery = {
   filters: BrowseFilters;
   sort: BrowseSort;
+  /** Keyset cursor for listings without a search query. */
   cursor: BrowseCursor | null;
+  /** Page token for search results (a query is present). */
+  searchCursor: SearchCursor | null;
 };
 
 type RawParams =
@@ -107,7 +124,8 @@ export function cleanTags(values: readonly unknown[]): string[] {
  * results.
  */
 export function parseBrowseParams(params: RawParams): BrowseQuery {
-  const q = readParam(params, "q")?.slice(0, MAX_QUERY_LENGTH);
+  const rawQ = readParam(params, "q");
+  const q = rawQ ? cleanQuery(rawQ, MAX_QUERY_LENGTH) : undefined;
   const language = readParam(params, "language");
   const filters: BrowseFilters = {
     q: q || undefined,
@@ -117,15 +135,35 @@ export function parseBrowseParams(params: RawParams): BrowseQuery {
     tags: cleanTags(readAll(params, "tag", MAX_TAGS * 4)),
     tool: slug(readParam(params, "tool")),
     language: language && LANGUAGE.test(language) ? language : undefined,
+    maxPrice: parseMaxPrice(readParam(params, "max_price")),
   };
   if (!filters.tags?.length) delete filters.tags;
   for (const key of Object.keys(filters) as (keyof BrowseFilters)[]) {
     if (filters[key] === undefined) delete filters[key];
   }
-  const sort = oneOf(readParam(params, "sort"), SORTS) ?? "newest";
-  const cursor = decodeCursor(readParam(params, "cursor"));
+  const requested = oneOf(readParam(params, "sort"), SORTS);
+  // Best match needs a query; without one it falls back to newest.
+  const sort =
+    requested && (requested !== "relevance" || filters.q) ? requested : defaultSort(filters);
+  const rawCursor = readParam(params, "cursor");
+  if (filters.q) {
+    return {
+      filters,
+      sort,
+      cursor: null,
+      searchCursor: decodeSearchCursor(rawCursor),
+    };
+  }
+  const cursor = decodeCursor(rawCursor);
   // A cursor from another sort order points at the wrong place: start over.
-  return { filters, sort, cursor: cursor?.sort === sort ? cursor : null };
+  return { filters, sort, cursor: cursor?.sort === sort ? cursor : null, searchCursor: null };
+}
+
+/** Whole rupees from 1 to MAX_PRICE_FILTER; anything else means no limit. */
+function parseMaxPrice(value: string | undefined): number | undefined {
+  if (!value || !/^\d{1,6}$/.test(value)) return undefined;
+  const rupees = Number(value);
+  return rupees >= 1 && rupees <= MAX_PRICE_FILTER ? rupees : undefined;
 }
 
 const toBase64Url = (text: string) =>
@@ -165,7 +203,7 @@ export function decodeCursor(value: string | undefined): BrowseCursor | null {
     if (sortCode !== "n" && sortCode !== "s") return null;
     if (directionCode !== "a" && directionCode !== "b") return null;
     if (typeof id !== "string" || !UUID.test(id)) return null;
-    const sort: BrowseSort = sortCode === "s" ? "stars" : "newest";
+    const sort: ListingSort = sortCode === "s" ? "stars" : "newest";
     if (sort === "stars") {
       if (typeof key !== "number" || !Number.isSafeInteger(key) || key < 0) {
         return null;
@@ -189,12 +227,17 @@ export function decodeCursor(value: string | undefined): BrowseCursor | null {
 }
 
 export type BrowseOverrides = Partial<
-  Record<Exclude<keyof BrowseFilters, "tags"> | "sort" | "cursor", string | undefined>
-> & { tags?: string[] };
+  Record<Exclude<keyof BrowseFilters, "tags" | "maxPrice"> | "sort" | "cursor", string | undefined>
+> & { tags?: string[]; maxPrice?: number | undefined };
+
+/** URL parameter names that differ from the filter's field name. */
+const PARAM_NAMES: Partial<Record<keyof BrowseFilters, string>> = { maxPrice: "max_price" };
 
 /**
  * Builds a browse URL from the current filters, overriding some values.
  * Undefined or empty values are left out; tags become repeated `tag` values.
+ * The sort is written only when it differs from the default for the result
+ * (best match with a query, newest without).
  */
 export function browseHref(
   basePath: string,
@@ -202,19 +245,19 @@ export function browseHref(
   overrides: BrowseOverrides = {},
 ): string {
   const params = new URLSearchParams();
-  const { tags, ...rest } = { ...query.filters, ...overrides };
-  const values: Record<string, string | undefined> = {
-    ...rest,
-    sort: query.sort === "newest" ? undefined : query.sort,
-    ...(overrides.sort !== undefined ? { sort: overrides.sort } : {}),
-  };
-  for (const [key, value] of Object.entries(values)) {
-    if (key === "sort" || key === "cursor") continue;
-    if (value) params.set(key, value);
+  const { sort: sortOverride, cursor, ...filterOverrides } = overrides;
+  const merged: BrowseFilters = { ...query.filters, ...filterOverrides } as BrowseFilters;
+  const { tags, ...rest } = merged;
+  for (const [key, value] of Object.entries(rest)) {
+    if (value === undefined || value === "") continue;
+    params.set(PARAM_NAMES[key as keyof BrowseFilters] ?? key, String(value));
   }
   for (const tag of tags ?? []) params.append("tag", tag);
-  if (values.sort) params.set("sort", values.sort);
-  if (values.cursor) params.set("cursor", values.cursor);
+  let sort = (sortOverride ?? query.sort) as BrowseSort;
+  // Removing the query also removes best match, which needs one.
+  if (sort === "relevance" && !merged.q) sort = "newest";
+  if (sort !== defaultSort(merged)) params.set("sort", sort);
+  if (cursor) params.set("cursor", cursor);
   const search = params.toString();
   return search ? `${basePath}?${search}` : basePath;
 }

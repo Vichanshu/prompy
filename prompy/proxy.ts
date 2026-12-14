@@ -18,12 +18,19 @@ const isPublicPage = (pathname: string) =>
   // Generated avatars: pictures drawn from a random seed, no user data, cached for a year.
   pathname.startsWith("/avatars/voxel/");
 
+/**
+ * Called by Vercel Cron, not by people. The route itself checks CRON_SECRET
+ * and answers 404 without it.
+ */
+const isCronRoute = (pathname: string) => pathname === "/api/internal/search-index";
+
 /** Sign-in pages that a signed-in visitor should skip. */
 const SIGN_IN_PAGES = new Set(["/auth", "/auth/register", "/auth/forgot-password"]);
 
 export async function proxy(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
   if (isPublicPage(pathname) && !SIGN_IN_PAGES.has(pathname)) return NextResponse.next();
+  if (isCronRoute(pathname)) return NextResponse.next();
 
   const session = await auth.api.getSession({ headers: request.headers });
   const signedIn = Boolean(session?.user.emailVerified);

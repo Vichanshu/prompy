@@ -789,33 +789,81 @@ model AuditLog {
 
 /// Public search index: one row per published public prompt. Never holds paid prompt text.
 model SearchDocument {
-  promptId       String                       @id @map("prompt_id") @db.Uuid
-  revisionId     String                       @map("revision_id") @db.Uuid
-  title          String
-  summary        String                       @default("")
-  tagText        String                       @default("") @map("tag_text")
-  hubId          String?                      @map("hub_id") @db.Uuid
-  language       String
-  access         Access
-  aiTools        String[]                     @default([]) @map("ai_tools")
-  /// Generated column (title A, summary B, tags C). Defined in migration SQL.
-  searchTsv      Unsupported("tsvector")?     @default(dbgenerated("((setweight(to_tsvector('english'::regconfig, COALESCE(title, ''::text)), 'A'::\"char\") || setweight(to_tsvector('english'::regconfig, COALESCE(summary, ''::text)), 'B'::\"char\")) || setweight(to_tsvector('simple'::regconfig, COALESCE(tag_text, ''::text)), 'C'::\"char\"))")) @map("search_tsv")
-  /// Null until embedded; search falls back to keywords and says so.
-  embedding      Unsupported("vector(1536)")?
-  embeddingModel String?                      @map("embedding_model")
-  indexedAt      DateTime                     @default(now()) @map("indexed_at") @db.Timestamptz(3)
+  promptId    String                   @id @map("prompt_id") @db.Uuid
+  revisionId  String                   @map("revision_id") @db.Uuid
+  title       String
+  summary     String                   @default("")
+  tagText     String                   @default("") @map("tag_text")
+  hubId       String?                  @map("hub_id") @db.Uuid
+  language    String
+  access      Access
+  aiTools     String[]                 @default([]) @map("ai_tools")
+  intendedUse String                   @default("") @map("intended_use")
+  hubName     String                   @default("") @map("hub_name")
+  /// Exactly the public text sent to the embedding models. Built by
+  /// prompy_search_refresh() from the published revision; never prompt bodies.
+  embedText   String                   @default("") @map("embed_text")
+  /// SHA-256 (hex) of embed_text.
+  contentHash String                   @default("") @map("content_hash")
+  /// Generated column (title A in english and simple, summary B, tags and hub C,
+  /// intended use D). Defined in migration SQL.
+  searchTsv   Unsupported("tsvector")? @default(dbgenerated("((((setweight(to_tsvector('english'::regconfig, COALESCE(title, ''::text)), 'A'::\"char\") || setweight(to_tsvector('simple'::regconfig, COALESCE(title, ''::text)), 'A'::\"char\")) || setweight(to_tsvector('english'::regconfig, COALESCE(summary, ''::text)), 'B'::\"char\")) || setweight(to_tsvector('simple'::regconfig, ((COALESCE(tag_text, ''::text) || ' '::text) || COALESCE(hub_name, ''::text))), 'C'::\"char\")) || setweight(to_tsvector('english'::regconfig, COALESCE(intended_use, ''::text)), 'D'::\"char\"))")) @map("search_tsv")
+  indexedAt   DateTime                 @default(now()) @map("indexed_at") @db.Timestamptz(3)
 
-  prompt   Prompt         @relation(fields: [promptId], references: [id], onDelete: Cascade)
-  revision PromptRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
-  hub      Hub?           @relation(fields: [hubId], references: [id], onDelete: SetNull)
+  prompt     Prompt            @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  revision   PromptRevision    @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  hub        Hub?              @relation(fields: [hubId], references: [id], onDelete: SetNull)
+  embeddings SearchEmbedding[]
 
-  /// Really an HNSW index (vector_cosine_ops), created in migration SQL. Prisma cannot
-  /// express HNSW; declaring it here stops `migrate diff` from dropping it.
-  @@index([embedding], map: "search_document_embedding_hnsw_idx")
   @@index([searchTsv], type: Gin)
   @@index([aiTools], type: Gin)
   @@index([hubId, access, language])
   @@map("search_document")
+}
+
+/// One vector per public prompt and embedding model. Model names are visible
+/// only to the admin website (view search_index_status), never to users.
+model SearchEmbedding {
+  promptId    String                      @map("prompt_id") @db.Uuid
+  /// "qwen3-embedding-0.6b" or "bge-m3" (CHECK in migration SQL).
+  model       String
+  /// The search_document.content_hash this vector was made from.
+  contentHash String                      @map("content_hash")
+  embedding   Unsupported("vector(1024)")
+  embeddedAt  DateTime                    @default(now()) @map("embedded_at") @db.Timestamptz(3)
+
+  document SearchDocument @relation(fields: [promptId], references: [promptId], onDelete: Cascade)
+
+  @@id([promptId, model])
+  /// Really partial HNSW indexes (vector_cosine_ops), one per model, created in
+  /// migration SQL. Declared so `migrate diff` does not drop them.
+  @@index([embedding], map: "search_embedding_qwen_hnsw_idx", where: raw("model = 'qwen3-embedding-0.6b'::text"))
+  @@index([embedding], map: "search_embedding_bge_hnsw_idx", where: raw("model = 'bge-m3'::text"))
+  @@map("search_embedding")
+}
+
+/// Cache of query vectors, keyed by a hash of model + normalised query. The
+/// query text itself is never stored.
+model SearchQueryEmbedding {
+  queryHash  String                      @map("query_hash")
+  model      String
+  embedding  Unsupported("vector(1024)")
+  createdAt  DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime                    @default(now()) @map("last_used_at") @db.Timestamptz(3)
+
+  @@id([queryHash, model])
+  @@index([lastUsedAt])
+  @@map("search_query_embedding")
+}
+
+/// Fixed-window counters for API limits and the daily embedding budget.
+model ApiRateLimit {
+  key         String   @id
+  windowStart DateTime @map("window_start") @db.Timestamptz(3)
+  count       Int
+
+  @@index([windowStart])
+  @@map("api_rate_limit")
 }
 
 /// Durable record of work to run after a commit (embedding, emails).

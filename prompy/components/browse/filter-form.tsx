@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
 import {
   languageName,
+  MAX_PRICE_FILTER,
   MAX_TAGS,
   SORT_LABELS,
   SORTS,
@@ -56,12 +57,13 @@ export function FilterForm({
             type="search"
             maxLength={100}
             defaultValue={filters.q ?? ""}
-            placeholder={hubLocked ? "Search this hub" : "Search titles and tags"}
+            placeholder={hubLocked ? "Search this hub" : "Describe what you need"}
             aria-label={hubLocked ? "Search this hub" : "Search prompts"}
           />
         </label>
         <Select label="Sort by" name="sort" value={sort}>
-          {SORTS.map((value) => (
+          {/* Best match ranks search results, so it is offered only with a query. */}
+          {SORTS.filter((value) => value !== "relevance" || filters.q).map((value) => (
             <option key={value} value={value}>
               {SORT_LABELS[value]}
             </option>
@@ -80,6 +82,23 @@ export function FilterForm({
           <option value="free">Free</option>
           <option value="paid">Paid</option>
         </Select>
+        <label className="price-field">
+          Max price (₹)
+          <input
+            name="max_price"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={MAX_PRICE_FILTER}
+            step={1}
+            defaultValue={filters.maxPrice ?? ""}
+            placeholder="Any price"
+            aria-describedby="max-price-hint"
+          />
+          <span id="max-price-hint" className="filter-note">
+            Free prompts always match.
+          </span>
+        </label>
         {!typeLocked && (
           <Select label="Format" name="type" value={filters.type} anyLabel="All formats">
             <option value="prompt">Prompts</option>

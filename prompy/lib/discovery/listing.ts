@@ -1,5 +1,6 @@
 /**
- * Prisma query pieces for public listings. Kept free of database access so
+ * Prisma query pieces for public listings. Search queries (`q`) are handled
+ * by lib/server/search; these pieces apply the shared filters. Kept free of database access so
  * they can be unit tested; lib/server/discovery.ts runs them.
  *
  * Privacy rules enforced here:
@@ -11,7 +12,7 @@ import type { Prisma } from "@/lib/generated/prisma/client";
 import { avatarView, authorProfileSelect } from "@/lib/profiles/avatar";
 import { authorHref } from "@/lib/profiles/links";
 import { hubImage } from "./hub-art";
-import { initials, type BrowseCursor, type BrowseFilters, type BrowseSort } from "./query";
+import { initials, type BrowseCursor, type BrowseFilters, type ListingSort } from "./query";
 import type { PromptCardData } from "./types";
 
 /** Rows every public listing starts from. */
@@ -29,6 +30,10 @@ export function filtersWhere(filters: BrowseFilters): Prisma.PromptWhereInput[] 
   const and: Prisma.PromptWhereInput[] = [];
   if (filters.type) and.push({ type: filters.type });
   if (filters.access) and.push({ access: filters.access });
+  if (filters.maxPrice !== undefined) {
+    // Free prompts cost nothing, so they always fit under a maximum price.
+    and.push({ OR: [{ access: "free" }, { priceMinor: { lte: filters.maxPrice * 100 } }] });
+  }
   const revision: Prisma.PromptRevisionWhereInput[] = [];
   if (filters.hub) revision.push({ hub: { slug: filters.hub, isActive: true } });
   if (filters.language) revision.push({ language: filters.language });
@@ -36,17 +41,6 @@ export function filtersWhere(filters: BrowseFilters): Prisma.PromptWhereInput[] 
   for (const slug of filters.tags ?? []) revision.push({ tags: { some: { tag: { slug } } } });
   if (filters.tool) {
     revision.push({ tags: { some: { tag: { slug: filters.tool, kind: "ai_tool" } } } });
-  }
-  if (filters.q) {
-    // Plain keyword match on public metadata. Semantic search is issue 9.
-    const contains = { contains: filters.q, mode: "insensitive" as const };
-    revision.push({
-      OR: [
-        { title: contains },
-        { summary: contains },
-        { tags: { some: { tag: { name: contains } } } },
-      ],
-    });
   }
   if (revision.length) and.push({ publishedRevision: { is: { AND: revision } } });
   return and;
@@ -58,7 +52,7 @@ export function filtersWhere(filters: BrowseFilters): Prisma.PromptWhereInput[] 
  * Paging backwards runs the same order reversed, then flips the rows.
  */
 export function listingOrder(
-  sort: BrowseSort,
+  sort: ListingSort,
   reverse = false,
 ): Prisma.PromptOrderByWithRelationInput[] {
   const main = reverse ? "asc" : "desc";
@@ -92,7 +86,7 @@ export function cursorWhere(cursor: BrowseCursor): Prisma.PromptWhereInput {
 
 export function cursorFor(
   row: { id: string; publishedAt: Date | null; starCount: number },
-  sort: BrowseSort,
+  sort: ListingSort,
   direction: BrowseCursor["direction"],
 ): BrowseCursor {
   return {

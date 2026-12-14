@@ -57,7 +57,7 @@ SQL rule are in `prompy/prisma/README.md`.
 | Library | `star`, `collection`, `collection_item` |
 | Commerce | `purchase_order`, `payment`, `refund`, `entitlement`, `payment_webhook_event` |
 | Trust | `review_decision`, `revision_test`, `report`, `audit_log` |
-| Search and jobs | `search_document` (tsvector + pgvector HNSW), `job_outbox` |
+| Search and jobs | `search_document` (tsvector, public text only), `search_embedding` (pgvector, one row per prompt and model, partial HNSW per model), `search_query_embedding` (hashed query cache), `api_rate_limit`, `job_outbox`; admin view `search_index_status` |
 
 Key design points:
 
@@ -80,6 +80,7 @@ Migrations on `main`:
 | `20261213000000_prompt_variants_and_outputs`, `20261213010000_lock_variant_parents` | PR #27 |
 | `20261213020000_taxonomy_rules` | PR #28 |
 | `20261213030000_profiles_avatars_follows` | PR #29 (open, not on main; tested on a Neon test branch, not applied to production per the PR) |
+| `20261214000000_hybrid_search` | Issue #9, branch `hybrid-search` (tested on a Neon test branch; not on production) |
 
 ## Authentication and access
 
@@ -96,6 +97,17 @@ Migrations on `main`:
   `lib/prompt-detail/access.ts`.
 
 Full detail: `prompy/docs/authentication.md` and `prompy/docs/backend-contract.md`.
+
+## Search (issue #9, branch `hybrid-search`)
+
+Hybrid search: a Postgres full-text leg and a pgvector leg, both filtered in SQL,
+merged with weighted Reciprocal Rank Fusion (k 60, 100 candidates per leg, 200
+results max). Embeddings: Qwen3-Embedding-0.6B on Cloudflare Workers AI's free
+plan, with bge-m3 as a complete second index used when Qwen3 fails; both 1024
+dimensions. The database keeps `search_document` in sync by triggers and queues
+embedding jobs; jobs run after searches, from a daily Vercel Cron route and from
+`npm run search:index`. Users never see model names; the admin website reads the
+`search_index_status` view. Details: `prompy/docs/search.md`.
 
 ## Admin website (separate)
 
@@ -142,6 +154,9 @@ Template: `prompy/.env.example`.
 | `AUTH_RATE_LIMIT` | Set to `off` only for local load testing |
 | `SHOW_SAMPLE_CONTENT` | Show seeded samples (default on in dev, off in production) |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Avatar uploads (PR #29, open); never `NEXT_PUBLIC_` |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` | Workers AI embeddings for hybrid search (issue #9, free plan); without both, search is keyword-only and says so |
+| `SEARCH_SEMANTIC` | Optional; `off` forces keyword-only search |
+| `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` (daily, `prompy/vercel.json`) |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Actions secrets for the deploy workflow |
 
 Vercel also provides `VERCEL_URL` / `VERCEL_BRANCH_URL`, which previews use as

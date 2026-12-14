@@ -23,7 +23,7 @@ against GitHub on 2026-12-13.
 | # | Issue | Priority | Area | Status | PR |
 | --- | --- | --- | --- | --- | --- |
 | 8 | Implement private prompt library | P1 | Full stack, Security | In progress (local branch `private-prompt-library`) | none yet |
-| 9 | Implement hybrid semantic search | P1 | Backend, AI | Not started | |
+| 9 | Implement hybrid semantic search | P1 | Backend, AI | In review (branch `hybrid-search`; migration on a Neon test branch only, not on production) | see branch |
 | 10 | Implement starring and starred prompts | P1 | Full stack | Not started | |
 | 11 | Implement prompt publishing workflow | P1 | Full stack | Not started | |
 | 12 | Implement user dashboard | P1 | Frontend, Backend | Not started | |
@@ -47,5 +47,5 @@ against GitHub on 2026-12-13.
   issues #8 and #10 land.
 - Creator, collection and checkout pages still partly read `lib/catalog.ts`
   (profiles move to the DB in PR #29).
-- Search is keyword-only and labelled so (issue #9).
+- Search is keyword-only and labelled so until issue #9 merges and the Cloudflare keys are set.
 - No purchases or payments yet (issues #14, #15).

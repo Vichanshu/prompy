@@ -85,6 +85,18 @@ export const serverEnv = {
       : null,
   rateLimitEnabled: read("AUTH_RATE_LIMIT") !== "off",
   /**
+   * Meaning-based search through Cloudflare Workers AI. Null when either
+   * value is missing; search then runs on keywords and says so.
+   */
+  cloudflareAi:
+    read("CLOUDFLARE_ACCOUNT_ID") && read("CLOUDFLARE_AI_TOKEN")
+      ? { accountId: read("CLOUDFLARE_ACCOUNT_ID")!, token: read("CLOUDFLARE_AI_TOKEN")! }
+      : null,
+  /** SEARCH_SEMANTIC=off switches meaning-based search off without removing keys. */
+  semanticSearchDisabled: read("SEARCH_SEMANTIC") === "off",
+  /** Shared secret Vercel Cron sends to the search index route. */
+  cronSecret: read("CRON_SECRET"),
+  /**
    * Show seeded sample prompts (is_seed) in listings. Defaults to on in
    * development and off in production; set SHOW_SAMPLE_CONTENT=true or false.
    */

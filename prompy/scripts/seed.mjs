@@ -164,13 +164,7 @@ async function seedSamples() {
            published_revision_id = $2, published_at = $3, updated_at = now() WHERE id = $1`,
         [promptId, revisionId, publishedAt],
       );
-      await client.query(
-        `INSERT INTO search_document (prompt_id, revision_id, title, summary, tag_text, hub_id,
-           language, access, ai_tools)
-         VALUES ($1, $2, $3, $4, $5, $6, 'en', $7, $8)`,
-        [promptId, revisionId, item.title, item.description, item.tags.join(" "),
-         hubIds.get(item.hub) ?? null, item.access, item.models.map(slugify)],
-      );
+      // search_document is filled by the prompy_search_refresh trigger on publish.
       await client.query("COMMIT");
       added += 1;
     } catch (error) {

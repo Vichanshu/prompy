@@ -49,6 +49,11 @@ from a specific conversation, `decisions.md` and `chat.md` give the date.
   No fake checkout or submit button; say the feature is not available yet.
 - **Semantic search must be honest.** If the embedding service is not
   configured, say what is missing and label the keyword fallback.
+- **Search indexes public text only.** Embeddings and search rows come only from
+  a published revision's public fields (paid prompts add only their public
+  preview). Never embed prompt bodies, drafts or private prompts, never store
+  query text, and never show users which model embedded or answered.
+- **Embeddings stay on free tiers** unless the owner decides otherwise.
 
 ## Security (summary; full list in `security.md`)
 

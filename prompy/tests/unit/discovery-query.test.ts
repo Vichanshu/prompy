@@ -72,6 +72,7 @@ describe("parseBrowseParams", () => {
       },
       sort: "stars",
       cursor: null,
+      searchCursor: null,
     });
   });
 
@@ -81,7 +82,7 @@ describe("parseBrowseParams", () => {
         "hub=Not A Slug&type=video&access=gratis&sort=random&language=12&tag=a--b",
       ),
     );
-    assert.deepEqual(query, { filters: {}, sort: "newest", cursor: null });
+    assert.deepEqual(query, { filters: {}, sort: "newest", cursor: null, searchCursor: null });
   });
 
   it("ignores repeated parameters and caps the search length", () => {
@@ -120,7 +121,7 @@ describe("parseBrowseParams", () => {
 
 describe("browseHref", () => {
   it("keeps filters, leaves out the default sort and empty values", () => {
-    const query = { filters: { hub: "work", q: "notes" }, sort: "newest" as const };
+    const query = { filters: { hub: "work", q: "notes" }, sort: "relevance" as const };
     assert.equal(browseHref("/explore", query), "/explore?hub=work&q=notes");
     assert.equal(
       browseHref("/explore", query, { hub: undefined, cursor: "abc" }),
@@ -146,5 +147,52 @@ describe("browseHref", () => {
     const query = parseBrowseParams(new URLSearchParams("tag=b&tag=a&hub=work&sort=stars"));
     const href = browseHref("/explore", query);
     assert.deepEqual(parseBrowseParams(new URL(href, "https://x.test").searchParams), query);
+  });
+});
+
+describe("search parameters", () => {
+  it("sorts a search by best match unless another sort is chosen", () => {
+    assert.equal(parseBrowseParams({ q: "notes" }).sort, "relevance");
+    assert.equal(parseBrowseParams({ q: "notes", sort: "stars" }).sort, "stars");
+    // Best match needs a query.
+    assert.equal(parseBrowseParams({ sort: "relevance" }).sort, "newest");
+  });
+
+  it("writes the sort only when it is not the default for the result", () => {
+    const search = { filters: { q: "notes" }, sort: "newest" as const };
+    assert.equal(browseHref("/explore", search), "/explore?q=notes&sort=newest");
+    assert.equal(browseHref("/explore", { ...search, sort: "relevance" }), "/explore?q=notes");
+    // Removing the query drops best match with it.
+    assert.equal(
+      browseHref("/explore", { filters: { q: "notes" }, sort: "relevance" }, { q: undefined }),
+      "/explore",
+    );
+  });
+
+  it("reads max_price as whole rupees within range", () => {
+    assert.equal(parseBrowseParams({ max_price: "499" }).filters.maxPrice, 499);
+    for (const bad of ["0", "-5", "4.5", "1e3", "100001", "abc", "9999999"]) {
+      assert.equal(parseBrowseParams({ max_price: bad }).filters.maxPrice, undefined, bad);
+    }
+    const href = browseHref("/explore", { filters: { maxPrice: 250 }, sort: "newest" });
+    assert.equal(href, "/explore?max_price=250");
+    assert.equal(parseBrowseParams(new URL(href, "https://x.test").searchParams).filters.maxPrice, 250);
+  });
+
+  it("cleans the query text", () => {
+    const query = parseBrowseParams({ q: "  write\u0000  a\u200b   cover   letter " });
+    assert.equal(query.filters.q, "write a cover letter");
+    const long = Array.from({ length: 30 }, (_, i) => `w${i}`).join(" ");
+    assert.equal(parseBrowseParams({ q: long }).filters.q?.split(" ").length, 16);
+  });
+
+  it("keeps search page tokens apart from listing cursors", () => {
+    const listing = encodeCursor({ sort: "newest", direction: "after", key: "2026-12-10T09:05:00.000Z", id });
+    const search = parseBrowseParams({ q: "notes", cursor: listing });
+    assert.equal(search.cursor, null);
+    assert.equal(search.searchCursor, null);
+    const token = parseBrowseParams({ q: "notes", cursor: "s1.h.24.0a1b2c3d" });
+    assert.deepEqual(token.searchCursor, { mode: "hybrid", offset: 24, fingerprint: "0a1b2c3d" });
+    assert.equal(parseBrowseParams({ cursor: "s1.h.24.0a1b2c3d" }).cursor, null);
   });
 });

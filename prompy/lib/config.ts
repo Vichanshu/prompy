@@ -3,7 +3,6 @@ export const siteConfig = {
   description: "Useful prompts for real work, study, and life.",
   currency: "INR",
   demoMode: true,
-  semanticSearchReady: false,
   paymentsReady: false,
 } as const;
 

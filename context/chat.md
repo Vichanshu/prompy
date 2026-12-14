@@ -75,3 +75,16 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   `private-prompt-library`, awaiting approval at the time of writing.
 - **Context folder.** Owner asked for a `context/` folder holding all project
   context and rules so future work can start from the repo. This folder.
+
+## 2026-12-14
+
+- **Issue #9 (hybrid search).** Plan doc written first. Owner asked for a
+  production-grade algorithm: weighted Reciprocal Rank Fusion chosen. Owner ruled
+  out paid embedding models; plan moved to Cloudflare Workers AI's free plan, then
+  to Qwen3-Embedding-0.6B (owner's suggestion, higher benchmark score than bge-m3)
+  with bge-m3 as fallback. Owner asked that users never see which model embedded
+  a prompt while the admin website can. Plan approved; built on branch
+  `hybrid-search`, migration tested on a Neon test branch. Needed from the owner:
+  Cloudflare account ID and Workers AI token, `CRON_SECRET`, and approval before
+  the migration reaches production. Found while testing: production is missing
+  migration `20261213040000_follow_count_lock_order` from PR #29.

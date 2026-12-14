@@ -40,7 +40,9 @@ export async function listPublicPrompts(
   limit = PAGE_SIZE,
 ): Promise<BrowsePageData> {
   const base = { AND: [visible(), ...filtersWhere(query.filters)] };
-  const { cursor, sort } = query;
+  const { cursor } = query;
+  // "relevance" needs a search query; listings fall back to newest.
+  const sort = query.sort === "relevance" ? "newest" : query.sort;
   const backwards = cursor?.direction === "before";
   const where = cursor ? { AND: [base, cursorWhere(cursor)] } : base;
 

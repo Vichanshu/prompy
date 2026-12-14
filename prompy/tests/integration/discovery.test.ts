@@ -59,15 +59,17 @@ describe("discovery against the database", () => {
     });
   }
 
-  it("filters by hub, type, tool and keyword", async () => {
+  it("filters by hub, type, tool and price", async () => {
     const hub = await listPublicPrompts(query("hub=students"));
     assert.equal(hub.total, 2);
     assert.ok(hub.prompts.every((p) => p.hub?.slug === "students"));
     const workflows = await listPublicPrompts(query("type=workflow"));
     assert.deepEqual(workflows.prompts.map((p) => p.type), ["workflow"]);
     assert.equal((await listPublicPrompts(query("tool=cursor"))).total, 1);
-    assert.ok((await listPublicPrompts(query("q=reconciliation"))).total > 0);
-    assert.equal((await listPublicPrompts(query("q=zzzznothing"))).total, 0);
+    // Searches with a query are covered by search.test.ts.
+    const cheap = await listPublicPrompts(query("max_price=1"));
+    assert.ok(cheap.total > 0);
+    assert.ok(cheap.prompts.every((p) => p.access === "free"));
   });
 
   it("offers filter options that published prompts use", async () => {

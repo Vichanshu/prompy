@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { X } from "lucide-react";
+import { formatPrice } from "@/lib/config";
 import {
   browseHref,
   languageName,
@@ -56,6 +57,13 @@ export function ActiveFilters({
   }
   if (filters.access) {
     chips.push({ key: "access", label: ACCESS_NAMES[filters.access], overrides: { access: undefined } });
+  }
+  if (filters.maxPrice !== undefined) {
+    chips.push({
+      key: "maxPrice",
+      label: `Up to ${formatPrice(filters.maxPrice * 100)}`,
+      overrides: { maxPrice: undefined },
+    });
   }
   if (filters.language) {
     chips.push({

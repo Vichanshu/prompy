@@ -14,10 +14,16 @@ import {
   getPublicTags,
   listFilterOptions,
   listHubs,
-  listPublicPrompts,
   listPublicTags,
   samplesShown,
 } from "@/lib/server/discovery";
+import type { BrowsePageData } from "@/lib/discovery/types";
+import { requireSession } from "@/lib/auth/session";
+import { findPrompts } from "@/lib/server/browse";
+import { SearchRateLimitError } from "@/lib/server/search/hybrid";
+import { MAX_SEARCH_RESULTS } from "@/lib/search/config";
+import { unindexedText } from "@/lib/search/messages";
+import { SearchStatus } from "@/components/browse/search-status";
 import { ActiveFilters } from "@/components/browse/active-filters";
 import { FilterForm } from "@/components/browse/filter-form";
 import { HubChips } from "@/components/browse/hub-chips";
@@ -91,13 +97,25 @@ export async function BrowsePage({
       ...(fixedTag ? { tags: cleanTags([fixedTag.slug, ...(chosen.tags ?? [])]) } : {}),
     },
   };
-  const [page, hubs, options, chosenTags, hubTags] = await Promise.all([
-    listPublicPrompts(query),
+  const session = await requireSession(basePath);
+  const [found, hubs, options, chosenTags, hubTags] = await Promise.all([
+    findPrompts(query, { userId: session.user.id }).catch((error: unknown) => {
+      if (error instanceof SearchRateLimitError) return null;
+      throw error;
+    }),
     listHubs(),
     listFilterOptions(),
     getPublicTags(chosen.tags ?? []),
     fixedHub ? listPublicTags({ hub: fixedHub.slug, limit: HUB_TAG_CHIPS }) : Promise.resolve([]),
   ]);
+  // Null only when this visitor sent too many searches in a minute.
+  const page: BrowsePageData = found ?? {
+    prompts: [],
+    total: 0,
+    nextCursor: null,
+    prevCursor: null,
+    hasPrevious: false,
+  };
   const sort = query.sort;
   const lockedTags = fixedTag ? 1 : 0;
   const heading =
@@ -162,16 +180,25 @@ export async function BrowsePage({
           lockedTags={lockedTags}
         />
         <div className="browse-results">
-          <div className="results-top">
-            <div aria-live="polite">
-              <strong>{page.total}</strong> {page.total === 1 ? "prompt" : "prompts"}
+          <div className="results-top" role="status">
+            <div>
+              <strong>{page.total}</strong>{" "}
+              {page.search
+                ? `${page.search.capped ? "top matches" : page.total === 1 ? "match" : "matches"}`
+                : page.total === 1
+                  ? "prompt"
+                  : "prompts"}
               {page.total > PAGE_SIZE && ` · ${SORT_LABELS[sort].toLowerCase()} first`}
             </div>
-            <span>
-              {chosen.q
-                ? "Keyword match on titles, summaries and tags"
-                : `Sorted by ${SORT_LABELS[sort].toLowerCase()}`}
-            </span>
+            {page.search ? (
+              <SearchStatus search={page.search} />
+            ) : (
+              <span>
+                {found
+                  ? `Sorted by ${SORT_LABELS[sort].toLowerCase()}`
+                  : "You are searching very quickly. Wait a minute, then try again."}
+              </span>
+            )}
           </div>
 
           <ActiveFilters
@@ -201,8 +228,10 @@ export async function BrowsePage({
           <Pager page={page} basePath={basePath} filters={chosen} sort={sort} />
 
           <p className="browse-footnote">
-            Search here matches keywords only; meaning-based search is not set
-            up yet. Star counts come from real stars.
+            {page.search && unindexedText(page.search) && <>{unindexedText(page.search)} </>}
+            {page.search?.capped &&
+              `Searches show the best ${MAX_SEARCH_RESULTS} matches; add a filter or another word to narrow them. `}
+            Star counts come from real stars.
             {samplesShown() &&
               " Cards marked Sample are seeded demo content, not real creator listings."}
           </p>

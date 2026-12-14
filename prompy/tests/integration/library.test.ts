@@ -12,7 +12,9 @@ process.env.SHOW_SAMPLE_CONTENT = "true";
 const { db } = await import("@/lib/db");
 const { createDraft, getOwnDraft, updateDraft } = await import("@/lib/server/drafts");
 const { countLibrary, deletePrompt, listLibrary, setVisibility } = await import("@/lib/server/library");
-const { listPublicPrompts } = await import("@/lib/server/discovery");
+const { searchPublicPrompts } = await import("@/lib/server/search/hybrid");
+const publicSearch = (q: string) =>
+  searchPublicPrompts(parseBrowseParams(new URLSearchParams({ q })), { userId: `search-${q}` }, { showSamples: true });
 const { parseDraft } = await import("@/lib/drafts/validation");
 const { parseBrowseParams } = await import("@/lib/discovery/query");
 const { decodeCursor } = await import("@/lib/library/query");
@@ -90,7 +92,7 @@ describe("private library against the database", () => {
     assert.equal(row.publishedRevisionId, null);
     assert.deepEqual(await ids(owner, "ready"), [ready]);
     assert.ok(!(await ids(owner, "private")).includes(ready));
-    const found = await listPublicPrompts(parseBrowseParams(new URLSearchParams(`q=${run}`)));
+    const found = await publicSearch(run);
     assert.equal(found.total, 0);
     // The owner can still edit it, and a no-op change is accepted.
     assert.equal((await updateDraft(owner, ready, draft({ title: `Renamed ${run}`, ...complete }))).fields.title, `Renamed ${run}`);

@@ -17,7 +17,8 @@
     "db:drift": "prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script",
     "db:studio": "prisma studio",
     "db:seed": "node --no-warnings=ExperimentalWarning scripts/seed.mjs",
-    "auth:set-role": "node scripts/set-role.mjs"
+    "auth:set-role": "node scripts/set-role.mjs",
+    "search:index": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --import ./tests/support/register.mjs scripts/search-index.ts"
   },
   "dependencies": {
     "@better-auth/infra": "^0.4.36",

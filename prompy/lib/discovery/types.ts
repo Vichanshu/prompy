@@ -60,6 +60,20 @@ export type BrowseFilterOptions = {
   languages: string[];
 };
 
+/** Why a search ran on keywords only. Never names a model or provider. */
+export type SearchFallbackReason = "not_configured" | "disabled" | "unavailable" | "rate_limited";
+
+/** How a search with a query was answered. */
+export type SearchInfo = {
+  mode: "hybrid" | "keyword";
+  /** Set when mode is "keyword". */
+  fallbackReason: SearchFallbackReason | null;
+  /** Matching prompts not yet indexed for meaning (still found by keywords). */
+  unindexed: number;
+  /** True when the result list reached the cap (MAX_SEARCH_RESULTS). */
+  capped: boolean;
+};
+
 export type BrowsePageData = {
   prompts: PromptCardData[];
   /** Total matching prompts, for the result count. */
@@ -70,6 +84,8 @@ export type BrowsePageData = {
   prevCursor: string | null;
   /** True when the requested page is not the first one. */
   hasPrevious: boolean;
+  /** Present only for searches with a query. */
+  search?: SearchInfo;
 };
 
 export type { Access, PromptType };
