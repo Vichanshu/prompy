@@ -94,3 +94,8 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   (00:30 UTC daily). Owner asked that the admin panel can see all embedding jobs
   and logs and trigger embedding: added an embedding log, a jobs view, re-index
   and retry functions and an admin "run now" route.
+- Owner approved the production migration. Applied
+  `20261213040000_follow_count_lock_order`, `20261214000000_hybrid_search` and
+  `20261214010000_search_admin` to production (drift empty; 10 search rows and
+  10 embedding jobs queued). A Neon backup branch was taken first. The admin
+  role does not exist yet, so the admin grants wait for the admin website.

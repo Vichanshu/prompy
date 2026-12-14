@@ -80,8 +80,8 @@ Migrations on `main`:
 | `20261213000000_prompt_variants_and_outputs`, `20261213010000_lock_variant_parents` | PR #27 |
 | `20261213020000_taxonomy_rules` | PR #28 |
 | `20261213030000_profiles_avatars_follows` | PR #29 (open, not on main; tested on a Neon test branch, not applied to production per the PR) |
-| `20261214000000_hybrid_search` | Issue #9, branch `hybrid-search` (tested on a Neon test branch; not on production) |
-| `20261214010000_search_admin` | Issue #9 admin tools: embedding log, jobs view, re-index functions (test branch only) |
+| `20261214000000_hybrid_search` | Issue #9, branch `hybrid-search` (applied to production 2026-12-14) |
+| `20261214010000_search_admin` | Issue #9 admin tools: embedding log, jobs view, re-index functions (applied to production 2026-12-14) |
 
 ## Authentication and access
 
