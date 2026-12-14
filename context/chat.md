@@ -105,3 +105,8 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - CodeRabbit left 16 comments on PR 33 (2 major, 13 minor, 1 trivial); owner
   asked to evaluate and fix. All 16 were valid and fixed, with regression tests.
   The owner has set the search env vars in Vercel.
+- PR 33 merged. Production had no results for searches because all 10
+  published prompts are seeded samples, which production hides by design;
+  owner advised to keep `SHOW_SAMPLE_CONTENT` off in production and test
+  locally or on Preview. Owner asked why searching reloads the whole page:
+  switched the form to `next/form` so only the results column re-renders.

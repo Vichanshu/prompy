@@ -114,6 +114,11 @@ embedding log from `search_embedding_log`, and queues work with
 `prompy_search_admin_reindex` / `prompy_search_admin_retry_failed`. Details:
 `prompy/docs/search.md`.
 
+Browse pages submit search and filters with `next/form` (client-side
+navigation, still a plain GET form without JavaScript). The results column is
+its own Suspense boundary keyed by the query, so a new search shows a results
+skeleton and re-renders only that column; the header, heading and sidebar stay.
+
 ## Admin website (separate)
 
 Admin and moderation tools are a separate website with its own login. It writes

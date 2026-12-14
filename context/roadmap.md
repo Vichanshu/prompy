@@ -23,7 +23,7 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | # | Issue | Priority | Area | Status | PR |
 | --- | --- | --- | --- | --- | --- |
 | 8 | Implement private prompt library | P1 | Full stack, Security | Done | #31 |
-| 9 | Implement hybrid semantic search | P1 | Backend, AI | In review (PR #33; migrations applied to production 2026-12-14) | #33 |
+| 9 | Implement hybrid semantic search | P1 | Backend, AI | Done (PR #33 merged; migrations applied to production 2026-12-14) | #33 |
 | 10 | Implement starring and starred prompts | P1 | Full stack | Not started | |
 | 11 | Implement prompt publishing workflow | P1 | Full stack | Not started | |
 | 12 | Implement user dashboard | P1 | Frontend, Backend | Not started | |

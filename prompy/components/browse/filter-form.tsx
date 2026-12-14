@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
 import {
@@ -13,8 +14,8 @@ import {
 import type { BrowseFilterOptions, HubSummary } from "@/lib/discovery/types";
 
 /**
- * The sidebar search and filter form. It is a plain GET form, so every choice
- * ends up in the URL. `hubLocked` and `typeLocked` hide the controls a route
+ * The sidebar search and filter form. It is a GET form, so every choice ends
+ * up in the URL; submitting it is a client-side navigation. `hubLocked` and `typeLocked` hide the controls a route
  * already fixes (hub pages, tag pages, /skills, /workflows).
  *
  * Tags combine: the ones already chosen ride along as hidden fields (they are
@@ -50,7 +51,12 @@ export function FilterForm({
         <span>FILTER THE ATLAS</span>
         <Link href={basePath}>Reset</Link>
       </div>
-      <form action={basePath} className="filter-form">
+      {/*
+        next/form: a GET form that navigates on the client, so a search or
+        filter change re-renders only what changed (the results), keeps the
+        header and sidebar in place, and still works without JavaScript.
+      */}
+      <Form action={basePath} scroll={false} className="filter-form">
         <label className="search-field">
           <Search size={18} aria-hidden="true" />
           <input
@@ -153,7 +159,7 @@ export function FilterForm({
         <button type="submit" className="button button-dark">
           Show results <ArrowRight size={16} aria-hidden="true" />
         </button>
-      </form>
+      </Form>
     </aside>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense, type ComponentProps } from "react";
 import {
   browseHref,
   cleanTags,
@@ -31,6 +32,9 @@ import { TagChips } from "@/components/browse/tag-chips";
 import { Pager } from "@/components/browse/pager";
 import { PromptCard } from "@/components/prompt-card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ResultsSkeleton } from "@/components/browse-skeleton";
+
+type ActiveFilterNames = ComponentProps<typeof ActiveFilters>["names"];
 
 const TYPE_TITLES: Record<PromptType, string> = {
   prompt: "Prompts",
@@ -98,27 +102,16 @@ export async function BrowsePage({
     },
   };
   const session = await requireSession(basePath);
-  const [found, hubs, options, chosenTags, hubTags] = await Promise.all([
-    findPrompts(query, { userId: session.user.id }).catch((error: unknown) => {
-      if (error instanceof SearchRateLimitError) return null;
-      throw error;
-    }),
+  const [hubs, options, chosenTags, hubTags] = await Promise.all([
     listHubs(),
     listFilterOptions(),
     getPublicTags(chosen.tags ?? []),
     fixedHub ? listPublicTags({ hub: fixedHub.slug, limit: HUB_TAG_CHIPS }) : Promise.resolve([]),
   ]);
-  // Null only when this visitor sent too many searches in a minute: then the
-  // page shows only the wait message, never a count or "no results".
-  const rateLimited = found === null;
-  const page: BrowsePageData = found ?? {
-    prompts: [],
-    total: 0,
-    nextCursor: null,
-    prevCursor: null,
-    hasPrevious: false,
-  };
   const sort = query.sort;
+  // A new key for each search, filter, sort or page: the results column shows
+  // its skeleton while the new results load, and the rest of the page stays.
+  const resultsKey = JSON.stringify([basePath, query]);
   const lockedTags = fixedTag ? 1 : 0;
   const heading =
     fixedHub?.name ??
@@ -175,7 +168,13 @@ export async function BrowsePage({
       )}
 
       <div className="site-shell browse-layout">
+        {/*
+          Keyed by the current choices: the form's fields are uncontrolled, so
+          after a chip or "clear" link changes the URL, a fresh form shows the
+          new values instead of the old ones.
+        */}
         <FilterForm
+          key={JSON.stringify([chosen, sort])}
           basePath={basePath}
           filters={chosen}
           sort={sort}
@@ -185,67 +184,114 @@ export async function BrowsePage({
           typeLocked={Boolean(fixedType)}
           lockedTags={lockedTags}
         />
-        <div className="browse-results">
-          <div className="results-top" role="status">
-            {rateLimited ? (
-              <span>You are searching very quickly. Wait a minute, then try again.</span>
-            ) : (
-              <>
-                <div>
-                  <strong>{page.total}</strong>{" "}
-                  {page.search
-                    ? `${page.search.capped ? "top matches" : page.total === 1 ? "match" : "matches"}`
-                    : page.total === 1
-                      ? "prompt"
-                      : "prompts"}
-                  {page.total > PAGE_SIZE && ` · ${SORT_LABELS[sort].toLowerCase()} first`}
-                </div>
-                {page.search ? (
-                  <SearchStatus search={page.search} />
-                ) : (
-                  <span>Sorted by {SORT_LABELS[sort].toLowerCase()}</span>
-                )}
-              </>
-            )}
-          </div>
-
-          <ActiveFilters
+        <Suspense key={resultsKey} fallback={<ResultsSkeleton />}>
+          <BrowseResults
+            query={query}
+            userId={session.user.id}
             basePath={basePath}
-            filters={chosen}
-            sort={sort}
+            chosen={chosen}
             names={{ hubs, tags: chosenTags, aiTools: options.aiTools }}
+            inHub={Boolean(fixedHub)}
+            inTag={Boolean(fixedTag)}
           />
-
-          {rateLimited ? null : page.prompts.length ? (
-            <div className="prompt-grid">
-              {page.prompts.map((prompt) => (
-                <PromptCard key={prompt.id} prompt={prompt} />
-              ))}
-            </div>
-          ) : (
-            <NoResults
-              total={page.total}
-              hasFilters={Object.keys(chosen).length > 0}
-              basePath={basePath}
-              firstPageHref={browseHref(basePath, { filters: chosen, sort })}
-              inHub={Boolean(fixedHub)}
-              inTag={Boolean(fixedTag)}
-            />
-          )}
-
-          {!rateLimited && <Pager page={page} basePath={basePath} filters={chosen} sort={sort} />}
-
-          <p className="browse-footnote">
-            {page.search && unindexedText(page.search) && <>{unindexedText(page.search)} </>}
-            {page.search?.capped &&
-              `Searches show the best ${MAX_SEARCH_RESULTS} matches; add a filter or another word to narrow them. `}
-            Star counts come from real stars.
-            {samplesShown() &&
-              " Cards marked Sample are seeded demo content, not real creator listings."}
-          </p>
-        </div>
+        </Suspense>
       </div>
     </main>
+  );
+}
+
+/**
+ * The results column: count, search mode, active filters, cards, pager and
+ * footnote. Rendered inside a Suspense boundary so that a new search
+ * re-renders only this column.
+ */
+async function BrowseResults({
+  query,
+  userId,
+  basePath,
+  chosen,
+  names,
+  inHub,
+  inTag,
+}: {
+  query: BrowseQuery;
+  userId: string;
+  basePath: string;
+  chosen: BrowseFilters;
+  names: ActiveFilterNames;
+  inHub: boolean;
+  inTag: boolean;
+}) {
+  const sort = query.sort;
+  const found = await findPrompts(query, { userId }).catch((error: unknown) => {
+    if (error instanceof SearchRateLimitError) return null;
+    throw error;
+  });
+  // Null only when this visitor sent too many searches in a minute: then the
+  // column shows only the wait message, never a count or "no results".
+  const rateLimited = found === null;
+  const page: BrowsePageData = found ?? {
+    prompts: [],
+    total: 0,
+    nextCursor: null,
+    prevCursor: null,
+    hasPrevious: false,
+  };
+  return (
+    <div className="browse-results">
+      <div className="results-top" role="status">
+        {rateLimited ? (
+          <span>You are searching very quickly. Wait a minute, then try again.</span>
+        ) : (
+          <>
+            <div>
+              <strong>{page.total}</strong>{" "}
+              {page.search
+                ? `${page.search.capped ? "top matches" : page.total === 1 ? "match" : "matches"}`
+                : page.total === 1
+                  ? "prompt"
+                  : "prompts"}
+              {page.total > PAGE_SIZE && ` · ${SORT_LABELS[sort].toLowerCase()} first`}
+            </div>
+            {page.search ? (
+              <SearchStatus search={page.search} />
+            ) : (
+              <span>Sorted by {SORT_LABELS[sort].toLowerCase()}</span>
+            )}
+          </>
+        )}
+      </div>
+
+      <ActiveFilters basePath={basePath} filters={chosen} sort={sort} names={names} />
+
+      {rateLimited ? null : page.prompts.length ? (
+        <div className="prompt-grid">
+          {page.prompts.map((prompt) => (
+            <PromptCard key={prompt.id} prompt={prompt} />
+          ))}
+        </div>
+      ) : (
+        <NoResults
+          total={page.total}
+          hasFilters={Object.keys(chosen).length > 0}
+          basePath={basePath}
+          firstPageHref={browseHref(basePath, { filters: chosen, sort })}
+          inHub={inHub}
+          inTag={inTag}
+        />
+      )}
+
+      {!rateLimited && <Pager page={page} basePath={basePath} filters={chosen} sort={sort} />}
+
+      <p className="browse-footnote">
+        {page.search && unindexedText(page.search) && <>{unindexedText(page.search)} </>}
+        {page.search?.capped &&
+          `Searches show the best ${MAX_SEARCH_RESULTS} matches; add a filter or another word to narrow them. `}
+        Star counts come from real stars.
+        {samplesShown() &&
+          " Cards marked Sample are seeded demo content, not real creator listings."}
+      </p>
+    </div>
   );
 }
 
