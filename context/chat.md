@@ -71,10 +71,13 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   left, DiceBear Voxel Art avatars. Plan with 7 questions approved. Built:
   PR #29 (follow system, Cloudinary photo upload, username rules). Open; its
   migration awaits approval for production and Cloudinary env vars are needed.
-- **Issue #8 (private library).** Plan posted in the local folder on branch
-  `private-prompt-library`, awaiting approval at the time of writing.
+- **Issue #8 (private library).** Plan approved; built on branch
+  `private-prompt-library`; PR #31 merged. PR #29 (profiles) also merged.
 - **Context folder.** Owner asked for a `context/` folder holding all project
   context and rules so future work can start from the repo. This folder.
+- **Context as a standing task.** Owner asked that `context/` be updated every
+  time anything changes. Made it rule 4 in `rules.md`, added a PR template
+  checklist and a root `CLAUDE.md`.
 
 ## 2026-12-14
 

@@ -15,7 +15,16 @@ from a specific conversation, `decisions.md` and `chat.md` give the date.
    worktree instead of touching its branch.
 3. **One issue, one pull request**, with a description that says what changed,
    how it was tested, and what is not done.
-4. **Fix review comments.** Read every CodeRabbit comment, fix the valid ones,
+4. **Update `context/` in the same pull request, every time.** Whenever a change
+   lands or is decided (a feature, a fix, a migration, a rule or preference, a
+   deploy or config change, a roadmap status change), update the matching files
+   in the same PR: `decisions.md` (decision log), `roadmap.md` (issue status),
+   `architecture.md` (stack, data model, env var names, deploys), `rules.md` and
+   `security.md` (rules and checklists), and `chat.md` (dated digest). The PR
+   template has a checklist for this, and the PR description must say which
+   files were updated, or why none needed it. Never put secrets, tokens,
+   connection strings or personal emails in `context/`.
+5. **Fix review comments.** Read every CodeRabbit comment, fix the valid ones,
    and say which were skipped and why.
 
 ## Commits, pull requests and issues

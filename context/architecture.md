@@ -13,7 +13,7 @@ where they change this picture.
 | ORM | Prisma 7 with `@prisma/adapter-pg`; client generated to `lib/generated/prisma` |
 | Auth | Better Auth 1.7 with the Prisma adapter and admin plugin (roles, bans) |
 | Email | Better Auth Infra, or Resend, or dev console fallback |
-| Avatars (PR #29, open) | DiceBear Voxel Art generated server-side; photo uploads to Cloudinary |
+| Avatars (PR #29) | DiceBear Voxel Art generated server-side; photo uploads to Cloudinary |
 | Tests | Node's built-in runner (`node:test`), no Vitest/Jest |
 | Hosting | Vercel, deployed by a GitHub Actions workflow |
 
@@ -79,10 +79,10 @@ Migrations on `main`:
 | `20261212010000_better_auth_rate_limit` | PR #24 |
 | `20261213000000_prompt_variants_and_outputs`, `20261213010000_lock_variant_parents` | PR #27 |
 | `20261213020000_taxonomy_rules` | PR #28 |
-| `20261213030000_profiles_avatars_follows` | PR #29 (open, not on main; tested on a Neon test branch, not applied to production per the PR) |
-| `20261214000000_hybrid_search` | Issue #9, branch `hybrid-search` (applied to production 2026-12-14) |
+| `20261213030000_profiles_avatars_follows`, `20261213040000_follow_count_lock_order` | PR #29 (merged; both applied to production, the second on 2026-12-14 together with the search migrations) |
+| `20261214000000_hybrid_search` | Issue #9, PR #33 (applied to production 2026-12-14) |
 | `20261214010000_search_admin` | Issue #9 admin tools: embedding log, jobs view, re-index functions (applied to production 2026-12-14) |
-| `20261214020000_search_review_fixes` | PR 33 review: `pg_temp` last in SECURITY DEFINER search functions, hub row lock in `prompy_search_refresh` (test branch; production awaits approval) |
+| `20261214020000_search_review_fixes` | PR #33 review: `pg_temp` last in SECURITY DEFINER search functions, hub row lock in `prompy_search_refresh` (test branch; production awaits approval) |
 
 ## Authentication and access
 
@@ -158,7 +158,7 @@ Template: `prompy/.env.example`.
 | `RESEND_API_KEY`, `EMAIL_FROM` | Alternative email delivery |
 | `AUTH_RATE_LIMIT` | Set to `off` only for local load testing |
 | `SHOW_SAMPLE_CONTENT` | Show seeded samples (default on in dev, off in production) |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Avatar uploads (PR #29, open); never `NEXT_PUBLIC_` |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Avatar uploads (PR #29); never `NEXT_PUBLIC_` |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` | Workers AI embeddings for hybrid search (issue #9, free plan); without both, search is keyword-only and says so |
 | `SEARCH_SEMANTIC` | Optional; `off` forces keyword-only search |
 | `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` (daily, `prompy/vercel.json`) |
