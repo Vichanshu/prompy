@@ -129,4 +129,10 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   tested on Neon branch `starred-prompts`. Production needs the owner's OK for
   the migration (after `20261214020000_search_review_fixes`) and for running
   the sample seed, which moves the 10 production samples to the new profile.
+- PR 36 (starring) opened; CodeRabbit left 10 minor comments, all valid and
+  fixed (unstar lock order, one-snapshot star state, preview shows no personal
+  stars, Starred lists refresh, seed email clash message, live region, docs,
+  minute-safe test). PR 35 (dashboard) merged; PR 36 retargeted to `main` and
+  checked against it: the Starred section, its count, star totals and routes
+  all use the shared listing rule.
 

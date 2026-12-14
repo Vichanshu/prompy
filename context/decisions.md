@@ -48,4 +48,4 @@ Newest last. Each entry: date, decision, reason, and where it is recorded.
 | 2026-12-14 | Starred items show in the dashboard Starred section and the owner-only profile Starred tab, one shared query | Owner's answer to the issue #10 plan | Issue #10 thread |
 | 2026-12-14 | Only star counts are public; who starred a prompt is never shown | Privacy | Issue #10 thread |
 | 2026-12-14 | Star rules are enforced twice: by the API and by the `star_guard` trigger; counts are kept per statement with prompt rows locked in id order | Second wall for the admin website; avoids a deadlock found while planning | Issue #10 plan |
-
+| 2026-12-14 | The dashboard Starred section is live (`FEATURE_LIVE.starring` true); it lists starred items that are still publicly listed, and refreshes after you unstar | Issue #10 replaces the "not connected yet" notice from issue #12 | PR #36 |

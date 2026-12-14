@@ -130,7 +130,7 @@ navigation, still a plain GET form without JavaScript). The results column is
 its own Suspense boundary keyed by the query, so a new search shows a results
 skeleton and re-renders only that column; the header, heading and sidebar stay.
 
-## Starring (issue #10, branch `starred-prompts`)
+## Starring (issue #10, PR #36)
 
 - `PUT` / `DELETE /api/me/stars/<promptId>` (`app/api/me/stars/[promptId]/route.ts`)
   through `withAuth`; logic in `lib/server/stars.ts`; pure button state and
