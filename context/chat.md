@@ -164,4 +164,19 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   known gap: the staff marker, which only a separate least-privilege app
   database role can enforce. Owner then ruled that buyers keep access to a
   paid prompt its owner unlists while nobody else sees it; built in PR 38.
-
+- Owner asked for a complete, secure plan for the admin panel in a new
+  `prompy_admin/` folder next to `prompy/`, including user details and login
+  method, ban/unban, embedding logs per prompt, cron job logs, prompt
+  accept/reject, purchase history and payment logs, plus whatever else the
+  project needs, with every issue created. Plan written to
+  `context/admin-website-plan.md`; tracking issue #39 with sub-issues #40 to
+  #58 (labels `admin-site`, new `P2`). Found while planning: nothing records
+  cron runs today (issue #51 adds a `cron_run` table), and the admin role
+  `prompy_admin_site` still does not exist (issue #41). Eight open questions
+  with recommended answers are in the plan and on #39.
+- Owner set the admin roles: Prompy's three roles `user`, `reviewer` and
+  `admin`, and the reviewer reviews prompts. The plan's four staff roles were
+  replaced: reviewers get the review queue, takedowns, reports and test
+  records; admins get everything. The role is read from `user.role` on every
+  request. Issues #39 and #42 to #58 updated; #47 now includes the migration
+  that lets reviewers decide reviews.

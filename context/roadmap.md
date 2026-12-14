@@ -41,6 +41,34 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | 19 | Implement SEO and social sharing | Frontend, SEO | Not started |
 | 20 | Set up CI/CD, testing and security checks | DevOps, Testing | Not started (only the deploy workflow exists) |
 
+## Admin website (`prompy_admin/`, tracking issue #39)
+
+Plan: [admin-website-plan.md](admin-website-plan.md), waiting for the owner's
+approval. Issues created 2026-12-14 with the `admin-site` label, as sub-issues
+of #39; parent roadmap item #16. All **Not started**.
+
+| # | Issue | Phase | Priority | Depends on |
+| --- | --- | --- | --- | --- |
+| 40 | Scaffold the prompy_admin app and its deploy | A Foundation | P0 | |
+| 41 | Least-privilege database role and admin views | A Foundation | P0 | #40 |
+| 42 | Staff sign-in with mandatory two-factor | A Foundation | P0 | #41 |
+| 43 | Staff roles, permission checks and audited actions | A Foundation | P0 | #42 |
+| 44 | Audit log viewer | A Foundation | P1 | #43 |
+| 45 | User directory and user details with login methods | B Users and content | P0 | #43 |
+| 46 | Ban, unban, sign out everywhere and role changes | B Users and content | P0 | #45 |
+| 47 | Review queue to approve, request changes or reject prompts | B Users and content | P0 | #43 |
+| 48 | Prompt directory with takedown and restore | B Users and content | P1 | #47 |
+| 49 | Manage hubs and tags | B Users and content | P1 | #43 |
+| 50 | Embedding status, job queue and logs per prompt | C Search and jobs | P1 | #43 |
+| 51 | Cron and background job run logs | C Search and jobs | P1 | #43 |
+| 52 | Overview dashboard from real data | C Search and jobs | P1 | #45, #47, #50, #51 |
+| 53 | Reports moderation queue | D Trust | P1 | #17 |
+| 54 | Record prompt tests for Reviewed and Tested labels | D Trust | P2 | #18 |
+| 55 | Orders, entitlements and purchase history | E Commerce | P1 | #15 (live data) |
+| 56 | Payment, refund and webhook logs | E Commerce | P1 | #15 |
+| 57 | Security signals and staff sign-in monitoring | F Security | P2 | #43 |
+| 58 | Security review and production launch checklist | F Security | P0 | before production |
+
 ## Known gaps on `main`
 
 - Reports still use browser-local demo data until issue #17 lands. Stars are
