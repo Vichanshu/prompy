@@ -198,6 +198,54 @@
   font-family: "JetBrains Mono", monospace;
   font-size: 10px;
 }
+/* Real star control: the error message sits below without moving the card. */
+.star-control {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+.star-button {
+  cursor: pointer;
+}
+.star-button[aria-busy="true"] {
+  cursor: progress;
+}
+.star-button.active {
+  color: var(--blue);
+}
+.star-button.compact {
+  /* At least 44 × 44 px to tap on a phone. */
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  margin: -10px -7px -10px 0;
+  border-radius: 22px;
+}
+.star-button.compact .star-count {
+  padding-left: 0;
+  border-left: 0;
+  font-size: 11px;
+}
+.star-count {
+  min-width: 2ch;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.star-error {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 2;
+  width: max-content;
+  max-width: 220px;
+  color: #9b3528;
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: right;
+}
+.star-error:empty {
+  display: none;
+}
 .hub-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -54,11 +54,14 @@ describe("listing privacy", () => {
   });
 
   it("only matches public, published prompts with a published revision", () => {
-    assert.deepEqual(publicPromptWhere(true), {
+    const now = new Date("2026-12-14T12:00:00Z");
+    assert.deepEqual(publicPromptWhere(true, now), {
       visibility: "public",
       status: "published",
       publishedRevisionId: { not: null },
       publishedAt: { not: null },
+      // A banned creator's prompts are unlisted until the ban ends.
+      NOT: [{ owner: { is: { banned: true, OR: [{ banExpires: null }, { banExpires: { gt: now } }] } } }],
     });
     assert.equal(publicPromptWhere(false).isSeed, false);
   });

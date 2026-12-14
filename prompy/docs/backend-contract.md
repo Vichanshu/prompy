@@ -35,7 +35,7 @@ Never trust a client supplied owner ID, creator ID, status, price, or entitlemen
 | `GET /search`                                                      | Ranked public metadata, approved previews, filters, pagination       | Public                                  |
 | `GET /me`, `GET /me/prompts`, `GET /me/stars`, `GET /me/purchases` | Account scoped records                                               | Signed in owner                         |
 | `POST/PATCH /me/prompts`, `POST /me/prompts/:id/submit`            | Validated draft and lifecycle transition                             | Signed in owner                         |
-| `PUT/DELETE /me/stars/:promptId`                                   | Idempotent personal star state and real count                        | Signed in                               |
+| `PUT/DELETE /me/stars/:promptId`                                   | Idempotent personal star state and real count (`{ starred, starCount }`; count null when not publicly listed; 404 for unknown, invalid and non-public ids alike; 60 changes a minute per person, then 429) | Signed in, verified, trusted origin     |
 | `POST /reports`                                                    | Report receipt                                                       | Signed in or rate limited public policy |
 | `POST /checkout`                                                   | Provider checkout session for server priced prompt revision          | Signed in                               |
 | `POST /payment-webhook`                                            | Provider event verification, idempotent order update and entitlement | Verified provider signature only        |
@@ -77,10 +77,21 @@ The library lives in the dashboard (`/dashboard`, `/dashboard/<section>`; old `/
 - **Drafts**: on the way to publishing: `status = draft` with `visibility = public` (Ready to publish), `submitted` (In review), `changes_requested`, `rejected` (Not approved).
 - **Published**: `published`, plus `archived` (no longer listed, owner only).
 
-**Starred** and **Purchases** list every kind (prompts, skills, workflows) from the `star` and active `entitlement` rows, using the same owner-checked queries as the profile tabs. Starred lists only items that are still public. Until issues 10 and 15 land these sections say the feature is not connected yet.
+**Starred** and **Purchases** list every kind (prompts, skills, workflows) from the `star` and active `entitlement` rows, using the same owner-checked queries as the profile tabs. Starred lists only items that are still public. Starring is live (issue 10); until issue 15 lands, Purchases says buying is not connected yet.
 
 - `GET /api/me/library?scope=private|drafts|published&limit=&cursor=` returns one page (titles and metadata, never prompt text) plus counts. `limit` is a whole number capped at 50; `scope`, `limit` and `cursor` may each appear once; anything invalid is a 400.
 - `DELETE /api/me/prompts/:id` permanently deletes a prompt that was never published and has no order or entitlement. Otherwise 409.
 - `POST /api/me/prompts/:id/visibility` with `{"visibility":"public"|"private"}` moves a draft between Private and Ready to publish. Marking ready needs a description, prompt text and an active hub (422 with the missing fields otherwise).
 
 A missing prompt, a malformed id and someone else's prompt all return the same 404. Edit, delete and visibility changes lock the prompt row first, so they run one at a time. "Ready to publish" does not make a prompt public: every public query also requires `status = published`, which only the review workflow (issue 11) can set.
+
+## Starring (issue 10)
+
+- Anyone signed in may star any publicly listed prompt, their own included. One star per person per prompt (primary key); repeating a star or an unstar is a no-op.
+- Publicly listed means public, published, with a published revision, sample prompts only where `SHOW_SAMPLE_CONTENT` shows them, and an owner who is not actively banned. The API checks this first; the `star_guard` trigger refuses any other insert, so the admin website cannot add uncountable stars either.
+- `star_count` is changed only by the `star_count_added` / `star_count_removed` triggers. They lock the affected prompt rows in id order, so parallel stars and bulk deletes (account deletion) never deadlock.
+- Unstar always works on the caller's own row, even after the prompt is unpublished, and answers the same whether a star existed or not.
+- Only counts are public. Who starred a prompt is never served by this app.
+- Unpublished or banned-creator prompts keep their star rows but drop out of every list, the Starred section and every total; they come back if republished or the ban ends.
+- A banned creator's prompts are unlisted everywhere (explore, search, hubs, tags, details 404, Starred, totals) until the ban ends. Nothing is deleted.
+

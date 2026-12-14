@@ -96,6 +96,10 @@ export type ViewerAccess = {
   entitled: boolean;
   /** Result of canReadPromptText. */
   unlocked: boolean;
+  /** Publicly listed here, so it can be starred. Defaults to false. */
+  canStar?: boolean;
+  /** The viewer has starred it. Defaults to false. */
+  starred?: boolean;
 };
 
 function toExample(
@@ -243,7 +247,12 @@ export function toPromptDetail(
     },
     lockedPreview: paid ? revision.lockedPreview : null,
     locked: !access.unlocked,
-    viewer: { isOwner: access.isOwner, entitled: access.entitled },
+    viewer: {
+      isOwner: access.isOwner,
+      entitled: access.entitled,
+      canStar: access.canStar ?? false,
+      starred: Boolean(access.canStar && access.starred),
+    },
     versions,
   };
 }

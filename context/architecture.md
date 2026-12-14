@@ -69,7 +69,9 @@ Key design points:
   submitted revision and its body, examples and tags are frozen by triggers.
 - Visibility, publication status and free/paid are three independent fields with
   CHECKs blocking impossible combinations.
-- `star_count` is kept by a trigger from real star rows; `audit_log` and
+- `star_count` is kept by per-statement triggers from real star rows, and
+  `star_guard` allows stars only on publicly listed prompts of creators who are
+  not banned; `audit_log` and
   `review_decision` are append-only; hub and tag slugs never change.
 - Deleting a user leaves their prompts with a null owner.
 
@@ -85,6 +87,7 @@ Migrations on `main`:
 | `20261214000000_hybrid_search` | Issue #9, PR #33 (applied to production 2026-12-14) |
 | `20261214010000_search_admin` | Issue #9 admin tools: embedding log, jobs view, re-index functions (applied to production 2026-12-14) |
 | `20261214020000_search_review_fixes` | PR #33 review: `pg_temp` last in SECURITY DEFINER search functions, hub row lock in `prompy_search_refresh` (test branch; production awaits approval) |
+| `20261214030000_star_rules` | Issue #10: `star_guard` trigger, deadlock-safe per-statement star counts, star rows immutable (Neon test branch `starred-prompts`; production awaits approval and must come after `20261214020000`) |
 
 ## Authentication and access
 
@@ -126,6 +129,21 @@ Browse pages submit search and filters with `next/form` (client-side
 navigation, still a plain GET form without JavaScript). The results column is
 its own Suspense boundary keyed by the query, so a new search shows a results
 skeleton and re-renders only that column; the header, heading and sidebar stay.
+
+## Starring (issue #10, branch `starred-prompts`)
+
+- `PUT` / `DELETE /api/me/stars/<promptId>` (`app/api/me/stars/[promptId]/route.ts`)
+  through `withAuth`; logic in `lib/server/stars.ts`; pure button state and
+  messages in `lib/stars/state.ts`; the button is `components/star-button.tsx`
+  (on every prompt card and the details page).
+- Per-person limit through the shared fixed-window counter in
+  `lib/server/rate-limit.ts` (moved out of search; search keeps its embedding
+  budget in `lib/server/search/rate-limit.ts`).
+- The public-listing rule (`publicPromptWhere`, `isPubliclyListed`, the search
+  SQL) also hides prompts of actively banned creators.
+- Lists mark the viewer's stars with one query per page (`withViewerStars`).
+- Collections (`/collections/<slug>`) read their sample prompts from the
+  database instead of the code catalog.
 
 ## Admin website (separate)
 

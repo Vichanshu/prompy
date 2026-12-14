@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { ArrowUpRight, LockKeyhole, Star } from "lucide-react";
+import { ArrowUpRight, LockKeyhole } from "lucide-react";
 import type { PromptCardData } from "@/lib/discovery/types";
 import { formatPrice } from "@/lib/config";
 import { AuthorAvatar } from "@/components/profile/author-avatar";
 import { tagHref } from "@/lib/discovery/query";
+import { StarButton, StarTally } from "@/components/star-button";
 
 const FALLBACK_IMAGE = "/images/categories.webp";
 
@@ -75,24 +76,21 @@ export function PromptCard({ prompt }: { prompt: PromptCardData }) {
           ) : (
             <span className="card-author">{authorInner}</span>
           )}
-          <StarTally count={prompt.starCount} />
+          {prompt.starCount === null ? (
+            <StarTally count={null} />
+          ) : (
+            <StarButton
+              // A fresh server answer (another page, a refresh) resets the button.
+              key={`${prompt.starred ?? false}:${prompt.starCount}`}
+              promptId={prompt.id}
+              title={prompt.title}
+              initialStarred={prompt.starred ?? false}
+              initialCount={prompt.starCount}
+              compact
+            />
+          )}
         </div>
       </div>
     </article>
-  );
-}
-
-/** Read-only public star count. Starring itself lives on the detail page. */
-function StarTally({ count }: { count: number | null }) {
-  const label =
-    count === null
-      ? "Star count not available for sample content"
-      : `${count} ${count === 1 ? "star" : "stars"}`;
-  return (
-    <span className="star-tally" title={label}>
-      <Star size={15} aria-hidden="true" />
-      <span aria-hidden="true">{count ?? "—"}</span>
-      <span className="sr-only">{label}</span>
-    </span>
   );
 }

@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { catalog, collections } from "@/lib/catalog";
 import { PromptCard } from "@/components/prompt-card";
-import { catalogCard } from "@/lib/discovery/catalog-cards";
-import { visiblePromptSlugs } from "@/lib/server/discovery";
+import { requireSession } from "@/lib/auth/session";
+import { listPublicCardsBySlugs } from "@/lib/server/discovery";
+import { withViewerStars } from "@/lib/server/stars";
 
 export default async function CollectionPage({
   params,
@@ -14,12 +15,11 @@ export default async function CollectionPage({
   const { slug } = await params;
   const collection = collections.find((item) => item.slug === slug);
   if (!collection) notFound();
-  const listed = collection.ids
-    .map((id) => catalog.find((item) => item.id === id))
-    .filter((item) => item !== undefined);
-  // Only cards whose details page exists in the database (samples may be hidden).
-  const visible = await visiblePromptSlugs(listed.map((item) => item.slug));
-  const prompts = listed.filter((item) => visible.has(item.slug));
+  const session = await requireSession(`/collections/${collection.slug}`);
+  // The collection names sample prompts; their cards come from the database,
+  // so only prompts that are listed here show, with real star counts.
+  const slugs = collection.ids.flatMap((id) => catalog.find((item) => item.id === id)?.slug ?? []);
+  const prompts = await withViewerStars(await listPublicCardsBySlugs(slugs), session.user.id);
   return (
     <main className="site-shell standard-page">
       <Link href="/collections" className="back-link">
@@ -33,11 +33,15 @@ export default async function CollectionPage({
         </h1>
         <p>{collection.description}</p>
       </div>
-      <div className="prompt-grid">
-        {prompts.map((prompt) => (
-          <PromptCard key={prompt.id} prompt={catalogCard(prompt)} />
-        ))}
-      </div>
+      {prompts.length ? (
+        <div className="prompt-grid">
+          {prompts.map((prompt) => (
+            <PromptCard key={prompt.id} prompt={prompt} />
+          ))}
+        </div>
+      ) : (
+        <p className="browse-footnote">The prompts in this collection are not available here yet.</p>
+      )}
     </main>
   );
 }

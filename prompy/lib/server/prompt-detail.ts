@@ -12,6 +12,7 @@ import {
 } from "@/lib/prompt-detail/serialize";
 import type { PromptDetail } from "@/lib/prompt-detail/types";
 import { serverEnv } from "./env";
+import { hasStarred } from "./stars";
 
 /**
  * The revision a viewer sees: the published one when the listing is public,
@@ -91,9 +92,12 @@ export const getPromptDetail = cache(async function getPromptDetail(
     hasActiveEntitlement: entitled,
   });
 
+  const canStar = isPubliclyListed(listing, serverEnv.showSampleContent);
+  const starred = canStar ? await hasStarred(viewerId, listing.id) : false;
+
   const bodies = unlocked
     ? await loadBodies(revision.id, revision.variants.map((variant) => variant.id))
     : null;
 
-  return toPromptDetail(listing, revision, { isOwner: owner, entitled, unlocked }, bodies, cloudinaryCloudName());
+  return toPromptDetail(listing, revision, { isOwner: owner, entitled, unlocked, canStar, starred }, bodies, cloudinaryCloudName());
 });

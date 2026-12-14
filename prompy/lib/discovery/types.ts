@@ -20,6 +20,11 @@ export type PromptCardData = {
   currency: string | null;
   /** Real count from star rows, or null when no count is available (samples from the mock catalog). */
   starCount: number | null;
+  /**
+   * Whether the signed-in viewer starred it. Filled in per request by
+   * withViewerStars (lib/server/stars); absent on cards that cannot be starred.
+   */
+  starred?: boolean;
   author: {
     handle: string | null;
     /** Profile link, or null for sample-catalog cards and deleted creators. */

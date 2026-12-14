@@ -21,6 +21,7 @@ import {
 import type { BrowsePageData } from "@/lib/discovery/types";
 import { requireSession } from "@/lib/auth/session";
 import { findPrompts } from "@/lib/server/browse";
+import { withViewerStars } from "@/lib/server/stars";
 import { SearchRateLimitError } from "@/lib/server/search/hybrid";
 import { MAX_SEARCH_RESULTS } from "@/lib/search/config";
 import { unindexedText } from "@/lib/search/messages";
@@ -230,13 +231,9 @@ async function BrowseResults({
   // Null only when this visitor sent too many searches in a minute: then the
   // column shows only the wait message, never a count or "no results".
   const rateLimited = found === null;
-  const page: BrowsePageData = found ?? {
-    prompts: [],
-    total: 0,
-    nextCursor: null,
-    prevCursor: null,
-    hasPrevious: false,
-  };
+  const page: BrowsePageData = found
+    ? { ...found, prompts: await withViewerStars(found.prompts, userId) }
+    : { prompts: [], total: 0, nextCursor: null, prevCursor: null, hasPrevious: false };
   return (
     <div className="browse-results">
       <div className="results-top" role="status">

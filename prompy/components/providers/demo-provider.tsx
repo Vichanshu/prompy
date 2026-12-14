@@ -13,7 +13,6 @@ import type { LocalPrompt, PublicationStatus } from "@/lib/domain";
 import {
   isLocalPrompt,
   isLocalReport,
-  isString,
   readArray,
   storageKeys,
   writeDemo,
@@ -31,19 +30,18 @@ export type AccountUser = {
 
 /**
  * Account state comes from the real Better Auth session (HTTP-only cookie).
- * Stars, prompts and reports are still browser-local demo data until their
- * server APIs land; they are kept per browser, not per account.
+ * Prompts and reports are still browser-local demo data until their server
+ * APIs land; they are kept per browser, not per account. Stars are real now
+ * (PUT/DELETE /api/me/stars/:promptId); the old browser-only list is deleted.
  */
 type DemoContextValue = {
   ready: boolean;
   /** Signed in with a verified email. */
   signedIn: boolean;
   user: AccountUser | null;
-  stars: string[];
   prompts: LocalPrompt[];
   reports: LocalReport[];
   signOut: () => Promise<void>;
-  toggleStar: (id: string) => boolean;
   savePrompt: (prompt: LocalPrompt) => boolean;
   deletePrompt: (id: string) => void;
   setPromptStatus: (id: string, status: PublicationStatus) => void;
@@ -59,7 +57,6 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const user = (session?.user as AccountUser | undefined) ?? null;
   const signedIn = Boolean(user?.emailVerified);
   const ready = storageReady && !isPending;
-  const [stars, setStars] = useState<string[]>([]);
   const [prompts, setPrompts] = useState<LocalPrompt[]>([]);
   const [reports, setReports] = useState<LocalReport[]>([]);
 
@@ -67,10 +64,11 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     try {
       // The old demo "signed in" flag is no longer used.
       localStorage.removeItem(storageKeys.account);
+      // Browser-only demo stars were never real stars; they are not imported.
+      localStorage.removeItem(storageKeys.legacyStars);
     } catch {
       // storage unavailable
     }
-    setStars(readArray(storageKeys.stars, isString));
     setPrompts(readArray(storageKeys.prompts, isLocalPrompt));
     setReports(readArray(storageKeys.reports, isLocalReport));
     setStorageReady(true);
@@ -79,21 +77,6 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     await authClient.signOut();
   }, []);
-
-  const toggleStar = useCallback(
-    (id: string) => {
-      if (!signedIn) return false;
-      setStars((current) => {
-        const next = current.includes(id)
-          ? current.filter((item) => item !== id)
-          : [...current, id];
-        writeDemo(storageKeys.stars, next);
-        return next;
-      });
-      return true;
-    },
-    [signedIn],
-  );
 
   const savePrompt = useCallback(
     (prompt: LocalPrompt) => {
@@ -152,11 +135,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       ready,
       signedIn,
       user,
-      stars,
       prompts,
       reports,
       signOut,
-      toggleStar,
       savePrompt,
       deletePrompt,
       setPromptStatus,
@@ -167,11 +148,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       ready,
       signedIn,
       user,
-      stars,
       prompts,
       reports,
       signOut,
-      toggleStar,
       savePrompt,
       deletePrompt,
       setPromptStatus,

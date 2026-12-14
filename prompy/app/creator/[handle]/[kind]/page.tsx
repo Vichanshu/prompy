@@ -8,6 +8,7 @@ import { OwnerBanner } from "@/components/profile/owner-banner";
 import { creatorHref, previewHref, profileView } from "@/lib/profiles/links";
 import { KIND_LABEL, parseKind, parseTab, tabsFor, TAB_LABEL } from "@/lib/profiles/tabs";
 import { getPublicProfile, listCollection } from "@/lib/server/public-profiles";
+import { pageWithViewerStars } from "@/lib/server/stars";
 
 // Owner-only tabs depend on the signed-in viewer: never cached across people.
 export const dynamic = "force-dynamic";
@@ -40,8 +41,9 @@ export default async function CollectionPage({ params, searchParams }: Props) {
   const isOwner = view.isOwner;
   // listCollection refuses owner-only tabs for anyone else (null): same 404
   // as a missing page, so the URL reveals nothing.
-  const page = await listCollection(profile.userId, view.previewing ? null : viewerId, kind, tab, query.cursor);
-  if (!page) notFound();
+  const listed = await listCollection(profile.userId, view.previewing ? null : viewerId, kind, tab, query.cursor);
+  if (!listed) notFound();
+  const page = await pageWithViewerStars(listed, viewerId);
 
   const label = KIND_LABEL[kind];
   return (

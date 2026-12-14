@@ -40,3 +40,12 @@ Newest last. Each entry: date, decision, reason, and where it is recorded.
 | 2026-12-14 | The dashboard URL never names a user: it always reads the session user | Nothing to tamper with, so no way to open someone else's dashboard | Issue #12 plan |
 | 2026-12-14 | Owners can preview their creator page as a visitor (`?view=visitor`); the parameter can only remove owner powers and does nothing for anyone else | Owner asked that visitors never see edit controls or private data, and wanted it checkable | Issue #12 thread |
 | 2026-12-14 | Starred and Purchases show an honest "not connected yet" notice until issues #10 and #15 (`FEATURE_LIVE` in `lib/dashboard/sections.ts`) | No fake data rule | Issue #12 plan |
+| 2026-12-14 | Creators may star their own prompts | Owner's answer to the issue #10 plan | Issue #10 thread |
+| 2026-12-14 | Old browser-only demo stars are deleted, not imported | They were demo data, not real stars | Issue #10 thread |
+| 2026-12-14 | Star changes are limited to 60 per person per minute, through the shared `api_rate_limit` counter | Abuse control; each change moves a count by at most one | Issue #10 thread |
+| 2026-12-14 | Sample prompts can be starred where they are shown, and all belong to one official "Prompy Samples" profile created by the seed script | Owner wants samples starrable and linked to a profile; no profiles for fictional people | Issue #10 thread |
+| 2026-12-14 | A banned creator's prompts are unlisted everywhere (listings, search, details, Starred, totals) and cannot be starred until the ban ends; nothing is deleted | Owner's rule for bans | Issue #10 thread |
+| 2026-12-14 | Starred items show in the dashboard Starred section and the owner-only profile Starred tab, one shared query | Owner's answer to the issue #10 plan | Issue #10 thread |
+| 2026-12-14 | Only star counts are public; who starred a prompt is never shown | Privacy | Issue #10 thread |
+| 2026-12-14 | Star rules are enforced twice: by the API and by the `star_guard` trigger; counts are kept per statement with prompt rows locked in id order | Second wall for the admin website; avoids a deadlock found while planning | Issue #10 plan |
+

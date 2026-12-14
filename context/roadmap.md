@@ -24,9 +24,9 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | --- | --- | --- | --- | --- | --- |
 | 8 | Implement private prompt library | P1 | Full stack, Security | Done | #31 |
 | 9 | Implement hybrid semantic search | P1 | Backend, AI | Done (PR #33 merged; migrations applied to production 2026-12-14) | #33 |
-| 10 | Implement starring and starred prompts | P1 | Full stack | Not started | |
+| 10 | Implement starring and starred prompts | P1 | Full stack | In review (built on the `creator-dashboard` branch; migration `20261214030000_star_rules` tested on a Neon branch, production awaits approval) | branch `starred-prompts` |
 | 11 | Implement prompt publishing workflow | P1 | Full stack | Not started | |
-| 12 | Implement user dashboard | P1 | Frontend, Backend | In review (`/dashboard`; Starred and Purchases wait on #10 and #15) | branch `creator-dashboard` |
+| 12 | Implement user dashboard | P1 | Frontend, Backend | In review (`/dashboard`; Starred goes live with #10, Purchases waits on #15) | branch `creator-dashboard` |
 | 13 | Implement responsive design and accessibility | P1 | Frontend | Not started | |
 
 ## Phase 3: Marketplace, administration and security

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, LockKeyhole } from "lucide-react";
 import { formatPrice } from "@/lib/config";
 import type { PromptDetail } from "@/lib/prompt-detail/types";
-import { StarButton } from "@/components/star-button";
+import { StarButton, StarTally } from "@/components/star-button";
 import { TagLinks } from "@/components/tag-links";
 import { AuthorLine } from "./author-line";
 import { DetailPanels } from "./detail-panels";
@@ -61,9 +61,19 @@ export function PromptDetailView({ detail }: { detail: PromptDetail }) {
           {detail.summary && <p>{detail.summary}</p>}
         </div>
         <div className="detail-top-actions">
-          {/* Stars are still browser-local (issue 8). The slug is the key the
-              library can resolve for both catalog and database prompts. */}
-          <StarButton id={detail.slug} />
+          {/* Only publicly listed prompts can be starred; an owner's draft or
+              private prompt shows its count read-only. */}
+          {detail.viewer.canStar ? (
+            <StarButton
+              key={`${detail.viewer.starred}:${detail.starCount}`}
+              promptId={detail.id}
+              title={detail.title}
+              initialStarred={detail.viewer.starred}
+              initialCount={detail.starCount}
+            />
+          ) : (
+            <StarTally count={detail.starCount} />
+          )}
           <span className={detail.access === "free" ? "access-tag free" : "access-tag paid"}>
             {detail.access === "paid" && <LockKeyhole size={12} aria-hidden="true" />}
             {priceLabel(detail)}

@@ -1,46 +1,114 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { Star } from "lucide-react";
-import { useDemo } from "@/components/providers/demo-provider";
+import { signInHref } from "@/lib/auth/redirect";
+import {
+  optimisticStar,
+  parseStarState,
+  settledStar,
+  STAR_MESSAGES,
+  starCountLabel,
+  starErrorMessage,
+  type StarView,
+} from "@/lib/stars/state";
 
+/**
+ * Star / unstar a public prompt. Optimistic: it flips at once, then settles
+ * on the server's answer, and rolls back with a message on any failure.
+ * One request at a time: clicks while a request is out are ignored, so a
+ * star and an unstar can never race. The button is never disabled (that
+ * would drop keyboard focus); it is marked aria-busy instead.
+ */
 export function StarButton({
-  id,
+  promptId,
+  title,
+  initialStarred,
+  initialCount,
   compact = false,
 }: {
-  id: string;
+  promptId: string;
+  title: string;
+  initialStarred: boolean;
+  initialCount: number;
   compact?: boolean;
 }) {
   const router = useRouter();
-  const { ready, signedIn, stars, toggleStar } = useDemo();
-  const active = stars.includes(id);
+  const pathname = usePathname();
+  const [view, setView] = useState<StarView>({ starred: initialStarred, count: initialCount });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const inFlight = useRef(false);
+
+  async function toggle() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    const before = view;
+    const guess = optimisticStar(before);
+    setBusy(true);
+    setError("");
+    setView(guess);
+    try {
+      const response = await fetch(`/api/me/stars/${encodeURIComponent(promptId)}`, {
+        method: guess.starred ? "PUT" : "DELETE",
+        cache: "no-store",
+      });
+      const body: unknown = await response.json().catch(() => null);
+      if (response.status === 401) {
+        setView(before);
+        router.push(signInHref(pathname));
+        return;
+      }
+      const state = response.ok ? parseStarState(body) : null;
+      if (!state) {
+        setView(before);
+        setError(response.ok ? STAR_MESSAGES.failed : starErrorMessage(response.status, body));
+        return;
+      }
+      setView(settledStar(guess, state));
+    } catch {
+      setView(before);
+      setError(STAR_MESSAGES.offline);
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
+  const label = `Star ${title}, ${starCountLabel(view.count)}`;
   return (
-    <button
-      type="button"
-      className={
-        compact
-          ? `star-button compact ${active ? "active" : ""}`
-          : `star-button ${active ? "active" : ""}`
-      }
-      aria-label={active ? "Remove from starred prompts" : "Star this prompt"}
-      aria-pressed={active}
-      title={
-        signedIn
-          ? "Saved in this browser demo"
-          : "Demo sign in required to star"
-      }
-      disabled={!ready}
-      onClick={() => {
-        if (!signedIn)
-          router.push(`/auth?next=${encodeURIComponent(`/prompt/${id}`)}`);
-        else toggleStar(id);
-      }}
-    >
-      <Star size={compact ? 17 : 18} fill={active ? "currentColor" : "none"} />
-      {!compact && <span>{active ? "Starred" : "Star"}</span>}
-      <span className="star-count" aria-label="Public star count unavailable">
-        —
+    <span className={compact ? "star-control compact" : "star-control"}>
+      <button
+        type="button"
+        className={`star-button${compact ? " compact" : ""}${view.starred ? " active" : ""}`}
+        aria-label={label}
+        aria-pressed={view.starred}
+        aria-busy={busy}
+        title={view.starred ? "Remove your star" : "Star this prompt"}
+        onClick={toggle}
+      >
+        <Star size={compact ? 16 : 18} fill={view.starred ? "currentColor" : "none"} aria-hidden="true" />
+        {!compact && <span aria-hidden="true">{view.starred ? "Starred" : "Star"}</span>}
+        <span className="star-count" aria-hidden="true">
+          {view.count.toLocaleString("en-IN")}
+        </span>
+      </button>
+      <span role="status" className="star-error">
+        {error}
       </span>
-    </button>
+    </span>
+  );
+}
+
+/** Read-only count, for listings that cannot be starred (catalog samples, not-yet-public prompts). */
+export function StarTally({ count }: { count: number | null }) {
+  const label = count === null ? "Star count not available for sample content" : starCountLabel(count);
+  return (
+    <span className="star-tally" title={label}>
+      <Star size={15} aria-hidden="true" />
+      <span aria-hidden="true">{count === null ? "—" : count.toLocaleString("en-IN")}</span>
+      <span className="sr-only">{label}</span>
+    </span>
   );
 }

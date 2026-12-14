@@ -12,7 +12,8 @@ export type LocalReport = {
 const prefix = "prompy:demo:v1:";
 export const storageKeys = {
   account: `${prefix}account`,
-  stars: `${prefix}stars`,
+  /** Old browser-only stars; only ever deleted now. */
+  legacyStars: `${prefix}stars`,
   prompts: `${prefix}prompts`,
   reports: `${prefix}reports`,
 } as const;

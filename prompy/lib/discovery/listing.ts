@@ -15,13 +15,23 @@ import { hubImage } from "./hub-art";
 import { initials, type BrowseCursor, type BrowseFilters, type ListingSort } from "./query";
 import type { PromptCardData } from "./types";
 
-/** Rows every public listing starts from. */
-export function publicPromptWhere(showSamples: boolean): Prisma.PromptWhereInput {
+/** Accounts under a ban that has not ended. Matches isActivelyBanned. */
+export function activelyBannedWhere(now: Date): Prisma.UserWhereInput {
+  return { banned: true, OR: [{ banExpires: null }, { banExpires: { gt: now } }] };
+}
+
+/**
+ * Rows every public listing starts from. A banned creator's prompts are
+ * unlisted everywhere until the ban ends; nothing is deleted. Uses only the
+ * NOT key for the ban, so callers may spread this and add `owner` filters.
+ */
+export function publicPromptWhere(showSamples: boolean, now = new Date()): Prisma.PromptWhereInput {
   return {
     visibility: "public",
     status: "published",
     publishedRevisionId: { not: null },
     publishedAt: { not: null },
+    NOT: [{ owner: { is: activelyBannedWhere(now) } }],
     ...(showSamples ? {} : { isSeed: false }),
   };
 }

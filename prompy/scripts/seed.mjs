@@ -1,7 +1,15 @@
 // Usage:
 //   npm run db:seed                                   hubs only (the starting taxonomy)
-//   npm run db:seed -- --samples --owner=<email>      hubs, tags and the sample prompts
+//   npm run db:seed -- --samples                      hubs, tags and the sample prompts
+//   npm run db:seed -- --samples --owner=<email>      the same, owned by that account instead
 //   npm run db:seed -- --remove-samples               delete every sample prompt again
+//
+// Every sample prompt belongs to one profile. By default that is the official
+// "Prompy Samples" account, created here: it has no password or sign-in
+// method, so nobody can log in as it, and its profile is the byline on every
+// sample. Running with --samples also moves samples seeded earlier under
+// another account to this owner, so all samples share one profile. Stars on
+// them are kept.
 //
 // Sample prompts come from lib/catalog.ts. They are published through the real
 // lifecycle (editing revision -> body, example, tags -> approved -> published)
@@ -25,10 +33,6 @@ const withSamples = flag("samples");
 const removeSamples = flag("remove-samples");
 const ownerEmail = option("owner");
 
-if (withSamples && !ownerEmail) {
-  console.error("Usage: npm run db:seed -- --samples --owner=<email of an existing account>");
-  process.exit(1);
-}
 if (!process.env.DATABASE_URL) {
   console.error("DATABASE_URL is not set.");
   process.exit(1);
@@ -89,15 +93,56 @@ async function tagId(name, kind) {
   return rows[0].id;
 }
 
-async function seedSamples() {
-  const { rows: owners } = await client.query(
+/** The account that owns sample prompts. Fixed id, so re-running finds it. */
+const SAMPLES_ACCOUNT = {
+  id: "prompy-samples",
+  name: "Prompy Samples",
+  // .invalid is reserved and never delivers mail.
+  email: "samples@prompy.invalid",
+  handle: "prompy_samples",
+  bio: "Sample prompts that show how Prompy works. Labelled Sample everywhere.",
+};
+
+/** Creates the Prompy Samples account and its official profile once. */
+async function samplesAccountId() {
+  const { id, name, email, handle, bio } = SAMPLES_ACCOUNT;
+  await client.query(
+    `INSERT INTO "user" (id, name, email, email_verified, role, updated_at)
+     VALUES ($1, $2, $3, false, 'user', now())
+     ON CONFLICT (id) DO NOTHING`,
+    [id, name, email],
+  );
+  await client.query(
+    `INSERT INTO profile (user_id, handle, display_name, bio, is_official, updated_at)
+     VALUES ($1, $2, $3, $4, true, now())
+     ON CONFLICT (user_id) DO NOTHING`,
+    [id, handle, name, bio],
+  );
+  return id;
+}
+
+async function sampleOwnerId() {
+  if (!ownerEmail) return samplesAccountId();
+  const { rows } = await client.query(
     'SELECT id FROM "user" WHERE lower(email) = lower($1) AND email_verified',
     [ownerEmail],
   );
-  if (!owners.length) {
-    throw new Error(`No verified account found for ${ownerEmail}.`);
-  }
-  const ownerId = owners[0].id;
+  if (!rows.length) throw new Error(`No verified account found for ${ownerEmail}.`);
+  return rows[0].id;
+}
+
+/** Moves every sample to one owner, so all samples share one profile. */
+async function relinkSamples(ownerId) {
+  const { rowCount } = await client.query(
+    "UPDATE prompt SET owner_id = $1, updated_at = now() WHERE is_seed AND owner_id IS DISTINCT FROM $1",
+    [ownerId],
+  );
+  if (rowCount) console.log(`Sample prompts: ${rowCount} moved to the samples owner.`);
+}
+
+async function seedSamples() {
+  const ownerId = await sampleOwnerId();
+  await relinkSamples(ownerId);
   const { rows: hubRows } = await client.query("SELECT id, slug FROM hub");
   const hubIds = new Map(hubRows.map((row) => [row.slug, row.id]));
 

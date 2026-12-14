@@ -95,7 +95,11 @@ export type PromptDetail = {
   lockedPreview: string | null;
   /** True when the viewer may not read the prompt text. */
   locked: boolean;
-  viewer: { isOwner: boolean; entitled: boolean };
+  /**
+   * `canStar`: publicly listed, so the star button shows (otherwise a
+   * read-only count). `starred`: the viewer starred it.
+   */
+  viewer: { isOwner: boolean; entitled: boolean; canStar: boolean; starred: boolean };
   /** Recommended version first. Empty only if an unlocked revision has no text. */
   versions: PromptVersion[];
 };

@@ -33,6 +33,7 @@ const published: ListingState = {
   publishedRevisionId: "rev",
   publishedAt: new Date("2026-12-10T09:00:00Z"),
   isSeed: false,
+  owner: { banned: false, banExpires: null },
 };
 
 const listing = (access: "free" | "paid"): ListingRow => ({
@@ -96,6 +97,20 @@ describe("prompt detail access rules", () => {
     assert.equal(isPubliclyListed({ ...published, isSeed: true }, true), true);
     assert.equal(isPubliclyListed({ ...published, visibility: "private", status: "draft" }, true), false);
     assert.equal(isPubliclyListed({ ...published, publishedRevisionId: null }, true), false);
+  });
+
+  it("unlists a banned creator's prompts until the ban ends", () => {
+    const now = new Date("2026-12-14T12:00:00Z");
+    const banned = (banExpires: Date | null) => ({ ...published, owner: { banned: true, banExpires } });
+    assert.equal(isPubliclyListed(banned(null), true, now), false);
+    assert.equal(isPubliclyListed(banned(new Date("2026-12-15T00:00:00Z")), true, now), false);
+    // An expired ban no longer counts; a deleted owner is not banned.
+    assert.equal(isPubliclyListed(banned(new Date("2026-12-13T00:00:00Z")), true, now), true);
+    assert.equal(isPubliclyListed({ ...published, owner: { banned: null, banExpires: null } }, true, now), true);
+    assert.equal(isPubliclyListed({ ...published, owner: null }, true, now), true);
+    // The banned owner still sees their own listing.
+    assert.equal(canViewListing(banned(null), "owner", true), true);
+    assert.equal(canViewListing(banned(null), "someone-else", true), false);
   });
 
   it("shows private and draft prompts to their owner only", () => {

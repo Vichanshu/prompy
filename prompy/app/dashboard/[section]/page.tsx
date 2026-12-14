@@ -9,6 +9,7 @@ import { FEATURE_LIVE, isOwnWorkSection, parseSection, SECTION_LABEL, sectionHre
 import { LIBRARY_PAGE_SIZE, decodeCursor } from "@/lib/library/query";
 import { getDashboardFrame, listOwnPurchases, listOwnStarred } from "@/lib/server/dashboard";
 import { listLibrary } from "@/lib/server/library";
+import { pageWithViewerStars } from "@/lib/server/stars";
 
 // One person's own data: never cached or shared.
 export const dynamic = "force-dynamic";
@@ -46,7 +47,10 @@ export default async function DashboardSectionPage({ params, searchParams }: Pro
 
   const cursor = Array.isArray(query.cursor) ? undefined : query.cursor;
   const starred = section === "starred";
-  const page = starred ? await listOwnStarred(userId, cursor) : await listOwnPurchases(userId, cursor);
+  const page = await pageWithViewerStars(
+    starred ? await listOwnStarred(userId, cursor) : await listOwnPurchases(userId, cursor),
+    userId,
+  );
   const live = starred ? FEATURE_LIVE.starring : FEATURE_LIVE.purchases;
 
   return (

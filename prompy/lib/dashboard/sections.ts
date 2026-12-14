@@ -45,8 +45,8 @@ export function libraryRedirect(tab: unknown): string {
 }
 
 /**
- * Starring (issue 10) and payments (issue 15) are not connected yet. While
- * false, those sections say so instead of looking broken. Lists still read the
- * database, so nothing is ever invented.
+ * Payments (issue 15) are not connected yet. While false, that section says
+ * so instead of looking broken. Lists still read the database, so nothing is
+ * ever invented. Starring is live (issue 10).
  */
-export const FEATURE_LIVE = { starring: false, purchases: false } as const;
+export const FEATURE_LIVE = { starring: true, purchases: false } as const;

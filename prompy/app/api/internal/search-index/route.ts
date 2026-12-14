@@ -9,7 +9,7 @@ import {
   type IndexRunSource,
 } from "@/lib/server/search/indexer";
 import { pruneQueryVectors } from "@/lib/server/search/query-vector";
-import { pruneRateLimits } from "@/lib/server/search/rate-limit";
+import { pruneRateLimits } from "@/lib/server/rate-limit";
 import { bearerMatches } from "@/lib/server/search/route-auth";
 
 /**

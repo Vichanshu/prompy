@@ -9,7 +9,9 @@ import {
 } from "lucide-react";
 import { connection } from "next/server";
 import { collections } from "@/lib/catalog";
+import { getSession } from "@/lib/auth/session";
 import { listFeaturedPrompts, listHubs } from "@/lib/server/discovery";
+import { withViewerStars } from "@/lib/server/stars";
 import type { HubSummary, PromptCardData } from "@/lib/discovery/types";
 import { PromptCard } from "@/components/prompt-card";
 import { HubCard } from "@/components/hub-card";
@@ -24,12 +26,17 @@ async function loadHomeData(): Promise<{
 }> {
   await connection();
   try {
-    const [featured, hubs, makers] = await Promise.all([
+    const [featured, hubs, makers, session] = await Promise.all([
       listFeaturedPrompts(4),
       listHubs(),
       listCreators(1),
+      getSession(),
     ]);
-    return { featured, hubs, creators: makers.creators.slice(0, 3) };
+    return {
+      featured: await withViewerStars(featured, session?.user.id ?? null),
+      hubs,
+      creators: makers.creators.slice(0, 3),
+    };
   } catch (error) {
     console.error("[prompy] home page data unavailable:", error);
     return { featured: [], hubs: [], creators: [] };

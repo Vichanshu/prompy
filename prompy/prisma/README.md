@@ -44,7 +44,9 @@ Prisma does not read CHECK constraints or triggers, so later diffs leave them al
 - CHECK constraints: free prompts have no price, paid ones a positive price and
   currency; published means public with a published revision; private means draft or
   archived; slug and handle formats; positive amounts; text length limits.
-- Triggers: `star_count` follows real star rows; submitted revisions and their body,
+- Triggers: `star_count` follows real star rows (per statement, locking prompts in id
+  order so bulk deletes cannot deadlock); `star_guard` refuses a star unless the prompt is
+  public, published and its owner is not actively banned; star rows never move; submitted revisions and their body,
   examples and tags are frozen; the published revision must be an approved revision of
   the same prompt; orders, reports and search rows must name a revision of their prompt;
   an entitlement needs a paid order for the same buyer, prompt and revision;
@@ -94,8 +96,12 @@ Never edit an applied migration; add a new one.
 ## Seeding
 
 `npm run db:seed` adds the eight starting hubs (safe to repeat).
-`npm run db:seed -- --samples --owner=<email>` also publishes the sample prompts from
-`lib/catalog.ts` under that verified account, all marked `is_seed = true`.
+`npm run db:seed -- --samples` also publishes the sample prompts from `lib/catalog.ts`, all
+marked `is_seed = true`, under one official "Prompy Samples" account and profile
+(`prompy_samples`). The script creates that account; it has no password or sign-in method.
+Running it again moves any sample seeded earlier under another account to this owner, so
+every sample shares one profile (stars are kept). `--owner=<email>` uses a verified account
+instead.
 `npm run db:seed -- --remove-samples` deletes them again (hubs and tags stay).
 Listings show samples only when `SHOW_SAMPLE_CONTENT` allows it (on in development, off in
 production unless set), and always label them "Sample".

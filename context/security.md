@@ -38,7 +38,12 @@ new work can avoid them up front.
       server, never accept SVG uploads, serve generated SVG only through `<img>`
       with a strict CSP and `nosniff`.
 - [ ] **Rate limits and abuse controls** for creation, reports, stars, checkout,
-      search and auth.
+      search and auth. Stars: 60 changes a minute per person.
+- [ ] **Stars.** Only publicly listed prompts (API check plus `star_guard`
+      trigger); one per person (primary key); counts only from triggers; the
+      same 404 for unknown, invalid and non-public ids; unstar answers the same
+      whether a star existed; only counts are public, never who starred;
+      banned creators' prompts unlisted everywhere.
 - [ ] **Search.** Index only published public text (`prompy_search_refresh`);
       per-user search limits (120 a minute, 30 meaning-based); a daily embedding
       budget; the cron route `/api/internal/search-index` is the only sign-in
@@ -75,6 +80,7 @@ From PR #26 (prompt editor) and PR #27 (details page). All were fixed.
 | Accessibility | Tab widget missing keyboard and panel behavior; input not tied to label; focus ring removed | Native elements or full ARIA pattern; visible focus |
 | Layout overflow | Long model names widened a phone panel | Clamp widths, allow wrapping |
 | Invisible states | Library lists filtered by a few statuses, so prompts in review, sent back or archived disappeared | Split lists so every status lands in exactly one; test it against every status |
+| Lock upgrade deadlock | A planned `FOR SHARE` guard followed by a count update would deadlock two people starring the same prompt (found while planning issue #10) | Take the strongest lock the transaction will need first; lock many rows in a fixed order |
 
 PR #28 and PR #29 plans included a table mapping each class above to how the
 change avoids it. Keep doing that in plans.

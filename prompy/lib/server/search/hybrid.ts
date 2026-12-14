@@ -18,7 +18,7 @@ import { HttpError } from "@/lib/server/http-error";
 import { countUnindexed, keywordCandidates, semanticCandidates, type Candidate } from "./legs";
 import { semanticAvailability } from "./provider";
 import { embedSearchQuery } from "./query-vector";
-import { addToWindow } from "./rate-limit";
+import { addToWindow } from "../rate-limit";
 
 /**
  * Hybrid search over published public prompts: a full-text leg and a vector

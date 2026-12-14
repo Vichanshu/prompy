@@ -4,6 +4,7 @@
  * it reads any prompt body from the database.
  */
 import type { Access, PublicationStatus, Visibility } from "@/lib/domain";
+import { isActivelyBanned } from "@/lib/profiles/links";
 
 export type ListingState = {
   ownerId: string | null;
@@ -12,16 +13,22 @@ export type ListingState = {
   publishedRevisionId: string | null;
   publishedAt: Date | null;
   isSeed: boolean;
+  /** Null after the owner's account is deleted. */
+  owner: { banned: boolean | null; banExpires: Date | null } | null;
 };
 
-/** Public, published and (for seeded samples) allowed in this deployment. */
-export function isPubliclyListed(listing: ListingState, showSamples: boolean): boolean {
+/**
+ * Public, published, (for seeded samples) allowed in this deployment, and not
+ * by a banned creator. Same rule as publicPromptWhere in lib/discovery/listing.
+ */
+export function isPubliclyListed(listing: ListingState, showSamples: boolean, now = new Date()): boolean {
   return (
     listing.visibility === "public" &&
     listing.status === "published" &&
     listing.publishedRevisionId !== null &&
     listing.publishedAt !== null &&
-    (showSamples || !listing.isSeed)
+    (showSamples || !listing.isSeed) &&
+    !(listing.owner !== null && isActivelyBanned(listing.owner, now))
   );
 }
 

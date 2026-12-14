@@ -118,3 +118,15 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   moved the library into it with redirects, added a "View as visitor" preview
   and a following count on creator pages. No migration. Tested on Neon test
   branch `creator-dashboard`.
+- Issue #10 (starring) started. The plan was refreshed against PR 35 (the
+  dashboard already lists real stars) and shared. Owner's answers: creators may
+  star their own prompts; old browser stars are cleared; 60 star changes a
+  minute; samples can be starred and must all belong to one profile; a banned
+  creator's prompts are unlisted everywhere; Starred shows in the dashboard and
+  the profile tab; only counts are public. Owner approved one "Prompy Samples"
+  profile for all samples. Built on branch `starred-prompts` (from
+  `creator-dashboard`, still open), migration `20261214030000_star_rules`
+  tested on Neon branch `starred-prompts`. Production needs the owner's OK for
+  the migration (after `20261214020000_search_review_fixes`) and for running
+  the sample seed, which moves the 10 production samples to the new profile.
+

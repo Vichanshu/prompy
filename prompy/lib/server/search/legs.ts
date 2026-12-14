@@ -34,6 +34,10 @@ export function filterConditions(filters: BrowseFilters, showSamples: boolean): 
     // A row left over from an older revision never matches.
     Prisma.sql`p."published_revision_id" = d."revision_id"`,
   ];
+  // A banned creator's prompts are unlisted until the ban ends (see publicPromptWhere).
+  conditions.push(Prisma.sql`NOT EXISTS (
+    SELECT 1 FROM "user" u WHERE u."id" = p."owner_id" AND u."banned"
+       AND (u."ban_expires" IS NULL OR u."ban_expires" > CURRENT_TIMESTAMP))`);
   if (!showSamples) conditions.push(Prisma.sql`NOT p."is_seed"`);
   if (filters.hub) {
     conditions.push(Prisma.sql`EXISTS (

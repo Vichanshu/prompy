@@ -7,6 +7,7 @@ import { TopPerforming } from "@/components/profile/top-performing";
 import { getSession } from "@/lib/auth/session";
 import { profileView } from "@/lib/profiles/links";
 import { getPublicProfile, listTopPerforming } from "@/lib/server/public-profiles";
+import { listsWithViewerStars } from "@/lib/server/stars";
 
 // Per viewer (follow state, owner actions): never cached across people.
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export default async function CreatorPage({ params, searchParams }: Props) {
   const profile = view.previewing
     ? { ...loaded, viewer: { isOwner: false, following: false, signedIn: false } }
     : loaded;
-  const top = await listTopPerforming(profile.userId);
+  const top = await listsWithViewerStars(await listTopPerforming(profile.userId), session?.user.id ?? null);
   return (
     <main className="site-shell standard-page profile-page">
       {loaded.viewer.isOwner && <OwnerBanner handle={profile.handle} previewing={view.previewing} />}

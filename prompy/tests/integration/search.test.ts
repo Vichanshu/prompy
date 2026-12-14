@@ -18,7 +18,8 @@ const { useEmbeddingClient } = await import("@/lib/server/search/provider");
 const { runSearchIndexJobs } = await import("@/lib/server/search/indexer");
 const { resetQueryVectorState } = await import("@/lib/server/search/query-vector");
 const { searchPublicPrompts } = await import("@/lib/server/search/hybrid");
-const { addToWindow, reserveEmbeddingBudget } = await import("@/lib/server/search/rate-limit");
+const { addToWindow } = await import("@/lib/server/rate-limit");
+const { reserveEmbeddingBudget } = await import("@/lib/server/search/rate-limit");
 type EmbeddingClient = import("@/lib/server/search/embeddings").EmbeddingClient;
 type EmbeddingModel = import("@/lib/search/config").EmbeddingModel;
 
