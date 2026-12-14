@@ -18,14 +18,27 @@ import { reserveEmbeddingBudget } from "./rate-limit";
  * Embedding jobs. The database queues one `search.embed` job per prompt when
  * its public search text changes (prompy_search_refresh). This module claims
  * due jobs, embeds the text with every model that lacks a current vector, and
- * records the outcome. It is run after searches, by the daily cron route and
- * by `npm run search:index`.
+ * records the outcome. It is run after searches, by the daily cron route, by
+ * the admin website through the same route, and by `npm run search:index`.
+ * Every attempt is written to search_embed_event for the admin log.
  */
 
 export const JOB_KIND = "search.embed";
 
 type ClaimedJob = { id: string; promptId: string; attempts: number };
 type Doc = { promptId: string; embedText: string; contentHash: string; models: string[] };
+
+/** What started a run; shown in the admin log. Matches a CHECK in SQL. */
+export type IndexRunSource = "search" | "cron" | "script" | "admin";
+type EmbedEvent = {
+  jobId: string;
+  promptId: string;
+  model: EmbeddingModelKey;
+  outcome: "embedded" | "stale" | "failed" | "budget";
+  error: string | null;
+  tokens: number;
+  durationMs: number;
+};
 
 export type IndexRunResult = {
   claimed: number;
@@ -88,8 +101,8 @@ async function loadDocs(promptIds: string[]): Promise<Map<string, Doc>> {
  * embedded. When the text changed meanwhile, nothing is written and the
  * newer job embeds the new text.
  */
-async function saveVector(doc: Doc, model: EmbeddingModelKey, vector: number[]) {
-  await db.$executeRaw`
+async function saveVector(doc: Doc, model: EmbeddingModelKey, vector: number[]): Promise<boolean> {
+  const stored = await db.$executeRaw`
     INSERT INTO "search_embedding" ("prompt_id", "model", "content_hash", "embedding", "embedded_at")
     SELECT d."prompt_id", ${model}, d."content_hash", ${toVectorLiteral(vector)}::vector, CURRENT_TIMESTAMP
       FROM "search_document" d
@@ -98,6 +111,26 @@ async function saveVector(doc: Doc, model: EmbeddingModelKey, vector: number[]) 
       "content_hash" = EXCLUDED."content_hash",
       "embedding" = EXCLUDED."embedding",
       "embedded_at" = EXCLUDED."embedded_at"`;
+  return stored > 0;
+}
+
+/** Writes the admin log in one statement. Logging never fails a run. */
+async function logEvents(events: EmbedEvent[], source: IndexRunSource) {
+  if (!events.length) return;
+  try {
+    await db.$executeRaw`
+      INSERT INTO "search_embed_event"
+        ("job_id", "prompt_id", "model", "outcome", "error", "tokens", "duration_ms", "run_source")
+      SELECT j, p, m, o, e, t, d, ${source}
+        FROM unnest(
+          ${events.map((x) => x.jobId)}::uuid[], ${events.map((x) => x.promptId)}::uuid[],
+          ${events.map((x) => x.model)}::text[], ${events.map((x) => x.outcome)}::text[],
+          ${events.map((x) => x.error?.slice(0, 200) ?? null)}::text[],
+          ${events.map((x) => x.tokens)}::int[], ${events.map((x) => x.durationMs)}::int[]
+        ) AS u(j, p, m, o, e, t, d)`;
+  } catch (error) {
+    console.warn(`[prompy] could not write the embedding log: ${(error as Error).message}`);
+  }
 }
 
 const safeReason = (error: unknown) =>
@@ -138,7 +171,10 @@ function minutesToUtcMidnight() {
  * Claims and processes up to `limit` jobs. Safe to run from several places
  * at once. Never throws for provider errors; they are recorded on the job.
  */
-export async function runSearchIndexJobs(limit: number): Promise<IndexRunResult> {
+export async function runSearchIndexJobs(
+  limit: number,
+  source: IndexRunSource,
+): Promise<IndexRunResult> {
   const result: IndexRunResult = { claimed: 0, done: 0, retried: 0, failed: 0, budgetReached: false };
   const client = embeddingClient();
   if (!client || limit <= 0) return result;
@@ -150,7 +186,19 @@ export async function runSearchIndexJobs(limit: number): Promise<IndexRunResult>
 
   // Errors per job and model; a job is done when every model succeeded.
   const errors = new Map<string, string>();
+  const jobIds = new Map(jobs.map((job) => [job.promptId, job.id]));
+  const events: EmbedEvent[] = [];
   let budgetReached = false;
+  const event = (doc: Doc, model: EmbeddingModelKey, outcome: EmbedEvent["outcome"], durationMs: number, error: string | null = null) =>
+    events.push({
+      jobId: jobIds.get(doc.promptId)!,
+      promptId: doc.promptId,
+      model,
+      outcome,
+      error,
+      tokens: outcome === "budget" ? 0 : estimateTokens(doc.embedText),
+      durationMs,
+    });
 
   for (const model of EMBEDDING_MODELS) {
     const todo = jobs
@@ -161,14 +209,26 @@ export async function runSearchIndexJobs(limit: number): Promise<IndexRunResult>
       const tokens = batch.reduce((sum, doc) => sum + estimateTokens(doc.embedText), 0);
       if (budgetReached || !(await reserveEmbeddingBudget(tokens, DAILY_EMBED_TOKEN_BUDGET))) {
         budgetReached = true;
-        for (const doc of batch) errors.set(doc.promptId, "daily free allowance reached");
+        for (const doc of batch) {
+          errors.set(doc.promptId, "daily free allowance reached");
+          event(doc, model.key, "budget", 0, "daily free allowance reached");
+        }
         continue;
       }
+      const started = Date.now();
       try {
         const vectors = await client.embedDocuments(model, batch.map((doc) => doc.embedText), DOCUMENT_EMBED_TIMEOUT_MS);
-        for (const [index, doc] of batch.entries()) await saveVector(doc, model.key, vectors[index]!);
+        const durationMs = Date.now() - started;
+        for (const [index, doc] of batch.entries()) {
+          const stored = await saveVector(doc, model.key, vectors[index]!);
+          event(doc, model.key, stored ? "embedded" : "stale", durationMs);
+        }
       } catch (error) {
-        for (const doc of batch) errors.set(doc.promptId, safeReason(error));
+        const reason = safeReason(error);
+        for (const doc of batch) {
+          errors.set(doc.promptId, reason);
+          event(doc, model.key, "failed", Date.now() - started, reason);
+        }
       }
     }
   }
@@ -190,6 +250,7 @@ export async function runSearchIndexJobs(limit: number): Promise<IndexRunResult>
       else result.retried += 1;
     }
   }
+  await logEvents(events, source);
   result.budgetReached = budgetReached;
   return result;
 }
@@ -208,7 +269,7 @@ export async function indexAfterSearch(limit: number): Promise<void> {
   running = true;
   lastAfterSearchRun = now;
   try {
-    await runSearchIndexJobs(limit);
+    await runSearchIndexJobs(limit, "search");
   } catch (error) {
     console.warn(`[prompy] search indexing after a search failed: ${(error as Error).message}`);
   } finally {
@@ -221,6 +282,12 @@ export async function pruneFinishedJobs(): Promise<number> {
   return db.$executeRaw`
     DELETE FROM "job_outbox"
      WHERE "kind" = ${JOB_KIND} AND "status" = 'done' AND "created_at" < CURRENT_TIMESTAMP - INTERVAL '7 days'`;
+}
+
+/** Removes embedding log rows older than `days`. */
+export async function pruneEmbedLog(days: number): Promise<number> {
+  return db.$executeRaw`
+    DELETE FROM "search_embed_event" WHERE "created_at" < CURRENT_TIMESTAMP - make_interval(days => ${days})`;
 }
 
 /** Counts for the cron route and the script (no prompt or model details). */

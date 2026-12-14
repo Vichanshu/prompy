@@ -70,7 +70,7 @@ const search = (q: string, pageSize?: number) =>
 
 async function drainAll() {
   for (let i = 0; i < 20; i++) {
-    const run = await runSearchIndexJobs(64);
+    const run = await runSearchIndexJobs(64, "script");
     if (run.claimed === 0) return;
   }
 }
@@ -152,7 +152,7 @@ describe("indexing", () => {
     assert.ok((calls.documents["qwen3-embedding-0.6b"] ?? 0) > 0);
     assert.ok((calls.documents["bge-m3"] ?? 0) > 0);
     // Nothing left to do: a second run claims nothing.
-    assert.equal((await runSearchIndexJobs(64)).claimed, 0);
+    assert.equal((await runSearchIndexJobs(64, "script")).claimed, 0);
   });
 
   it("keeps going with one model when the other fails, and retries it later", async () => {
@@ -161,7 +161,7 @@ describe("indexing", () => {
     await db.$executeRaw`DELETE FROM "search_embedding" WHERE "prompt_id" = ${prompt!.id}::uuid`;
     await db.$executeRaw`SELECT "prompy_search_refresh"(${prompt!.id}::uuid)`;
     useEmbeddingClient(fakeClient({ failing: ["qwen3-embedding-0.6b"] }).client);
-    await runSearchIndexJobs(64);
+    await runSearchIndexJobs(64, "script");
     const models = await db.$queryRaw<{ model: string }[]>`
       SELECT "model" FROM "search_embedding" WHERE "prompt_id" = ${prompt!.id}::uuid`;
     assert.deepEqual(models.map((row) => row.model), ["bge-m3"]);
@@ -202,7 +202,7 @@ describe("indexing", () => {
       }).client,
     );
     try {
-      await runSearchIndexJobs(64);
+      await runSearchIndexJobs(64, "script");
       const stale = await db.$queryRaw<{ count: bigint }[]>`
         SELECT count(*) AS "count" FROM "search_embedding" e
           JOIN "search_document" d ON d."prompt_id" = e."prompt_id"
@@ -329,6 +329,65 @@ describe("rate limit counters", () => {
     const key = `search:test:${process.pid}`;
     const totals = await Promise.all(Array.from({ length: 20 }, () => addToWindow(key, 60)));
     assert.deepEqual([...totals].sort((a, b) => a - b), Array.from({ length: 20 }, (_, i) => i + 1));
+  });
+});
+
+describe("admin tools", () => {
+  it("log every embedding attempt with its model and outcome, without prompt text", async () => {
+    await db.$executeRaw`DELETE FROM "search_embed_event"`;
+    const queued = await db.$queryRaw<{ n: number }[]>`SELECT "prompy_search_admin_reindex"(NULL, true) AS "n"`;
+    const [docs] = await db.$queryRaw<{ count: bigint }[]>`SELECT count(*) AS "count" FROM "search_document"`;
+    assert.equal(BigInt(queued[0]!.n), docs!.count);
+    useEmbeddingClient(fakeClient({ failing: ["bge-m3"] }).client);
+    await runSearchIndexJobs(64, "admin");
+    const log = await db.$queryRaw<{ model: string; outcome: string; error: string | null; run_source: string; slug: string | null; tokens: number }[]>`
+      SELECT "model", "outcome", "error", "run_source", "slug", "tokens" FROM "search_embedding_log"`;
+    assert.equal(BigInt(log.length), docs!.count * BigInt(2));
+    assert.ok(log.every((row) => row.run_source === "admin" && row.slug));
+    assert.ok(log.filter((row) => row.model === "qwen3-embedding-0.6b").every((row) => row.outcome === "embedded" && row.tokens > 0));
+    assert.ok(log.filter((row) => row.model === "bge-m3").every((row) => row.outcome === "failed" && row.error === "embedding failed"));
+    const [columns] = await db.$queryRaw<{ names: string }[]>`
+      SELECT string_agg("column_name", ',') AS "names" FROM information_schema.columns
+       WHERE "table_name" IN ('search_embed_event', 'search_embedding_log', 'search_embedding_jobs')`;
+    assert.doesNotMatch(columns!.names, /embed_text|embedding,|body|summary/);
+  });
+
+  it("show every job and retry failed ones on request", async () => {
+    // Exhaust the bge-m3 failures so jobs end up failed.
+    await db.$executeRaw`
+      UPDATE "job_outbox" SET "status" = 'failed', "attempts" = 8
+       WHERE "kind" = 'search.embed' AND "status" = 'pending'`;
+    const jobs = await db.$queryRaw<{ status: string; slug: string | null }[]>`
+      SELECT "status"::text AS "status", "slug" FROM "search_embedding_jobs" WHERE "status" = 'failed'`;
+    assert.ok(jobs.length > 0);
+    assert.ok(jobs.every((job) => job.slug));
+    const retried = await db.$queryRaw<{ n: number }[]>`SELECT "prompy_search_admin_retry_failed"() AS "n"`;
+    assert.equal(retried[0]!.n, jobs.length);
+    // Running it again finds nothing new: the prompts already have waiting jobs.
+    const again = await db.$queryRaw<{ n: number }[]>`SELECT "prompy_search_admin_retry_failed"() AS "n"`;
+    assert.equal(again[0]!.n, 0);
+    useEmbeddingClient(fakeClient().client);
+    await drainAll();
+    const [open] = await db.$queryRaw<{ count: bigint }[]>`
+      SELECT count(*) AS "count" FROM "search_embedding_jobs" WHERE "status" IN ('pending', 'running')`;
+    assert.equal(open!.count, BigInt(0));
+  });
+
+  it("re-index one prompt without touching current vectors unless forced", async () => {
+    const [doc] = await db.$queryRaw<{ id: string }[]>`SELECT "prompt_id"::text AS "id" FROM "search_document" LIMIT 1`;
+    const soft = await db.$queryRaw<{ n: number }[]>`SELECT "prompy_search_admin_reindex"(ARRAY[${doc!.id}::uuid], false) AS "n"`;
+    assert.equal(soft[0]!.n, 0); // both vectors are current: nothing to do
+    const forced = await db.$queryRaw<{ n: number }[]>`SELECT "prompy_search_admin_reindex"(ARRAY[${doc!.id}::uuid], true) AS "n"`;
+    assert.equal(forced[0]!.n, 1);
+    await drainAll();
+  });
+
+  it("keep the admin functions away from other roles by default", async () => {
+    const rows = await db.$queryRaw<{ proname: string; public: boolean }[]>`
+      SELECT p."proname", has_function_privilege('public', p."oid", 'EXECUTE') AS "public"
+        FROM pg_proc p WHERE p."proname" LIKE 'prompy_search_admin_%'`;
+    assert.equal(rows.length, 2);
+    assert.ok(rows.every((row) => !row.public));
   });
 });
 

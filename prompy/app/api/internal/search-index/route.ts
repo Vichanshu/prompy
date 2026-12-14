@@ -1,41 +1,44 @@
-import { timingSafeEqual } from "node:crypto";
 import { serverEnv } from "@/lib/server/env";
 import { privateJson } from "@/lib/server/api";
 import { QUERY_CACHE_DAYS } from "@/lib/search/config";
 import {
+  pruneEmbedLog,
   pruneFinishedJobs,
   runSearchIndexJobs,
   searchIndexBacklog,
+  type IndexRunSource,
 } from "@/lib/server/search/indexer";
 import { pruneQueryVectors } from "@/lib/server/search/query-vector";
 import { pruneRateLimits } from "@/lib/server/search/rate-limit";
+import { bearerMatches } from "@/lib/server/search/route-auth";
 
 /**
- * GET /api/internal/search-index, called by Vercel Cron once a day with
- * `Authorization: Bearer <CRON_SECRET>`. Embeds queued prompts, retries
- * failed jobs and prunes old cache rows. Anything without the secret gets a
- * plain 404, so the route does not advertise itself.
+ * /api/internal/search-index runs queued embedding jobs.
+ *
+ * - GET: Vercel Cron, once a day, with `Authorization: Bearer <CRON_SECRET>`.
+ *   Also prunes old jobs, log rows, cached query vectors and counters.
+ * - POST: the admin website's "run now" button, with
+ *   `Authorization: Bearer <SEARCH_ADMIN_SECRET>`. The admin website queues
+ *   work with prompy_search_admin_reindex / _retry_failed first.
+ *
+ * Each secret works only for its own method and must be at least 32
+ * characters. Anything else gets a plain 404, so the route does not
+ * advertise itself. Responses hold counts only.
  */
 export const maxDuration = 60;
 
 const BATCH = 64;
 const TIME_BUDGET_MS = 45_000;
+const EMBED_LOG_DAYS = 90;
 
-function authorized(request: Request): boolean {
-  const secret = serverEnv.cronSecret;
-  if (!secret || secret.length < 32) return false;
-  const given = Buffer.from(request.headers.get("authorization") ?? "");
-  const expected = Buffer.from(`Bearer ${secret}`);
-  return given.length === expected.length && timingSafeEqual(given, expected);
-}
+const authorized = (request: Request, secret: string | undefined) =>
+  bearerMatches(request.headers.get("authorization"), secret);
 
-export async function GET(request: Request) {
-  if (!authorized(request)) return new Response("Not found", { status: 404 });
-
+async function runJobs(source: IndexRunSource) {
   const started = Date.now();
   const totals = { claimed: 0, done: 0, retried: 0, failed: 0, budgetReached: false };
   while (Date.now() - started < TIME_BUDGET_MS) {
-    const run = await runSearchIndexJobs(BATCH);
+    const run = await runSearchIndexJobs(BATCH, source);
     totals.claimed += run.claimed;
     totals.done += run.done;
     totals.retried += run.retried;
@@ -43,10 +46,23 @@ export async function GET(request: Request) {
     totals.budgetReached ||= run.budgetReached;
     if (run.claimed < BATCH || run.budgetReached) break;
   }
-  const [jobs, cache, limits] = await Promise.all([
+  return totals;
+}
+
+export async function GET(request: Request) {
+  if (!authorized(request, serverEnv.cronSecret)) return new Response("Not found", { status: 404 });
+  const totals = await runJobs("cron");
+  const [jobs, log, cache, limits] = await Promise.all([
     pruneFinishedJobs(),
+    pruneEmbedLog(EMBED_LOG_DAYS),
     pruneQueryVectors(QUERY_CACHE_DAYS),
     pruneRateLimits(),
   ]);
-  return privateJson({ ...totals, backlog: await searchIndexBacklog(), pruned: { jobs, cache, limits } });
+  return privateJson({ ...totals, backlog: await searchIndexBacklog(), pruned: { jobs, log, cache, limits } });
+}
+
+export async function POST(request: Request) {
+  if (!authorized(request, serverEnv.searchAdminSecret)) return new Response("Not found", { status: 404 });
+  const totals = await runJobs("admin");
+  return privateJson({ ...totals, backlog: await searchIndexBacklog() });
 }

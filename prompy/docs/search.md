@@ -52,6 +52,7 @@ When the text changes, the function queues one `search.embed` job in `job_outbox
 - by Vercel Cron once a day: `GET /api/internal/search-index` with
   `Authorization: Bearer $CRON_SECRET` (404 without it), which also prunes old jobs,
   cached query vectors and counters;
+- by the admin website's "run now" (POST, see below);
 - by `npm run search:index` (first backfill, catch-up runs).
 
 Each job embeds the text with every model that lacks a current vector. A vector is
@@ -75,17 +76,61 @@ The API's `search` object has `mode`, `fallbackReason`, `unindexed` and `capped`
 No page or API response names a model, a provider, a vector or per-prompt index
 state.
 
-The admin website reads model details from the view `search_index_status`: one row
-per prompt and model, with `embedded_at`, `is_current`, `text_changed_at` and the
-latest job's status, attempts, next run and last error. Grant it read access:
+## Admin website: embedding status, jobs, log and controls
 
-```sql
-GRANT SELECT ON search_index_status TO prompy_admin_site;
+The admin website (separate site, same database, role `prompy_admin_site`) gets
+everything it needs from views and functions, without access to vectors or the
+embedding provider.
+
+**Read (views):**
+
+| View | One row per | Use it for |
+| --- | --- | --- |
+| `search_index_status` | prompt and model | Which model embedded which prompt, `embedded_at`, `is_current`, `text_changed_at`, latest job state |
+| `search_embedding_jobs` | embedding job | Job queue: `status` (pending, running, done, failed), `attempts`, `run_after`, `last_error`, prompt slug and title |
+| `search_embedding_log` | prompt, model and attempt | Full log: `outcome` (embedded, stale, failed, budget), short `error`, estimated `tokens`, `duration_ms`, `run_source` (search, cron, script, admin) |
+
+The log is kept 90 days and finished jobs 7 days (pruned by the daily cron). Errors
+are short reasons such as `embedding http 429`; prompt text, vectors and provider
+responses are never stored.
+
+**Act (functions, run with their owner's rights):**
+
+- `SELECT prompy_search_admin_reindex(ARRAY['<prompt id>']::uuid[], false);`
+  queues embedding for those prompts if a model lacks a current vector. Pass
+  `NULL` instead of the array for every indexed prompt. Pass `true` to drop the
+  existing vectors first and embed again with both models. Returns how many
+  prompts now have a waiting job, due at once.
+- `SELECT prompy_search_admin_retry_failed();` gives failed jobs a fresh set of
+  attempts, due at once, and returns how many.
+
+**Run now:** queued jobs otherwise run after searches and from the daily cron. To
+run them immediately, the admin website's server calls
+
+```
+POST https://www.prompy.tech/api/internal/search-index
+Authorization: Bearer <SEARCH_ADMIN_SECRET>
 ```
 
-The view runs with its owner's rights, so the admin role needs no access to the
-underlying search tables. Hub and tag renames by the admin website re-index through
-`SECURITY DEFINER` functions, so they need no extra grants either.
+which processes jobs for up to about 45 seconds and returns counts
+(`claimed`, `done`, `retried`, `failed`, `budgetReached`, `backlog`). Call it again
+while `backlog.pending` is above zero. Keep `SEARCH_ADMIN_SECRET` on the admin
+website's server only; it is separate from `CRON_SECRET`, so either can be rotated
+alone. Without the right secret the route answers 404.
+
+**Grants** (run once on production after the migrations):
+
+```sql
+GRANT SELECT ON search_index_status, search_embedding_jobs, search_embedding_log
+  TO prompy_admin_site;
+GRANT EXECUTE ON FUNCTION prompy_search_admin_reindex(uuid[], boolean),
+  prompy_search_admin_retry_failed() TO prompy_admin_site;
+```
+
+The views run with their owner's rights, so the admin role needs no access to the
+underlying tables. Hub and tag renames by the admin website re-index through
+`SECURITY DEFINER` functions, so they need no extra grants either. The admin website
+should record re-index and retry actions in `audit_log`, as it does for hubs.
 
 ## Setup
 
@@ -95,7 +140,8 @@ Environment variables (server only, never `NEXT_PUBLIC_`):
 | --- | --- |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account that runs Workers AI |
 | `CLOUDFLARE_AI_TOKEN` | API token with Workers AI permissions only |
-| `CRON_SECRET` | At least 32 random characters; Vercel Cron sends it to the index route |
+| `CRON_SECRET` | At least 32 random characters; Vercel Cron sends it to the index route (GET) |
+| `SEARCH_ADMIN_SECRET` | At least 32 random characters, different from `CRON_SECRET`; the admin website's server sends it to run jobs now (POST). Optional |
 | `SEARCH_SEMANTIC` | Optional; `off` forces keyword-only search |
 
 Getting the Cloudflare values (free plan, no card):

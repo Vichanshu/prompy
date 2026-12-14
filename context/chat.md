@@ -88,3 +88,9 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   Cloudflare account ID and Workers AI token, `CRON_SECRET`, and approval before
   the migration reaches production. Found while testing: production is missing
   migration `20261213040000_follow_count_lock_order` from PR #29.
+- Owner asked whether uploads are embedded (yes, on publish as public, via
+  triggers and the job queue), why two vectors per prompt (so the bge-m3
+  fallback has vectors of its own model to compare with), and when the cron runs
+  (00:30 UTC daily). Owner asked that the admin panel can see all embedding jobs
+  and logs and trigger embedding: added an embedding log, a jobs view, re-index
+  and retry functions and an admin "run now" route.

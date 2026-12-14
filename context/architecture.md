@@ -57,7 +57,7 @@ SQL rule are in `prompy/prisma/README.md`.
 | Library | `star`, `collection`, `collection_item` |
 | Commerce | `purchase_order`, `payment`, `refund`, `entitlement`, `payment_webhook_event` |
 | Trust | `review_decision`, `revision_test`, `report`, `audit_log` |
-| Search and jobs | `search_document` (tsvector, public text only), `search_embedding` (pgvector, one row per prompt and model, partial HNSW per model), `search_query_embedding` (hashed query cache), `api_rate_limit`, `job_outbox`; admin view `search_index_status` |
+| Search and jobs | `search_document` (tsvector, public text only), `search_embedding` (pgvector, one row per prompt and model, partial HNSW per model), `search_query_embedding` (hashed query cache), `search_embed_event` (embedding log), `api_rate_limit`, `job_outbox`; admin views `search_index_status`, `search_embedding_jobs`, `search_embedding_log` |
 
 Key design points:
 
@@ -81,6 +81,7 @@ Migrations on `main`:
 | `20261213020000_taxonomy_rules` | PR #28 |
 | `20261213030000_profiles_avatars_follows` | PR #29 (open, not on main; tested on a Neon test branch, not applied to production per the PR) |
 | `20261214000000_hybrid_search` | Issue #9, branch `hybrid-search` (tested on a Neon test branch; not on production) |
+| `20261214010000_search_admin` | Issue #9 admin tools: embedding log, jobs view, re-index functions (test branch only) |
 
 ## Authentication and access
 
@@ -107,7 +108,10 @@ plan, with bge-m3 as a complete second index used when Qwen3 fails; both 1024
 dimensions. The database keeps `search_document` in sync by triggers and queues
 embedding jobs; jobs run after searches, from a daily Vercel Cron route and from
 `npm run search:index`. Users never see model names; the admin website reads the
-`search_index_status` view. Details: `prompy/docs/search.md`.
+`search_index_status` view, the job queue from `search_embedding_jobs` and the full
+embedding log from `search_embedding_log`, and queues work with
+`prompy_search_admin_reindex` / `prompy_search_admin_retry_failed`. Details:
+`prompy/docs/search.md`.
 
 ## Admin website (separate)
 
@@ -157,6 +161,7 @@ Template: `prompy/.env.example`.
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` | Workers AI embeddings for hybrid search (issue #9, free plan); without both, search is keyword-only and says so |
 | `SEARCH_SEMANTIC` | Optional; `off` forces keyword-only search |
 | `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` (daily, `prompy/vercel.json`) |
+| `SEARCH_ADMIN_SECRET` | Secret the admin website's server sends (POST) to the same route to run queued embeddings now; optional |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Actions secrets for the deploy workflow |
 
 Vercel also provides `VERCEL_URL` / `VERCEL_BRANCH_URL`, which previews use as

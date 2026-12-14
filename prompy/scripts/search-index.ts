@@ -23,7 +23,7 @@ try {
     let done = 0;
     let retried = 0;
     for (;;) {
-      const run = await runSearchIndexJobs(64);
+      const run = await runSearchIndexJobs(64, "script");
       done += run.done;
       retried += run.retried + run.failed;
       if (run.budgetReached) {

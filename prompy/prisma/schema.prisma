@@ -856,6 +856,26 @@ model SearchQueryEmbedding {
   @@map("search_query_embedding")
 }
 
+/// One row per prompt, model and embedding attempt, for the admin website's
+/// log (views search_embedding_log and search_embedding_jobs). Never holds
+/// prompt text, vectors or provider responses. CHECKs are in SQL.
+model SearchEmbedEvent {
+  id         BigInt   @id @default(autoincrement())
+  jobId      String?  @map("job_id") @db.Uuid
+  promptId   String   @map("prompt_id") @db.Uuid
+  model      String
+  outcome    String
+  error      String?
+  tokens     Int      @default(0)
+  durationMs Int      @default(0) @map("duration_ms")
+  runSource  String   @map("run_source")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt], map: "search_embed_event_created_at_idx")
+  @@index([promptId, createdAt], map: "search_embed_event_prompt_id_idx")
+  @@map("search_embed_event")
+}
+
 /// Fixed-window counters for API limits and the daily embedding budget.
 model ApiRateLimit {
   key         String   @id

@@ -13,6 +13,7 @@ import {
   toVectorLiteral,
 } from "@/lib/server/search/embeddings";
 import { retryDelayMinutes } from "@/lib/server/search/indexer";
+import { bearerMatches } from "@/lib/server/search/route-auth";
 
 const [qwen, bge] = EMBEDDING_MODELS;
 const item = (id: string, starCount = 0) => ({ id, starCount });
@@ -210,5 +211,18 @@ describe("embedding client", () => {
 describe("indexing retries", () => {
   it("back off exponentially, then hourly", () => {
     assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8].map(retryDelayMinutes), [1, 2, 4, 8, 16, 60, 60, 60]);
+  });
+});
+
+describe("internal route secrets", () => {
+  it("accept only the exact bearer secret, and never a short or missing one", () => {
+    const secret = "a".repeat(40);
+    assert.equal(bearerMatches(`Bearer ${secret}`, secret), true);
+    assert.equal(bearerMatches(null, secret), false);
+    assert.equal(bearerMatches(secret, secret), false);
+    assert.equal(bearerMatches(`Bearer ${secret} `, secret), false);
+    assert.equal(bearerMatches(`Bearer ${"c".repeat(40)}`, secret), false);
+    assert.equal(bearerMatches("Bearer ", undefined), false);
+    assert.equal(bearerMatches(`Bearer ${"a".repeat(31)}`, "a".repeat(31)), false);
   });
 });

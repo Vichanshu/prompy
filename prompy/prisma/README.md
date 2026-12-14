@@ -74,7 +74,10 @@ Prisma does not read CHECK constraints or triggers, so later diffs leave them al
   on `prompt`, `prompt_revision`, `revision_tag`, `hub` and `tag` call it. Model names
   are limited by CHECKs; `embed_text` is at most 2,000 characters; query cache keys
   must be SHA-256 hex. The view `search_index_status` (for the admin website) shows
-  which model embedded which prompt. See `docs/search.md`.
+  which model embedded which prompt. `search_embed_event` logs every embedding
+  attempt (views `search_embedding_log`, `search_embedding_jobs`), and the admin
+  functions `prompy_search_admin_reindex` and `prompy_search_admin_retry_failed`
+  have EXECUTE revoked from PUBLIC. See `docs/search.md`.
 
 ## Making a schema change
 

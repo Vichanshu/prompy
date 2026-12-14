@@ -40,7 +40,9 @@ new work can avoid them up front.
       per-user search limits (120 a minute, 30 meaning-based); a daily embedding
       budget; the cron route `/api/internal/search-index` is the only sign-in
       exception for a server route and answers 404 without `CRON_SECRET`
-      (constant-time compare); no model or provider names in user responses;
+      (GET) or the separate `SEARCH_ADMIN_SECRET` (POST), constant-time
+      compare, secrets under 32 characters rejected; admin search functions
+      have EXECUTE revoked from PUBLIC and are granted to the admin role only; no model or provider names in user responses;
       provider errors logged and stored without the token or response text.
 - [ ] **Secrets stay server-side**, by name only in docs.
 

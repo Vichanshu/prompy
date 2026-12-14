@@ -96,6 +96,8 @@ export const serverEnv = {
   semanticSearchDisabled: read("SEARCH_SEMANTIC") === "off",
   /** Shared secret Vercel Cron sends to the search index route. */
   cronSecret: read("CRON_SECRET"),
+  /** Separate secret the admin website sends to run queued embeddings now. */
+  searchAdminSecret: read("SEARCH_ADMIN_SECRET"),
   /**
    * Show seeded sample prompts (is_seed) in listings. Defaults to on in
    * development and off in production; set SHOW_SAMPLE_CONTENT=true or false.
