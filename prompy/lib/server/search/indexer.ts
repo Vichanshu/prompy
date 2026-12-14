@@ -84,9 +84,14 @@ async function loadDocs(promptIds: string[]): Promise<Map<string, Doc>> {
     SELECT d."prompt_id"::text AS "prompt_id", d."embed_text", d."content_hash",
            array_agg(e."model") FILTER (WHERE e."model" IS NOT NULL) AS "models"
       FROM "search_document" d
+      JOIN "prompt" p ON p."id" = d."prompt_id"
       LEFT JOIN "search_embedding" e
         ON e."prompt_id" = d."prompt_id" AND e."content_hash" = d."content_hash"
      WHERE d."prompt_id" = ANY(${ids}::uuid[])
+       -- Never send text of a prompt that is no longer public and published,
+       -- even if a racing refresh left its search row behind.
+       AND p."visibility" = 'public' AND p."status" = 'published'
+       AND p."published_revision_id" = d."revision_id"
      GROUP BY d."prompt_id"`;
   return new Map(
     rows.map((row) => [
@@ -136,22 +141,44 @@ async function logEvents(events: EmbedEvent[], source: IndexRunSource) {
 const safeReason = (error: unknown) =>
   error instanceof EmbeddingError ? error.message : "embedding failed";
 
-async function finishJob(job: ClaimedJob, outcome: { ok: true } | { ok: false; reason: string; retry: boolean; delayMinutes?: number }) {
-  if (outcome.ok) {
-    await db.$executeRaw`
-      UPDATE "job_outbox" SET "status" = 'done', "last_error" = NULL WHERE "id" = ${job.id}::uuid`;
-    return;
-  }
-  const giveUp = !outcome.retry || job.attempts >= JOB_MAX_ATTEMPTS;
-  const delay = outcome.delayMinutes ?? retryDelayMinutes(job.attempts);
+const BUDGET_REASON = "daily free allowance reached";
+/** Time kept back from a deadline to record outcomes and release jobs. */
+const FINALIZE_RESERVE_MS = 5_000;
+/** The shortest provider timeout worth starting a batch with. */
+const MIN_BATCH_MS = 3_000;
+
+/** Records a provider failure: backoff, or failed after the last attempt. */
+async function failJob(job: ClaimedJob, reason: string) {
+  const giveUp = job.attempts >= JOB_MAX_ATTEMPTS;
+  await setJob(job, {
+    status: giveUp ? "failed" : "pending",
+    reason,
+    delayMinutes: retryDelayMinutes(job.attempts),
+    countAttempt: true,
+  });
+}
+
+/**
+ * Puts a job back without counting the attempt: it waited for the daily
+ * allowance or ran out of time, which is not a provider failure.
+ */
+async function releaseJob(job: ClaimedJob, reason: string | null, delayMinutes: number) {
+  await setJob(job, { status: "pending", reason, delayMinutes, countAttempt: false });
+}
+
+async function setJob(
+  job: ClaimedJob,
+  change: { status: "pending" | "failed"; reason: string | null; delayMinutes: number; countAttempt: boolean },
+) {
   // A pending job for the same prompt may already exist (the text changed
   // again); the unique index then makes this one finish instead of waiting.
   try {
     await db.$executeRaw`
       UPDATE "job_outbox"
-         SET "status" = ${giveUp ? "failed" : "pending"}::"job_status",
-             "last_error" = ${outcome.reason.slice(0, 200)},
-             "run_after" = CURRENT_TIMESTAMP + make_interval(mins => ${delay})
+         SET "status" = ${change.status}::"job_status",
+             "attempts" = CASE WHEN ${change.countAttempt} THEN "attempts" ELSE greatest("attempts" - 1, 0) END,
+             "last_error" = ${change.reason?.slice(0, 200) ?? null},
+             "run_after" = CURRENT_TIMESTAMP + make_interval(mins => ${change.delayMinutes})
        WHERE "id" = ${job.id}::uuid`;
   } catch {
     await db.$executeRaw`
@@ -170,22 +197,36 @@ function minutesToUtcMidnight() {
 /**
  * Claims and processes up to `limit` jobs. Safe to run from several places
  * at once. Never throws for provider errors; they are recorded on the job.
+ * With a `deadline` (epoch ms), no provider call starts or runs past it
+ * minus a finalizing reserve; unprocessed jobs go back to the queue.
  */
 export async function runSearchIndexJobs(
   limit: number,
   source: IndexRunSource,
+  options: { deadline?: number } = {},
 ): Promise<IndexRunResult> {
   const result: IndexRunResult = { claimed: 0, done: 0, retried: 0, failed: 0, budgetReached: false };
   const client = embeddingClient();
   if (!client || limit <= 0) return result;
+  const deadline = options.deadline ?? Number.POSITIVE_INFINITY;
+  if (deadline - Date.now() < FINALIZE_RESERVE_MS + MIN_BATCH_MS) return result;
 
   const jobs = await claimJobs(limit);
   result.claimed = jobs.length;
   if (!jobs.length) return result;
   const docs = await loadDocs(jobs.map((job) => job.promptId));
+  // A job whose prompt has no current public document: rebuild or remove a
+  // leftover row from the prompt's committed state, then finish the job.
+  const orphans = jobs.map((job) => job.promptId).filter((id) => /^[0-9a-f-]{36}$/i.test(id) && !docs.has(id));
+  if (orphans.length) {
+    await db.$executeRaw`SELECT "prompy_search_refresh"(id) FROM unnest(${orphans}::uuid[]) AS id`;
+  }
 
-  // Errors per job and model; a job is done when every model succeeded.
-  const errors = new Map<string, string>();
+  // Per prompt: a provider failure wins over a budget wait, which wins over
+  // running out of time. A job with none of these is done.
+  const failures = new Map<string, string>();
+  const budgetWaits = new Set<string>();
+  const deferred = new Set<string>();
   const jobIds = new Map(jobs.map((job) => [job.promptId, job.id]));
   const events: EmbedEvent[] = [];
   let budgetReached = false;
@@ -206,18 +247,27 @@ export async function runSearchIndexJobs(
       .filter((doc): doc is Doc => Boolean(doc && doc.embedText && !doc.models.includes(model.key)));
     for (let start = 0; start < todo.length; start += EMBED_BATCH_SIZE) {
       const batch = todo.slice(start, start + EMBED_BATCH_SIZE);
+      const timeLeft = deadline - FINALIZE_RESERVE_MS - Date.now();
+      if (timeLeft < MIN_BATCH_MS) {
+        for (const doc of batch) deferred.add(doc.promptId);
+        continue;
+      }
       const tokens = batch.reduce((sum, doc) => sum + estimateTokens(doc.embedText), 0);
       if (budgetReached || !(await reserveEmbeddingBudget(tokens, DAILY_EMBED_TOKEN_BUDGET))) {
         budgetReached = true;
         for (const doc of batch) {
-          errors.set(doc.promptId, "daily free allowance reached");
-          event(doc, model.key, "budget", 0, "daily free allowance reached");
+          budgetWaits.add(doc.promptId);
+          event(doc, model.key, "budget", 0, BUDGET_REASON);
         }
         continue;
       }
       const started = Date.now();
       try {
-        const vectors = await client.embedDocuments(model, batch.map((doc) => doc.embedText), DOCUMENT_EMBED_TIMEOUT_MS);
+        const vectors = await client.embedDocuments(
+          model,
+          batch.map((doc) => doc.embedText),
+          Math.min(DOCUMENT_EMBED_TIMEOUT_MS, timeLeft),
+        );
         const durationMs = Date.now() - started;
         for (const [index, doc] of batch.entries()) {
           const stored = await saveVector(doc, model.key, vectors[index]!);
@@ -226,7 +276,7 @@ export async function runSearchIndexJobs(
       } catch (error) {
         const reason = safeReason(error);
         for (const doc of batch) {
-          errors.set(doc.promptId, reason);
+          if (!failures.has(doc.promptId)) failures.set(doc.promptId, reason);
           event(doc, model.key, "failed", Date.now() - started, reason);
         }
       }
@@ -234,20 +284,22 @@ export async function runSearchIndexJobs(
   }
 
   for (const job of jobs) {
-    const reason = errors.get(job.promptId);
-    if (!reason) {
-      // Done, including jobs whose prompt was unpublished meanwhile.
-      await finishJob(job, { ok: true });
-      result.done += 1;
-    } else if (budgetReached && reason === "daily free allowance reached") {
-      await finishJob(job, { ok: false, reason, retry: true, delayMinutes: minutesToUtcMidnight() });
-      // Waiting for the allowance is not a failed attempt.
-      await db.$executeRaw`UPDATE "job_outbox" SET "attempts" = greatest("attempts" - 1, 0) WHERE "id" = ${job.id}::uuid`;
-      result.retried += 1;
-    } else {
-      await finishJob(job, { ok: false, reason, retry: true });
+    const failure = failures.get(job.promptId);
+    if (failure) {
+      await failJob(job, failure);
       if (job.attempts >= JOB_MAX_ATTEMPTS) result.failed += 1;
       else result.retried += 1;
+    } else if (budgetWaits.has(job.promptId)) {
+      await releaseJob(job, BUDGET_REASON, minutesToUtcMidnight());
+      result.retried += 1;
+    } else if (deferred.has(job.promptId)) {
+      await releaseJob(job, null, 0);
+      result.retried += 1;
+    } else {
+      // Done, including jobs whose prompt was unpublished meanwhile.
+      await db.$executeRaw`
+        UPDATE "job_outbox" SET "status" = 'done', "last_error" = NULL WHERE "id" = ${job.id}::uuid`;
+      result.done += 1;
     }
   }
   await logEvents(events, source);

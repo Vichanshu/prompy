@@ -34,11 +34,16 @@ const EMBED_LOG_DAYS = 90;
 const authorized = (request: Request, secret: string | undefined) =>
   bearerMatches(request.headers.get("authorization"), secret);
 
+/**
+ * Runs batches until the time budget is spent. The deadline is passed into
+ * each run, so no provider call outlasts it; jobs not reached are released
+ * back to the queue, leaving maxDuration - TIME_BUDGET_MS for cleanup.
+ */
 async function runJobs(source: IndexRunSource) {
-  const started = Date.now();
+  const deadline = Date.now() + TIME_BUDGET_MS;
   const totals = { claimed: 0, done: 0, retried: 0, failed: 0, budgetReached: false };
-  while (Date.now() - started < TIME_BUDGET_MS) {
-    const run = await runSearchIndexJobs(BATCH, source);
+  while (Date.now() < deadline) {
+    const run = await runSearchIndexJobs(BATCH, source, { deadline });
     totals.claimed += run.claimed;
     totals.done += run.done;
     totals.retried += run.retried;

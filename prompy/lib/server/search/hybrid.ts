@@ -76,16 +76,19 @@ export async function searchPublicPrompts(
 
   const [keyword, semantic] = await Promise.all([
     keywordCandidates(q, query.filters, options.showSamples),
-    semanticVector(q, viewer).then(async (result) => {
-      if ("reason" in result) return result;
+    // The meaning-based leg is optional: any failure in it (rate counter,
+    // query cache, provider, vector query) falls back to keywords.
+    (async () => {
       try {
+        const result = await semanticVector(q, viewer);
+        if ("reason" in result) return result;
         const candidates = await semanticCandidates(result.vector, result.model, query.filters, options.showSamples);
         return { model: result.model, candidates };
       } catch (error) {
         console.warn(`[prompy] semantic search failed: ${(error as Error).message}`);
         return { reason: "unavailable" as const };
       }
-    }),
+    })(),
   ]);
 
   let mode: SearchMode;
@@ -130,7 +133,9 @@ export async function searchPublicPrompts(
           select: cardSelect,
         })
       : Promise.resolve([]),
-    "candidates" in semantic ? countUnindexed(semantic.model, query.filters, options.showSamples) : Promise.resolve(0),
+    "candidates" in semantic
+      ? countUnindexed(semantic.model, keyword.map((row) => row.id)).catch(() => 0)
+      : Promise.resolve(0),
   ]);
   const byId = new Map(rows.map((row) => [row.id, row]));
   const prompts = pageIds.flatMap((id) => {

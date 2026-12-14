@@ -108,7 +108,9 @@ export async function BrowsePage({
     getPublicTags(chosen.tags ?? []),
     fixedHub ? listPublicTags({ hub: fixedHub.slug, limit: HUB_TAG_CHIPS }) : Promise.resolve([]),
   ]);
-  // Null only when this visitor sent too many searches in a minute.
+  // Null only when this visitor sent too many searches in a minute: then the
+  // page shows only the wait message, never a count or "no results".
+  const rateLimited = found === null;
   const page: BrowsePageData = found ?? {
     prompts: [],
     total: 0,
@@ -120,7 +122,11 @@ export async function BrowsePage({
   const lockedTags = fixedTag ? 1 : 0;
   const heading =
     fixedHub?.name ??
-    (fixedTag ? tagTitle(fixedTag) : fixedType ? TYPE_TITLES[fixedType] : "Find your next useful prompt");
+    (fixedTag
+      ? tagTitle(fixedTag)
+      : fixedType
+        ? TYPE_TITLES[fixedType]
+        : "Find your next useful prompt");
   const description =
     fixedHub?.description ??
     (fixedTag
@@ -181,23 +187,25 @@ export async function BrowsePage({
         />
         <div className="browse-results">
           <div className="results-top" role="status">
-            <div>
-              <strong>{page.total}</strong>{" "}
-              {page.search
-                ? `${page.search.capped ? "top matches" : page.total === 1 ? "match" : "matches"}`
-                : page.total === 1
-                  ? "prompt"
-                  : "prompts"}
-              {page.total > PAGE_SIZE && ` · ${SORT_LABELS[sort].toLowerCase()} first`}
-            </div>
-            {page.search ? (
-              <SearchStatus search={page.search} />
+            {rateLimited ? (
+              <span>You are searching very quickly. Wait a minute, then try again.</span>
             ) : (
-              <span>
-                {found
-                  ? `Sorted by ${SORT_LABELS[sort].toLowerCase()}`
-                  : "You are searching very quickly. Wait a minute, then try again."}
-              </span>
+              <>
+                <div>
+                  <strong>{page.total}</strong>{" "}
+                  {page.search
+                    ? `${page.search.capped ? "top matches" : page.total === 1 ? "match" : "matches"}`
+                    : page.total === 1
+                      ? "prompt"
+                      : "prompts"}
+                  {page.total > PAGE_SIZE && ` · ${SORT_LABELS[sort].toLowerCase()} first`}
+                </div>
+                {page.search ? (
+                  <SearchStatus search={page.search} />
+                ) : (
+                  <span>Sorted by {SORT_LABELS[sort].toLowerCase()}</span>
+                )}
+              </>
             )}
           </div>
 
@@ -208,7 +216,7 @@ export async function BrowsePage({
             names={{ hubs, tags: chosenTags, aiTools: options.aiTools }}
           />
 
-          {page.prompts.length ? (
+          {rateLimited ? null : page.prompts.length ? (
             <div className="prompt-grid">
               {page.prompts.map((prompt) => (
                 <PromptCard key={prompt.id} prompt={prompt} />
@@ -225,7 +233,7 @@ export async function BrowsePage({
             />
           )}
 
-          <Pager page={page} basePath={basePath} filters={chosen} sort={sort} />
+          {!rateLimited && <Pager page={page} basePath={basePath} filters={chosen} sort={sort} />}
 
           <p className="browse-footnote">
             {page.search && unindexedText(page.search) && <>{unindexedText(page.search)} </>}

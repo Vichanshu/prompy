@@ -8,6 +8,7 @@ import {
   SORTS,
   type BrowseFilters,
   type BrowseSort,
+  defaultSort,
 } from "@/lib/discovery/query";
 import type { BrowseFilterOptions, HubSummary } from "@/lib/discovery/types";
 
@@ -61,9 +62,18 @@ export function FilterForm({
             aria-label={hubLocked ? "Search this hub" : "Search prompts"}
           />
         </label>
-        <Select label="Sort by" name="sort" value={sort}>
-          {/* Best match ranks search results, so it is offered only with a query. */}
-          {SORTS.filter((value) => value !== "relevance" || filters.q).map((value) => (
+        {/*
+          "Recommended" sends no sort, so the page picks the default for the
+          result: best match when there is a search, newest otherwise. Typing a
+          first search therefore ranks by best match. Explicit choices stay.
+        */}
+        <Select
+          label="Sort by"
+          name="sort"
+          value={sort === defaultSort(filters) ? undefined : sort}
+          anyLabel={filters.q ? "Recommended (best match)" : "Recommended (newest)"}
+        >
+          {SORTS.filter((value) => value !== "relevance" && value !== defaultSort(filters)).map((value) => (
             <option key={value} value={value}>
               {SORT_LABELS[value]}
             </option>

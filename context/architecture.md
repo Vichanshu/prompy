@@ -82,6 +82,7 @@ Migrations on `main`:
 | `20261213030000_profiles_avatars_follows` | PR #29 (open, not on main; tested on a Neon test branch, not applied to production per the PR) |
 | `20261214000000_hybrid_search` | Issue #9, branch `hybrid-search` (applied to production 2026-12-14) |
 | `20261214010000_search_admin` | Issue #9 admin tools: embedding log, jobs view, re-index functions (applied to production 2026-12-14) |
+| `20261214020000_search_review_fixes` | PR 33 review: `pg_temp` last in SECURITY DEFINER search functions, hub row lock in `prompy_search_refresh` (test branch; production awaits approval) |
 
 ## Authentication and access
 

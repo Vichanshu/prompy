@@ -18,10 +18,13 @@ export function searchModeText(search: SearchInfo): string {
   }
 }
 
-/** A note for prompts that keyword search finds but meaning search cannot yet. */
+/**
+ * A note when some keyword matches have not been indexed for meaning yet:
+ * they appear because of their words, not their meaning.
+ */
 export function unindexedText(search: SearchInfo): string | null {
   if (search.mode !== "hybrid" || search.unindexed <= 0) return null;
   return search.unindexed === 1
-    ? "1 recently published prompt is matched by keywords only until it is indexed."
-    : `${search.unindexed} recently published prompts are matched by keywords only until they are indexed.`;
+    ? "1 of these matches is found by its words only until it is indexed for meaning."
+    : `${search.unindexed} of these matches are found by their words only until they are indexed for meaning.`;
 }

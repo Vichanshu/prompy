@@ -128,7 +128,7 @@ describe("search messages", () => {
     for (const text of texts.slice(1)) assert.match(text, /^Keyword search only/);
     for (const text of texts) assert.doesNotMatch(text, /qwen|bge|cloudflare|model/i);
     assert.equal(unindexedText({ ...base, mode: "keyword", fallbackReason: "unavailable", unindexed: 3 }), null);
-    assert.match(unindexedText({ ...base, mode: "hybrid", fallbackReason: null, unindexed: 1 })!, /^1 recently/);
+    assert.match(unindexedText({ ...base, mode: "hybrid", fallbackReason: null, unindexed: 1 })!, /^1 of these matches is found by its words only/);
   });
 });
 

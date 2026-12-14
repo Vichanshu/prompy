@@ -102,7 +102,10 @@ export async function embedSearchQuery(query: string): Promise<QueryVector | nul
     const memoryKey = `${model.key}:${hash}`;
     const cached = recall(memoryKey);
     if (cached) return { model: model.key, vector: cached };
-    const stored = await fromDatabase(hash, model.key);
+    const stored = await fromDatabase(hash, model.key).catch((error: Error) => {
+      console.warn(`[prompy] could not read the search query cache: ${error.message}`);
+      return null;
+    });
     if (stored) {
       remember(memoryKey, stored);
       return { model: model.key, vector: stored };
@@ -112,16 +115,21 @@ export async function embedSearchQuery(query: string): Promise<QueryVector | nul
       // Out of today's free allowance: no model can be called.
       return null;
     }
+    let vector: number[];
     try {
-      const vector = await client.embedQuery(model, query, QUERY_EMBED_TIMEOUT_MS);
-      recordResult(model.key, true);
-      remember(memoryKey, vector);
-      await saveToDatabase(hash, model.key, vector);
-      return { model: model.key, vector };
+      vector = await client.embedQuery(model, query, QUERY_EMBED_TIMEOUT_MS);
     } catch (error) {
       recordResult(model.key, false);
       console.warn(`[prompy] search query embedding failed: ${(error as Error).message}`);
+      continue;
     }
+    recordResult(model.key, true);
+    remember(memoryKey, vector);
+    // A failed cache write must not throw away a good vector.
+    await saveToDatabase(hash, model.key, vector).catch((error: Error) =>
+      console.warn(`[prompy] could not cache a search query vector: ${error.message}`),
+    );
+    return { model: model.key, vector };
   }
   return null;
 }

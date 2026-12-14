@@ -18,7 +18,7 @@ const { useEmbeddingClient } = await import("@/lib/server/search/provider");
 const { runSearchIndexJobs } = await import("@/lib/server/search/indexer");
 const { resetQueryVectorState } = await import("@/lib/server/search/query-vector");
 const { searchPublicPrompts } = await import("@/lib/server/search/hybrid");
-const { addToWindow } = await import("@/lib/server/search/rate-limit");
+const { addToWindow, reserveEmbeddingBudget } = await import("@/lib/server/search/rate-limit");
 type EmbeddingClient = import("@/lib/server/search/embeddings").EmbeddingClient;
 type EmbeddingModel = import("@/lib/search/config").EmbeddingModel;
 
@@ -62,6 +62,8 @@ function fakeClient(options: { failing?: string[]; onDocuments?: () => Promise<v
 }
 
 const query = (search: string) => parseBrowseParams(new URLSearchParams(search));
+/** Start of today's UTC budget window, as the counter stores it. */
+const sqlDay = () => new Date(Math.floor(Date.now() / 86_400_000) * 86_400_000).toISOString();
 let userCounter = 0;
 /** A fresh viewer per search, so per-user limits never interfere. */
 const viewer = () => ({ userId: `search-test-${process.pid}-${++userCounter}` });
@@ -329,6 +331,166 @@ describe("rate limit counters", () => {
     const key = `search:test:${process.pid}`;
     const totals = await Promise.all(Array.from({ length: 20 }, () => addToWindow(key, 60)));
     assert.deepEqual([...totals].sort((a, b) => a - b), Array.from({ length: 20 }, (_, i) => i + 1));
+  });
+});
+
+describe("review fixes", () => {
+  const queueOne = async () => {
+    const [doc] = await db.$queryRaw<{ id: string }[]>`
+      SELECT "prompt_id"::text AS "id" FROM "search_document" ORDER BY "prompt_id" LIMIT 1`;
+    await db.$executeRaw`SELECT "prompy_search_admin_reindex"(ARRAY[${doc!.id}::uuid], true)`;
+    return doc!.id;
+  };
+  const jobOf = async (id: string) =>
+    (
+      await db.$queryRaw<{ status: string; attempts: number; last_error: string | null; due_in: number }[]>`
+        SELECT "status"::text AS "status", "attempts", "last_error",
+               extract(epoch FROM "run_after" - now())::int AS "due_in"
+          FROM "job_outbox" WHERE "kind" = 'search.embed' AND "payload" ->> 'promptId' = ${id}
+         ORDER BY "created_at" DESC LIMIT 1`
+    )[0]!;
+
+  it("never starts a provider call past the deadline, and puts the job back unchanged", async () => {
+    const id = await queueOne();
+    const { client, calls } = fakeClient();
+    useEmbeddingClient(client);
+    const run = await runSearchIndexJobs(64, "cron", { deadline: Date.now() + 6_000 });
+    // 6 s leaves less than the finalizing reserve plus one batch: no calls.
+    assert.equal(run.claimed, 0);
+    assert.deepEqual(calls.documents, {});
+    const run2 = await runSearchIndexJobs(64, "cron", { deadline: Date.now() + 8_500 });
+    assert.ok(run2.claimed >= 1);
+    const job = await jobOf(id);
+    if (job.status === "pending") {
+      assert.equal(job.attempts, 0); // released, not counted as a failure
+      assert.ok(job.due_in <= 1);
+    }
+    await drainAll();
+  });
+
+  it("keeps a budget wait retryable even after earlier failures, and a real failure wins over it", async () => {
+    const id = await queueOne();
+    await db.$executeRaw`
+      UPDATE "job_outbox" SET "attempts" = 7
+       WHERE "kind" = 'search.embed' AND "status" = 'pending' AND "payload" ->> 'promptId' = ${id}`;
+    const key = "search:embed-tokens";
+    const window = sqlDay();
+    await db.$executeRaw`
+      INSERT INTO "api_rate_limit" ("key", "window_start", "count") VALUES (${key}, ${window}::timestamptz, 7000000)
+      ON CONFLICT ("key") DO UPDATE SET "count" = 7000000, "window_start" = EXCLUDED."window_start"`;
+    try {
+      useEmbeddingClient(fakeClient().client);
+      const run = await runSearchIndexJobs(64, "script");
+      assert.equal(run.budgetReached, true);
+      const waiting = await jobOf(id);
+      assert.equal(waiting.status, "pending");
+      assert.equal(waiting.attempts, 7);
+      assert.equal(waiting.last_error, "daily free allowance reached");
+      assert.ok(waiting.due_in > 0);
+
+      // Qwen3 fails, then bge-m3 hits the budget: the job backs off as a failure.
+      await db.$executeRaw`UPDATE "job_outbox" SET "run_after" = now(), "attempts" = 0
+        WHERE "kind" = 'search.embed' AND "status" = 'pending' AND "payload" ->> 'promptId' = ${id}`;
+      await db.$executeRaw`UPDATE "api_rate_limit" SET "count" = 0 WHERE "key" = ${key}`;
+      let first = true;
+      const failing = fakeClient({ failing: ["qwen3-embedding-0.6b"] });
+      useEmbeddingClient({
+        embedQuery: failing.client.embedQuery,
+        async embedDocuments(model, texts, timeout) {
+          if (model.key === "qwen3-embedding-0.6b" && first) {
+            first = false;
+            await db.$executeRaw`UPDATE "api_rate_limit" SET "count" = 7000000 WHERE "key" = ${key}`;
+          }
+          return failing.client.embedDocuments(model, texts, timeout);
+        },
+      });
+      await runSearchIndexJobs(64, "script");
+      const failed = await jobOf(id);
+      assert.equal(failed.status, "pending");
+      assert.equal(failed.attempts, 1);
+      assert.equal(failed.last_error, "embedding failed");
+    } finally {
+      await db.$executeRaw`UPDATE "api_rate_limit" SET "count" = 0 WHERE "key" = ${key}`;
+      await db.$executeRaw`UPDATE "job_outbox" SET "run_after" = now() WHERE "kind" = 'search.embed' AND "status" = 'pending'`;
+      useEmbeddingClient(fakeClient().client);
+      await drainAll();
+    }
+  });
+
+  it("reserves the daily budget atomically and never past the limit", async () => {
+    const key = "search:embed-tokens";
+    await db.$executeRaw`UPDATE "api_rate_limit" SET "count" = 0 WHERE "key" = ${key}`;
+    const before = await db.$queryRaw<{ count: number }[]>`SELECT "count" FROM "api_rate_limit" WHERE "key" = ${key}`;
+    const base = Number(before[0]?.count ?? 0);
+    const limit = base + 1000;
+    const results = await Promise.all(Array.from({ length: 30 }, () => reserveEmbeddingBudget(100, limit)));
+    assert.equal(results.filter(Boolean).length, 10);
+    const [after] = await db.$queryRaw<{ count: number }[]>`SELECT "count" FROM "api_rate_limit" WHERE "key" = ${key}`;
+    assert.equal(Number(after!.count), base + 1000);
+    assert.equal(await reserveEmbeddingBudget(5000, 4000), false);
+    await db.$executeRaw`UPDATE "api_rate_limit" SET "count" = 0 WHERE "key" = ${key}`;
+  });
+
+  it("ignores outdated vectors in search and counts their prompts as not yet indexed", async () => {
+    useEmbeddingClient(fakeClient().client);
+    await drainAll();
+    const [doc] = await db.$queryRaw<{ id: string; slug: string; hub_id: string; hub: string }[]>`
+      SELECT d."prompt_id"::text AS "id", p."slug", h."id"::text AS "hub_id", h."name" AS "hub"
+        FROM "search_document" d JOIN "prompt" p ON p."id" = d."prompt_id" JOIN "hub" h ON h."id" = d."hub_id"
+       ORDER BY d."prompt_id" LIMIT 1`;
+    const before = await search("q=works with tags", 100);
+    assert.ok(before.prompts.some((p) => p.id === doc!.id));
+    assert.equal(before.search.unindexed, 0);
+    await db.$executeRaw`UPDATE "hub" SET "name" = ${`${doc!.hub} renamed`} WHERE "id" = ${doc!.hub_id}::uuid`;
+    try {
+      // Keyword-matching prompts of that hub now lack a current vector.
+      const hubSearch = await search(`q=${encodeURIComponent(doc!.hub)}`, 100);
+      assert.equal(hubSearch.search.mode, "hybrid");
+      assert.ok(hubSearch.search.unindexed > 0);
+      const [stale] = await db.$queryRaw<{ count: bigint }[]>`
+        SELECT count(*) AS "count" FROM "search_embedding" e JOIN "search_document" d USING ("prompt_id")
+         WHERE d."hub_id" = ${doc!.hub_id}::uuid AND e."content_hash" <> d."content_hash"`;
+      assert.ok(stale!.count > BigInt(0));
+    } finally {
+      await db.$executeRaw`UPDATE "hub" SET "name" = ${doc!.hub} WHERE "id" = ${doc!.hub_id}::uuid`;
+      await drainAll();
+    }
+  });
+
+  it("never embeds a leftover search row of a prompt that is no longer public", async () => {
+    const [doc] = await db.$queryRaw<{ id: string }[]>`
+      SELECT "prompt_id"::text AS "id" FROM "search_document" ORDER BY "prompt_id" DESC LIMIT 1`;
+    const id = doc!.id;
+    await db.$executeRaw`DELETE FROM "search_embedding" WHERE "prompt_id" = ${id}::uuid`;
+    await db.$executeRaw`SELECT "prompy_search_refresh"(${id}::uuid)`;
+    // Simulate the race: unpublish without the trigger, leaving the row behind.
+    await db.$executeRaw`ALTER TABLE "prompt" DISABLE TRIGGER USER`;
+    try {
+      await db.$executeRaw`UPDATE "prompt" SET "status" = 'archived', "visibility" = 'private', "archived_at" = now() WHERE "id" = ${id}::uuid`;
+    } finally {
+      await db.$executeRaw`ALTER TABLE "prompt" ENABLE TRIGGER USER`;
+    }
+    try {
+      const { client, calls } = fakeClient();
+      useEmbeddingClient(client);
+      await drainAll();
+      assert.deepEqual(calls.documents, {});
+      const left = await db.$queryRaw<unknown[]>`SELECT 1 FROM "search_document" WHERE "prompt_id" = ${id}::uuid`;
+      assert.equal(left.length, 0);
+    } finally {
+      await db.$executeRaw`UPDATE "prompt" SET "status" = 'published', "visibility" = 'public', "archived_at" = NULL WHERE "id" = ${id}::uuid`;
+      await drainAll();
+    }
+  });
+
+  it("puts pg_temp last in every SECURITY DEFINER search function", async () => {
+    const rows = await db.$queryRaw<{ proname: string; config: string[] | null }[]>`
+      SELECT "proname", "proconfig" AS "config" FROM pg_proc
+       WHERE "prosecdef" AND "proname" LIKE 'prompy_search%'`;
+    assert.ok(rows.length >= 5);
+    for (const row of rows) {
+      assert.ok(row.config?.includes("search_path=public, pg_temp"), `${row.proname}: ${row.config}`);
+    }
   });
 });
 

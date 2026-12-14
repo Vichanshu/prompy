@@ -99,3 +99,6 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   `20261214010000_search_admin` to production (drift empty; 10 search rows and
   10 embedding jobs queued). A Neon backup branch was taken first. The admin
   role does not exist yet, so the admin grants wait for the admin website.
+- CodeRabbit left 16 comments on PR 33 (2 major, 13 minor, 1 trivial); owner
+  asked to evaluate and fix. All 16 were valid and fixed, with regression tests.
+  The owner has set the search env vars in Vercel.

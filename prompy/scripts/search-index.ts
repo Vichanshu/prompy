@@ -22,10 +22,12 @@ try {
   } else {
     let done = 0;
     let retried = 0;
+    let gaveUp = 0;
     for (;;) {
       const run = await runSearchIndexJobs(64, "script");
       done += run.done;
-      retried += run.retried + run.failed;
+      retried += run.retried;
+      gaveUp += run.failed;
       if (run.budgetReached) {
         console.log("Stopped: today's free embedding allowance is used up. The rest runs tomorrow.");
         break;
@@ -34,8 +36,8 @@ try {
     }
     const backlog = await searchIndexBacklog();
     console.log(
-      `Indexed ${done} prompts. ${retried} will be retried later. ` +
-        `Waiting: ${backlog.pending}, given up: ${backlog.failed}.`,
+      `Indexed ${done} prompts. ${retried} will be retried later; ${gaveUp} gave up in this run. ` +
+        `Now waiting: ${backlog.pending}, given up in total: ${backlog.failed}.`,
     );
   }
 } finally {

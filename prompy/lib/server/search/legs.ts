@@ -123,6 +123,9 @@ export async function semanticCandidates(
         JOIN "search_document" d ON d."prompt_id" = e."prompt_id"
         JOIN "prompt" p ON p."id" = d."prompt_id"
        WHERE e."model" = ${modelLiteral(model)}
+         -- Only vectors of the prompt's current text; an outdated vector
+         -- waits for its re-embedding job instead of matching old words.
+         AND e."content_hash" = d."content_hash"
          AND ${filterConditions(filters, showSamples)}
        ORDER BY e."embedding" <=> ${literal}::vector
        LIMIT ${CANDIDATES_PER_LEG}`;
@@ -132,20 +135,18 @@ export async function semanticCandidates(
 }
 
 /**
- * How many prompts matching the filters have no vector from `model` yet.
- * They are still found by keywords; the page says so.
+ * How many of the keyword matches `promptIds` have no current vector from
+ * `model` yet. Meaning-based search cannot find them; keywords still do.
  */
-export async function countUnindexed(
-  model: EmbeddingModelKey,
-  filters: BrowseFilters,
-  showSamples: boolean,
-): Promise<number> {
+export async function countUnindexed(model: EmbeddingModelKey, promptIds: string[]): Promise<number> {
+  if (!promptIds.length) return 0;
   const rows = await db.$queryRaw<{ count: bigint }[]>`
     SELECT count(*) AS "count"
       FROM "search_document" d
-      JOIN "prompt" p ON p."id" = d."prompt_id"
-     WHERE ${filterConditions(filters, showSamples)}
+     WHERE d."prompt_id" = ANY(${promptIds}::uuid[])
        AND NOT EXISTS (
-         SELECT 1 FROM "search_embedding" e WHERE e."prompt_id" = d."prompt_id" AND e."model" = ${model})`;
+         SELECT 1 FROM "search_embedding" e
+          WHERE e."prompt_id" = d."prompt_id" AND e."model" = ${model}
+            AND e."content_hash" = d."content_hash")`;
   return Number(rows[0]?.count ?? 0);
 }

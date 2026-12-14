@@ -13,6 +13,9 @@ const { db } = await import("@/lib/db");
 const { createDraft, getOwnDraft, updateDraft } = await import("@/lib/server/drafts");
 const { countLibrary, deletePrompt, listLibrary, setVisibility } = await import("@/lib/server/library");
 const { searchPublicPrompts } = await import("@/lib/server/search/hybrid");
+// Keyword search only: visibility checks must not depend on Cloudflare keys
+// in .env.local or on the network.
+(await import("@/lib/server/search/provider")).useEmbeddingClient(null);
 const publicSearch = (q: string) =>
   searchPublicPrompts(parseBrowseParams(new URLSearchParams({ q })), { userId: `search-${q}` }, { showSamples: true });
 const { parseDraft } = await import("@/lib/drafts/validation");

@@ -114,7 +114,10 @@ Authorization: Bearer <SEARCH_ADMIN_SECRET>
 
 which processes jobs for up to about 45 seconds and returns counts
 (`claimed`, `done`, `retried`, `failed`, `budgetReached`, `backlog`). Call it again
-while `backlog.pending` is above zero. Keep `SEARCH_ADMIN_SECRET` on the admin
+only while the last call made progress: stop when `claimed` is 0 or
+`budgetReached` is true, even if `backlog.pending` is above zero. Jobs waiting for a
+retry time or for tomorrow's allowance are not due yet, and `backlog.pending` also
+counts jobs another server is running. Keep `SEARCH_ADMIN_SECRET` on the admin
 website's server only; it is separate from `CRON_SECRET`, so either can be rotated
 alone. Without the right secret the route answers 404.
 
