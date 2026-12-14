@@ -140,6 +140,5 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   together. Checked on `main`: dashboard Starred list and its count, creator
   star totals, the profile Starred tab, home and creator cards, and the visitor
   preview all use the same listing rule (public, published, owner not banned);
-  typecheck and 137 unit tests pass. Gaps found: the roadmap still said #10 was
-  in review, and production still lacks migrations `20261214020000` and
-  `20261214030000` and the sample seed (all await the owner's OK).
+  typecheck and 137 unit tests pass. Only gap: the roadmap still said #10 was
+  in review and that stars were browser demo data; fixed.

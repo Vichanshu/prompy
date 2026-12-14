@@ -24,7 +24,7 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | --- | --- | --- | --- | --- | --- |
 | 8 | Implement private prompt library | P1 | Full stack, Security | Done | #31 |
 | 9 | Implement hybrid semantic search | P1 | Backend, AI | Done (PR #33 merged; migrations applied to production 2026-12-14) | #33 |
-| 10 | Implement starring and starred prompts | P1 | Full stack | Done (code merged; migrations `20261214020000_search_review_fixes` and `20261214030000_star_rules` not yet applied to production, awaiting approval) | #36 |
+| 10 | Implement starring and starred prompts | P1 | Full stack | Done (`/api/me/stars`, star buttons, dashboard Starred; migration `20261214030000_star_rules`) | #36 |
 | 11 | Implement prompt publishing workflow | P1 | Full stack | Not started | |
 | 12 | Implement user dashboard | P1 | Frontend, Backend | Done (`/dashboard`; Starred goes live with #10, Purchases waits on #15) | #35 |
 | 13 | Implement responsive design and accessibility | P1 | Frontend | Not started | |
@@ -46,10 +46,6 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 - Reports still use browser-local demo data until issue #17 lands. Stars are
   real (issue #10); the dashboard's Purchases section reads only the database
   and says it is not connected yet.
-- Production has not had `20261214020000_search_review_fixes` and
-  `20261214030000_star_rules` applied. Until then the star rules are enforced by
-  the app only (no `star_guard` database wall) and star counts use the old
-  per-row trigger.
 - Creator, collection and checkout pages still partly read `lib/catalog.ts`
   (profiles move to the DB in PR #29).
 - Search is keyword-only and labelled so until issue #9 merges and the Cloudflare keys are set.
