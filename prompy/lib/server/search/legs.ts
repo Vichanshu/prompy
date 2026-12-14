@@ -8,6 +8,7 @@ import {
   HNSW_EF_SEARCH,
   type EmbeddingModelKey,
 } from "@/lib/search/config";
+import { publicListingConditions } from "../listing-sql";
 import { toVectorLiteral } from "./embeddings";
 
 /**
@@ -28,17 +29,10 @@ export type Candidate = {
 /** WHERE conditions shared by both legs. `d` = search_document, `p` = prompt. */
 export function filterConditions(filters: BrowseFilters, showSamples: boolean): Prisma.Sql {
   const conditions: Prisma.Sql[] = [
-    Prisma.sql`p."visibility" = 'public'`,
-    Prisma.sql`p."status" = 'published'`,
-    Prisma.sql`p."published_at" IS NOT NULL`,
+    ...publicListingConditions(showSamples),
     // A row left over from an older revision never matches.
     Prisma.sql`p."published_revision_id" = d."revision_id"`,
   ];
-  // A banned creator's prompts are unlisted until the ban ends (see publicPromptWhere).
-  conditions.push(Prisma.sql`NOT EXISTS (
-    SELECT 1 FROM "user" u WHERE u."id" = p."owner_id" AND u."banned"
-       AND (u."ban_expires" IS NULL OR u."ban_expires" > CURRENT_TIMESTAMP))`);
-  if (!showSamples) conditions.push(Prisma.sql`NOT p."is_seed"`);
   if (filters.hub) {
     conditions.push(Prisma.sql`EXISTS (
       SELECT 1 FROM "hub" h WHERE h."id" = d."hub_id" AND h."slug" = ${filters.hub} AND h."is_active")`);

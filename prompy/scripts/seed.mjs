@@ -106,6 +106,17 @@ const SAMPLES_ACCOUNT = {
 /** Creates the Prompy Samples account and its official profile once. */
 async function samplesAccountId() {
   const { id, name, email, handle, bio } = SAMPLES_ACCOUNT;
+  // Someone could have signed up with this address first; never take it over.
+  const { rows: taken } = await client.query(
+    'SELECT id FROM "user" WHERE lower(email) = lower($1) AND id <> $2',
+    [email, id],
+  );
+  if (taken.length) {
+    throw new Error(
+      `${email} is already used by another account (id ${taken[0].id}). ` +
+        "Remove that account, or run with --owner=<email of a verified account> instead.",
+    );
+  }
   await client.query(
     `INSERT INTO "user" (id, name, email, email_verified, role, updated_at)
      VALUES ($1, $2, $3, false, 'user', now())

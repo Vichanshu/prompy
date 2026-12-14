@@ -27,12 +27,15 @@ export function StarButton({
   initialStarred,
   initialCount,
   compact = false,
+  refreshOnChange = false,
 }: {
   promptId: string;
   title: string;
   initialStarred: boolean;
   initialCount: number;
   compact?: boolean;
+  /** Re-render the page after a change, for lists made of your own stars (Starred). */
+  refreshOnChange?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -40,6 +43,7 @@ export function StarButton({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const inFlight = useRef(false);
+  const button = useRef<HTMLButtonElement>(null);
 
   async function toggle() {
     if (inFlight.current) return;
@@ -67,6 +71,13 @@ export function StarButton({
         return;
       }
       setView(settledStar(guess, state));
+      if (refreshOnChange) {
+        // The Starred list, its count and its empty state come from the server.
+        // An unstarred card leaves the list, so focus moves to the list first
+        // instead of falling back to the top of the page.
+        if (!state.starred) button.current?.closest<HTMLElement>("[data-star-list]")?.focus();
+        router.refresh();
+      }
     } catch {
       setView(before);
       setError(STAR_MESSAGES.offline);
@@ -80,6 +91,7 @@ export function StarButton({
   return (
     <span className={compact ? "star-control compact" : "star-control"}>
       <button
+        ref={button}
         type="button"
         className={`star-button${compact ? " compact" : ""}${view.starred ? " active" : ""}`}
         aria-label={label}

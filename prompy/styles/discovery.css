@@ -243,9 +243,7 @@
   line-height: 1.3;
   text-align: right;
 }
-.star-error:empty {
-  display: none;
-}
+/* Kept in the accessibility tree while empty (it has no size then), so the first error is announced. */
 .hub-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

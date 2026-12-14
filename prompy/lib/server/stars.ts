@@ -1,11 +1,13 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { publicPromptWhere } from "@/lib/discovery/listing";
 import type { PromptCardData } from "@/lib/discovery/types";
 import { isPromptId } from "@/lib/library/query";
 import { STAR_CHANGES_PER_MINUTE, STAR_MESSAGES, type StarState } from "@/lib/stars/state";
 import { samplesShown } from "./discovery";
 import { HttpError } from "./http-error";
+import { publicListingConditions } from "./listing-sql";
 import { addToWindow } from "./rate-limit";
 import type { CollectionPage } from "./public-profiles";
 
@@ -37,12 +39,20 @@ async function spend(userId: string) {
 const refusedByDatabase = (error: unknown) =>
   error instanceof Error && error.message.includes("prompy_star_not_allowed");
 
+/**
+ * The caller's star and the public count in one statement, so both come from
+ * one snapshot: a change from another tab can never give an answer like
+ * "starred, 0 stars". No row means the prompt is not publicly listed.
+ */
 async function stateAfterWrite(userId: string, promptId: string): Promise<StarState> {
-  const [row, starCount] = await Promise.all([
-    db.star.findUnique({ where: { userId_promptId: { userId, promptId } }, select: { promptId: true } }),
-    listedCount(promptId),
-  ]);
-  return { starred: row !== null && starCount !== null, starCount };
+  const rows = await db.$queryRaw<{ starred: boolean; star_count: number }[]>`
+    SELECT EXISTS (SELECT 1 FROM "star" s WHERE s."user_id" = ${userId} AND s."prompt_id" = p."id") AS "starred",
+           p."star_count"
+      FROM "prompt" p
+     WHERE p."id" = ${promptId}::uuid
+       AND ${Prisma.join(publicListingConditions(samplesShown()), " AND ")}`;
+  const row = rows[0];
+  return row ? { starred: row.starred, starCount: Number(row.star_count) } : { starred: false, starCount: null };
 }
 
 /**
@@ -72,7 +82,15 @@ export async function starPrompt(userId: string, promptId: string): Promise<Star
 export async function unstarPrompt(userId: string, promptId: string): Promise<StarState> {
   if (!isPromptId(promptId)) throw notFound();
   await spend(userId);
-  await db.star.deleteMany({ where: { userId, promptId } });
+  // Same lock order as starring (star_guard): the prompt row first, then the
+  // star row. Deleting first and locking the prompt in the count trigger could
+  // deadlock against a parallel star of the same prompt.
+  // One statement, no transaction to wait for: the prompt row is locked when
+  // the subquery yields it, before the star row is deleted.
+  await db.$executeRaw`
+    DELETE FROM "star" s
+     USING (SELECT "id" FROM "prompt" WHERE "id" = ${promptId}::uuid FOR NO KEY UPDATE) p
+     WHERE s."prompt_id" = p."id" AND s."user_id" = ${userId}`;
   return { starred: false, starCount: await listedCount(promptId) };
 }
 

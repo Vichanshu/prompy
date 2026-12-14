@@ -11,7 +11,7 @@ process.env.SHOW_SAMPLE_CONTENT = "false";
 
 const { db } = await import("@/lib/db");
 const { starPrompt, unstarPrompt, starredIdsFor, withViewerStars } = await import("@/lib/server/stars");
-const { addToWindow } = await import("@/lib/server/rate-limit");
+const { addToWindow, readWindow } = await import("@/lib/server/rate-limit");
 const { listOwnStarred } = await import("@/lib/server/dashboard");
 const { profileStats } = await import("@/lib/server/public-profiles");
 const { listPublicPrompts, listPublicCardsBySlugs } = await import("@/lib/server/discovery");
@@ -217,12 +217,36 @@ describe("starring against the database", () => {
   });
 
   it("limits star changes per person per minute", async () => {
-    await addToWindow(`stars:${fan}`, 60, STAR_CHANGES_PER_MINUTE);
-    assert.equal(await status(starPrompt(fan, ids.public)), 429);
-    assert.equal(await status(unstarPrompt(fan, ids.public)), 429);
+    const key = `stars:${fan}`;
+    // A minute boundary between the prefill and the checks resets the counter,
+    // which is correct behaviour; such a run is repeated rather than counted.
+    let verified = false;
+    for (let attempt = 0; attempt < 3 && !verified; attempt += 1) {
+      await db.apiRateLimit.deleteMany({ where: { key } });
+      await addToWindow(key, 60, STAR_CHANGES_PER_MINUTE);
+      const results = [await status(starPrompt(fan, ids.public)), await status(unstarPrompt(fan, ids.public))];
+      // Still the same window: the counter only grew (prefill plus two refused attempts).
+      if ((await readWindow(key, 60)) >= STAR_CHANGES_PER_MINUTE + 2) {
+        assert.deepEqual(results, [429, 429]);
+        verified = true;
+      } else {
+        await unstarPrompt(fan, ids.public).catch(() => undefined);
+      }
+    }
+    assert.ok(verified, "the limit was checked within one window");
     // Someone else is not affected.
     assert.equal(await status(starPrompt(fans[0], ids.public)), 0);
     await unstarPrompt(fans[0], ids.public);
+  });
+
+  it("never deadlocks when star and unstar of the same prompt race", async () => {
+    for (let round = 0; round < 15; round += 1) {
+      const results = await Promise.all(
+        fans.slice(0, 8).flatMap((id) => [status(starPrompt(id, ids.storm)), status(unstarPrompt(id, ids.storm))]),
+      );
+      assert.ok(results.every((code) => code === 0), `round ${round}: ${results.join(",")}`);
+    }
+    assert.equal(await countOf(ids.storm), await rowsOf(ids.storm));
   });
 
   it("keeps counts exact when two accounts with shared stars are deleted at once", async () => {

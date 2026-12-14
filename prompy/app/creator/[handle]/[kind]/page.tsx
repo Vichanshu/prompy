@@ -43,7 +43,8 @@ export default async function CollectionPage({ params, searchParams }: Props) {
   // as a missing page, so the URL reveals nothing.
   const listed = await listCollection(profile.userId, view.previewing ? null : viewerId, kind, tab, query.cursor);
   if (!listed) notFound();
-  const page = await pageWithViewerStars(listed, viewerId);
+  // A visitor preview shows no personal state, the owner's own stars included.
+  const page = await pageWithViewerStars(listed, view.previewing ? null : viewerId);
 
   const label = KIND_LABEL[kind];
   return (

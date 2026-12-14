@@ -109,10 +109,14 @@ export function CollectionList({
   }
   return (
     <>
-      <div className="prompt-grid">
+      <div
+        className="prompt-grid"
+        // Focus lands here when an unstarred card leaves the list.
+        {...(tab === "starred" ? { "data-star-list": true, tabIndex: -1 } : {})}
+      >
         {page.entries.map((entry) =>
           entry.kind === "card" ? (
-            <PromptCard key={entry.card.id} prompt={entry.card} />
+            <PromptCard key={entry.card.id} prompt={entry.card} refreshOnStar={tab === "starred"} />
           ) : (
             <PrivateCard key={entry.item.id} item={entry.item} />
           ),

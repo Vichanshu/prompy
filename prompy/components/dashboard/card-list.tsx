@@ -28,8 +28,12 @@ export function CardList({
   if (!page.entries.length) return <EmptyState {...empty} href="/explore" action="Explore prompts" />;
   return (
     <>
-      <div className="prompt-grid dashboard-grid">
-        {page.entries.map((entry) => (entry.kind === "card" ? <PromptCard key={entry.card.id} prompt={entry.card} /> : null))}
+      <div
+        className="prompt-grid dashboard-grid"
+        // Focus lands here when an unstarred card leaves the list.
+        {...(section === "starred" ? { "data-star-list": true, tabIndex: -1 } : {})}
+      >
+        {page.entries.map((entry) => (entry.kind === "card" ? <PromptCard key={entry.card.id} prompt={entry.card} refreshOnStar={section === "starred"} /> : null))}
       </div>
       {(page.prev || page.next) && (
         <nav className="pager" aria-label="Pages">

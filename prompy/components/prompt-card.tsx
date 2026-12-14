@@ -8,7 +8,8 @@ import { StarButton, StarTally } from "@/components/star-button";
 
 const FALLBACK_IMAGE = "/images/categories.webp";
 
-export function PromptCard({ prompt }: { prompt: PromptCardData }) {
+/** `refreshOnStar`: re-render the page after starring, for lists of your own stars. */
+export function PromptCard({ prompt, refreshOnStar = false }: { prompt: PromptCardData; refreshOnStar?: boolean }) {
   const href = `/prompt/${prompt.slug}`;
   const { author } = prompt;
   const authorInner = (
@@ -87,6 +88,7 @@ export function PromptCard({ prompt }: { prompt: PromptCardData }) {
               initialStarred={prompt.starred ?? false}
               initialCount={prompt.starCount}
               compact
+              refreshOnChange={refreshOnStar}
             />
           )}
         </div>
