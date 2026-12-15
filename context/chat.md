@@ -265,3 +265,10 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   the limited role). Not applied to production yet.
 - The main app already sends verification and reset email through Resend; it
   only needs `RESEND_API_KEY` and `EMAIL_FROM` set in its Vercel project.
+- With the owner's approval the #42 migration was applied to production on
+  2026-12-15 after the backup branch `backup-before-admin-sign-in-2026-12-15`.
+  Checked: `db:drift` empty; the admin role writes exactly the eight `admin_*`
+  tables and nothing else, reads none of `account`, `session`, `verification`,
+  `rate_limit`, the body tables, the webhook table or `audit_log`, and runs
+  exactly the 11 listed functions; one verified, unbanned superadmin exists.
+  Still to do by the owner after the merge: `npm run admin:bootstrap`.
