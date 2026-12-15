@@ -121,14 +121,12 @@ counts jobs another server is running. Keep `SEARCH_ADMIN_SECRET` on the admin
 website's server only; it is separate from `CRON_SECRET`, so either can be rotated
 alone. Without the right secret the route answers 404.
 
-**Grants** (run once on production after the migrations):
-
-```sql
-GRANT SELECT ON search_index_status, search_embedding_jobs, search_embedding_log
-  TO prompy_admin_site;
-GRANT EXECUTE ON FUNCTION prompy_search_admin_reindex(uuid[], boolean),
-  prompy_search_admin_retry_failed() TO prompy_admin_site;
-```
+**Grants:** migration `20261215010000_admin_database_role` creates the role
+`prompy_admin_site` and grants it `SELECT` on `search_index_status`,
+`search_embedding_jobs` and `search_embedding_log`, and `EXECUTE` on
+`prompy_search_admin_reindex(uuid[], boolean)` and
+`prompy_search_admin_retry_failed()`. The full list is in
+[admin-database.md](admin-database.md). It does not need to be run by hand.
 
 The views run with their owner's rights, so the admin role needs no access to the
 underlying tables. Hub and tag renames by the admin website re-index through

@@ -72,20 +72,12 @@ Show these as plain messages in the admin website rather than retrying.
 
 ## Database access for the admin website
 
-Give the admin website its own Postgres role instead of the owner connection
-string, keep that connection string on its server only, and grant only what it
-manages. For example, run once as the owner (pick a strong password in the
-Neon console):
-
-```sql
-CREATE ROLE prompy_admin_site LOGIN PASSWORD '...';
-GRANT USAGE ON SCHEMA public TO prompy_admin_site;
-GRANT SELECT, INSERT, UPDATE, DELETE ON hub, tag TO prompy_admin_site;
-GRANT SELECT ON revision_tag, prompt_revision, prompt TO prompy_admin_site;
-GRANT INSERT ON audit_log TO prompy_admin_site;
-GRANT USAGE ON SEQUENCE audit_log_id_seq TO prompy_admin_site;
-```
-
-Widen the grants as the admin website takes on more (review queue, reports).
-Schema changes stay in this repository's `prisma/migrations`, so the two sites
-never disagree about the tables.
+The admin website connects with its own Postgres role, `prompy_admin_site`,
+never with the owner connection string. The role, its grants and the steps to
+give it a password are in [admin-database.md](admin-database.md) (issue #41).
+It gets **read-only** access to `hub` and `tag`; it has no direct write on them.
+Hub and tag changes will go through audited `SECURITY DEFINER` functions added
+with the hubs and tags screens (issue #49), which write the `audit_log` row
+described above in the same transaction. Schema changes stay in this
+repository's `prisma/migrations`, so the two sites never disagree about the
+tables.

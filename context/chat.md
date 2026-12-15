@@ -211,3 +211,20 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   now uses a new GitHub secret `VERCEL_ADMIN_TOKEN` (no fallback to
   `VERCEL_TOKEN`) and skips the deploy with a warning until it and
   `VERCEL_ADMIN_PROJECT_ID` both exist.
+
+## 2026-12-15 (issue #41, admin database role)
+
+- Owner asked what #41 is for, then what the admin role can access, then asked
+  that it also read the payment log. Agreed: read-only through views, no raw
+  tables or webhook payloads, reviewers cut off at the site layer.
+- Owner asked for the plan and the build in one go. Built migration
+  `20261215010000_admin_database_role`, `prompy/docs/admin-database.md` and
+  `tests/integration/admin-role.test.ts` (47 checks that connect as the role).
+  Found along the way: the local `.env.local` `DATABASE_URL` points at the
+  production branch, so tests and migrations were run with `DATABASE_URL`
+  set to the Neon test branch `starred-prompts` (the migration before it,
+  `publishing_workflow`, was applied there first). Neon's owner role cannot set
+  superuser-level role attributes, so the migration relies on `CREATE ROLE`
+  defaults and a test checks them. `prompy_search_refresh` was open to PUBLIC;
+  now revoked. Production is not touched: it awaits the owner's approval, then
+  the owner sets the role's password in the Neon console.

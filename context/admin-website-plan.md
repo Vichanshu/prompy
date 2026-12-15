@@ -192,6 +192,10 @@ Each is its own migration inside the issue that needs it:
 - Role `prompy_admin_site` created `NOLOGIN` in a migration; the owner sets the
   password and `LOGIN` in the Neon console (passwords never in git). Role
   defaults: `statement_timeout = 15s`, `idle_in_transaction_session_timeout`.
+  **Built in issue #41** (`20261215010000_admin_database_role`), together with
+  the user, prompt and commerce views, the payment log views and
+  `prompy_admin_read_revision_body`; the grants are in
+  `prompy/docs/admin-database.md`.
 - Admin auth tables and `admin_auth_event`.
 - Views: `admin_user_overview`, `admin_user_login_methods`,
   `admin_user_sessions` (no token), `admin_prompt_overview`,

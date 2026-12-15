@@ -89,6 +89,7 @@ Migrations on `main`:
 | `20261214010000_search_admin` | Issue #9 admin tools: embedding log, jobs view, re-index functions (applied to production 2026-12-14) |
 | `20261214020000_search_review_fixes` | PR #33 review: `pg_temp` last in SECURITY DEFINER search functions, hub row lock in `prompy_search_refresh` (test branch; production awaits approval) |
 | `20261214030000_star_rules` | Issue #10: `star_guard` trigger, deadlock-safe per-statement star counts, star rows immutable (Neon test branch `starred-prompts`; production awaits approval and must come after `20261214020000`) |
+| `20261215010000_admin_database_role` | Issue #41: role `prompy_admin_site`, admin views (users, login methods, sessions, prompts, orders, payments, refunds, webhooks), `prompy_admin_read_revision_body`, grants (Neon test branch `starred-prompts`; production awaits approval) |
 
 ## Authentication and access
 
@@ -172,6 +173,17 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   are marked by the transaction-local setting `prompy.actor = staff`, which only
   those functions (and the seed script and test helper) set. Details and grants
   for the admin website: `prompy/docs/review-admin.md`.
+- Migration `20261215010000_admin_database_role` (issue #41) creates the admin
+  website's Postgres role `prompy_admin_site` (`NOLOGIN`; the owner sets the
+  password in the Neon console, never in git). It can read only named
+  `admin_*` views plus the earlier review and search views and `hub` / `tag`,
+  and run a short list of audited `SECURITY DEFINER` functions. It cannot read
+  `account`, `session`, `verification`, `rate_limit`, the body tables or raw
+  payment tables, and has no table writes. Prompt text comes only from
+  `prompy_admin_read_revision_body`, which writes `revision.body_view` to
+  `audit_log`. The migration also revokes `prompy_search_refresh` from PUBLIC.
+  Every grant is listed in `prompy/docs/admin-database.md` and enforced by
+  `tests/integration/admin-role.test.ts`.
 
 ## Admin website (separate)
 

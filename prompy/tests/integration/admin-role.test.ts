@@ -1,0 +1,525 @@
+// Needs a migrated database (npm run db:migrate:deploy). Run it on a Neon test branch.
+//
+// Proves what the admin website's database role (prompy_admin_site, issue #41)
+// can and cannot do. Each test runs inside a transaction that is rolled back, so
+// nothing is left behind. The tests act as the role with SET LOCAL ROLE, which
+// needs no password; the owner connection is only used to set up fixtures.
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { config } from "dotenv";
+import pg from "pg";
+
+config({ path: ".env.local", quiet: true });
+config({ quiet: true });
+
+const ROLE = "prompy_admin_site";
+const connectionString = (process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? "").replace(
+  "-pooler.",
+  ".",
+);
+// A pool, not one long-lived client: Neon can drop an idle connection, and a pool
+// replaces a dead one instead of failing every later test.
+const pool = new pg.Pool({ connectionString, max: 2 });
+pool.on("error", () => {});
+
+// Everything the role may read. Keep in step with docs/admin-database.md.
+const READABLE = [
+  "admin_order_overview",
+  "admin_payment_log",
+  "admin_prompt_overview",
+  "admin_refund_log",
+  "admin_user_login_methods",
+  "admin_user_overview",
+  "admin_user_sessions",
+  "admin_webhook_log",
+  "hub",
+  "review_history",
+  "review_queue",
+  "search_embedding_jobs",
+  "search_embedding_log",
+  "search_index_status",
+  "tag",
+];
+
+// Every function the role may run.
+const RUNNABLE = [
+  "prompy_admin_read_revision_body",
+  "prompy_moderation_archive",
+  "prompy_moderation_restore",
+  "prompy_review_approve",
+  "prompy_review_reject",
+  "prompy_review_request_changes",
+  "prompy_search_admin_reindex",
+  "prompy_search_admin_retry_failed",
+];
+
+// Column names that must never appear in an admin view.
+const FORBIDDEN_COLUMNS = /^(?!has_)(.*password|.*token|.*secret|.*payload|.*body|value|.*access_key|.*refresh)/i;
+
+type Row = Record<string, unknown>;
+
+/** Runs `run` in a transaction as the owner, then as the role, and always rolls back. */
+async function asAdmin<T>(
+  run: (query: (sql: string, params?: unknown[]) => Promise<Row[]>) => Promise<T>,
+  setup?: (query: (sql: string, params?: unknown[]) => Promise<Row[]>) => Promise<void>,
+): Promise<T> {
+  const client = await pool.connect();
+  const query = async (sql: string, params?: unknown[]) => (await client.query(sql, params)).rows as Row[];
+  let broken = false;
+  try {
+    await client.query("BEGIN");
+    if (setup) await setup(query);
+    await client.query(`SET LOCAL ROLE ${ROLE}`);
+    return await run(query);
+  } catch (error) {
+    // A dead connection cannot roll back; hand it back as broken so the pool drops it.
+    if ((error as { code?: string }).code === undefined && /connection|terminated|ECONN/i.test(String(error))) {
+      broken = true;
+    }
+    throw error;
+  } finally {
+    if (!broken) await client.query("ROLLBACK").catch(() => (broken = true));
+    client.release(broken ? true : undefined);
+  }
+}
+
+/** Asserts the statement is refused by Postgres with a permission error. */
+async function assertDenied(sql: string, params?: unknown[]) {
+  await assert.rejects(
+    asAdmin((query) => query(sql, params)),
+    (error: { code?: string }) => error.code === "42501",
+    `expected "${sql}" to be denied for ${ROLE}`,
+  );
+}
+
+const unique = () => Math.random().toString(36).slice(2, 10);
+
+async function createUser(
+  query: (sql: string, params?: unknown[]) => Promise<Row[]>,
+  options: { role?: string; banned?: boolean } = {},
+) {
+  const id = `u_${unique()}`;
+  await query(
+    `INSERT INTO "user" ("id", "name", "email", "email_verified", "role", "banned")
+     VALUES ($1, 'Test User', $2, true, $3, $4)`,
+    [id, `${id}@example.test`, options.role ?? "user", options.banned ?? false],
+  );
+  return id;
+}
+
+before(async () => {
+  assert.ok(connectionString, "DATABASE_URL is not set");
+  // Lets the owner act as the role in tests. The owner created the role, so it holds ADMIN OPTION.
+  await pool.query(`GRANT ${ROLE} TO CURRENT_USER WITH SET TRUE, INHERIT FALSE`);
+});
+
+after(() => pool.end());
+
+describe("the admin role", () => {
+  it("has no special rights and sets its own timeouts", async () => {
+    const [role] = (
+      await pool.query(
+        `SELECT rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls, rolconfig
+           FROM pg_roles WHERE rolname = $1`,
+        [ROLE],
+      )
+    ).rows;
+    assert.ok(role, "the role exists");
+    assert.equal(role.rolsuper, false);
+    assert.equal(role.rolcreatedb, false);
+    assert.equal(role.rolcreaterole, false);
+    assert.equal(role.rolreplication, false);
+    assert.equal(role.rolbypassrls, false);
+    const settings = (role.rolconfig as string[]).join(" ");
+    assert.match(settings, /statement_timeout=15s/);
+    assert.match(settings, /idle_in_transaction_session_timeout=30s/);
+  });
+
+  it("can read exactly the listed views and tables, and nothing else", async () => {
+    const readable = (
+      await pool.query(
+        `SELECT c.relname FROM pg_class c
+          WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'v', 'm', 'p', 'f')
+            AND (has_table_privilege($1, c.oid, 'SELECT') OR has_any_column_privilege($1, c.oid, 'SELECT'))
+          ORDER BY c.relname`,
+        [ROLE],
+      )
+    ).rows.map((row) => row.relname);
+    assert.deepEqual(readable, [...READABLE].sort());
+  });
+
+  it("has no write, truncate, reference or trigger right on any table or view", async () => {
+    const writable = (
+      await pool.query(
+        `SELECT c.relname FROM pg_class c
+          WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'v', 'm', 'p', 'f')
+            AND (has_table_privilege($1, c.oid, 'INSERT') OR has_table_privilege($1, c.oid, 'UPDATE')
+              OR has_table_privilege($1, c.oid, 'DELETE') OR has_table_privilege($1, c.oid, 'TRUNCATE')
+              OR has_table_privilege($1, c.oid, 'REFERENCES') OR has_table_privilege($1, c.oid, 'TRIGGER')
+              OR has_any_column_privilege($1, c.oid, 'INSERT') OR has_any_column_privilege($1, c.oid, 'UPDATE')
+              OR has_any_column_privilege($1, c.oid, 'REFERENCES'))`,
+        [ROLE],
+      )
+    ).rows;
+    assert.deepEqual(writable, []);
+  });
+
+  it("has no right on any sequence and cannot create objects", async () => {
+    const sequences = (
+      await pool.query(
+        `SELECT c.relname FROM pg_class c
+          WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'S'
+            AND (has_sequence_privilege($1, c.oid, 'USAGE') OR has_sequence_privilege($1, c.oid, 'SELECT')
+              OR has_sequence_privilege($1, c.oid, 'UPDATE'))`,
+        [ROLE],
+      )
+    ).rows;
+    assert.deepEqual(sequences, []);
+    const [schema] = (
+      await pool.query(
+        `SELECT has_schema_privilege($1, 'public', 'USAGE') AS usage,
+                has_schema_privilege($1, 'public', 'CREATE') AS create`,
+        [ROLE],
+      )
+    ).rows;
+    assert.equal(schema.usage, true);
+    assert.equal(schema.create, false);
+    await assertDenied(`CREATE TABLE "admin_role_test_table" (id int)`);
+  });
+
+  it("can run exactly the listed SECURITY DEFINER functions", async () => {
+    const runnable = (
+      await pool.query(
+        `SELECT p.proname FROM pg_proc p
+          WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef
+            AND p.prorettype <> 'trigger'::regtype
+            AND has_function_privilege($1, p.oid, 'EXECUTE')
+          ORDER BY p.proname`,
+        [ROLE],
+      )
+    ).rows.map((row) => row.proname);
+    assert.deepEqual(runnable, [...RUNNABLE].sort());
+  });
+
+  it("pins the search path of every SECURITY DEFINER function and keeps PUBLIC off it", async () => {
+    const functions = (
+      await pool.query(
+        `SELECT p.proname, p.proconfig, has_function_privilege('public', p.oid, 'EXECUTE') AS public_exec
+           FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef
+            AND p.prorettype <> 'trigger'::regtype`,
+      )
+    ).rows;
+    assert.ok(functions.length >= RUNNABLE.length);
+    for (const fn of functions) {
+      assert.ok(
+        (fn.proconfig as string[] | null)?.some((setting) => /^search_path=.*pg_temp$/.test(setting)),
+        `${fn.proname} must set search_path with pg_temp last`,
+      );
+      assert.equal(fn.public_exec, false, `${fn.proname} must not be executable by PUBLIC`);
+    }
+  });
+
+  it("cannot run internal helpers or the search rebuild directly", async () => {
+    await assertDenied(`SELECT "prompy_search_refresh"(gen_random_uuid())`);
+    await assertDenied(`SELECT "prompy_review_lock"(gen_random_uuid())`);
+    await assertDenied(`SELECT "prompy_admin_check_staff"('someone')`);
+  });
+});
+
+describe("tables the role cannot touch", () => {
+  const closed = [
+    "account",
+    "session",
+    "verification",
+    "rate_limit",
+    "prompt_revision_body",
+    "prompt_variant_body",
+    "payment_webhook_event",
+    "user",
+    "profile",
+    "prompt",
+    "prompt_revision",
+    "example",
+    "payment",
+    "refund",
+    "purchase_order",
+    "entitlement",
+    "audit_log",
+    "job_outbox",
+  ];
+
+  for (const table of closed) {
+    it(`cannot read ${table}`, async () => {
+      await assertDenied(`SELECT * FROM "${table}" LIMIT 1`);
+    });
+  }
+
+  it("cannot read secret columns by name", async () => {
+    await assertDenied(`SELECT "password" FROM "account"`);
+    await assertDenied(`SELECT "access_token", "refresh_token", "id_token" FROM "account"`);
+    await assertDenied(`SELECT "token" FROM "session"`);
+    await assertDenied(`SELECT "value" FROM "verification"`);
+    await assertDenied(`SELECT "payload" FROM "payment_webhook_event"`);
+    await assertDenied(`SELECT "body" FROM "prompt_revision_body"`);
+  });
+
+  for (const table of ["prompt", "user", "payment", "audit_log", "hub", "tag", "profile", "star"]) {
+    it(`cannot change ${table}`, async () => {
+      await assertDenied(`UPDATE "${table}" SET "created_at" = now()`);
+      await assertDenied(`DELETE FROM "${table}"`);
+      await assertDenied(`INSERT INTO "${table}" DEFAULT VALUES`);
+      await assertDenied(`TRUNCATE "${table}"`);
+    });
+  }
+
+  it("cannot change a view", async () => {
+    // Views are not updatable, and the role has no write right on them either.
+    for (const sql of [
+      `UPDATE "admin_user_overview" SET "role" = 'admin'`,
+      `DELETE FROM "admin_user_sessions"`,
+      `INSERT INTO "admin_user_login_methods" DEFAULT VALUES`,
+    ]) {
+      await assert.rejects(
+        asAdmin((query) => query(sql)),
+        (error: { code?: string }) => error.code === "42501" || error.code === "55000" || error.code === "0A000",
+        sql,
+      );
+    }
+  });
+});
+
+describe("admin views", () => {
+  it("list no secret column", async () => {
+    const columns = (
+      await pool.query(
+        `SELECT table_name, column_name FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name LIKE 'admin\\_%'`,
+      )
+    ).rows;
+    assert.ok(columns.length > 0);
+    const offending = columns.filter((column) => FORBIDDEN_COLUMNS.test(column.column_name));
+    assert.deepEqual(offending, []);
+  });
+
+  it("show login methods and sessions without any secret", async () => {
+    const secrets = ["pw-hash-secret-1", "oauth-access-secret-2", "oauth-refresh-secret-3", "session-token-secret-4"];
+    let userId = "";
+    const rows = await asAdmin(
+      async (query) => {
+        const methods = await query(`SELECT * FROM "admin_user_login_methods" WHERE "user_id" = $1`, [userId]);
+        const sessions = await query(`SELECT * FROM "admin_user_sessions" WHERE "user_id" = $1`, [userId]);
+        const overview = await query(`SELECT * FROM "admin_user_overview" WHERE "user_id" = $1`, [userId]);
+        return { methods, sessions, overview };
+      },
+      async (query) => {
+        userId = await createUser(query);
+        await query(
+          `INSERT INTO "account" ("id", "account_id", "provider_id", "user_id", "password", "access_token", "refresh_token", "updated_at")
+           VALUES ($1, $2, 'credential', $3, $4, $5, $6, now()), ($7, $8, 'google', $3, NULL, NULL, NULL, now())`,
+          [`a_${unique()}`, userId, userId, secrets[0], secrets[1], secrets[2], `a_${unique()}`, `g_${userId}`],
+        );
+        await query(
+          `INSERT INTO "session" ("id", "expires_at", "token", "updated_at", "ip_address", "user_agent", "user_id")
+           VALUES ($1, now() + interval '1 day', $2, now(), '203.0.113.9', 'test-agent', $3)`,
+          [`s_${unique()}`, secrets[3], userId],
+        );
+      },
+    );
+
+    assert.equal(rows.methods.length, 2);
+    const byProvider = Object.fromEntries(rows.methods.map((row) => [row.provider_id, row.has_password]));
+    assert.deepEqual(byProvider, { credential: true, google: false });
+    assert.equal(rows.sessions.length, 1);
+    assert.equal(rows.sessions[0].is_active, true);
+    assert.equal(rows.sessions[0].ip_address, "203.0.113.9");
+    assert.equal(rows.overview.length, 1);
+    assert.equal(rows.overview[0].active_sessions, 1);
+
+    const everything = JSON.stringify(rows);
+    for (const secret of secrets) assert.ok(!everything.includes(secret), `${secret} leaked`);
+  });
+
+  it("show a ban only while it is in force", async () => {
+    let expired = "";
+    let permanent = "";
+    const rows = await asAdmin(
+      (query) =>
+        query(`SELECT "user_id", "is_banned_now" FROM "admin_user_overview" WHERE "user_id" = ANY ($1)`, [
+          [expired, permanent],
+        ]),
+      async (query) => {
+        expired = await createUser(query);
+        permanent = await createUser(query);
+        await query(`UPDATE "user" SET "banned" = true, "ban_expires" = now() - interval '1 day' WHERE "id" = $1`, [expired]);
+        await query(`UPDATE "user" SET "banned" = true WHERE "id" = $1`, [permanent]);
+      },
+    );
+    const state = Object.fromEntries(rows.map((row) => [row.user_id, row.is_banned_now]));
+    assert.deepEqual(state, { [expired]: false, [permanent]: true });
+  });
+
+  it("show webhook events as a summary without the raw payload", async () => {
+    const eventId = `evt_${unique()}`;
+    const rows = await asAdmin(
+      (query) => query(`SELECT * FROM "admin_webhook_log" WHERE "event_id" = $1`, [eventId]),
+      async (query) => {
+        await query(
+          `INSERT INTO "payment_webhook_event" ("id", "provider", "event_id", "event_type", "payload", "error")
+           VALUES (uuidv7(), 'razorpay', $1, 'payment.captured', '{"card":{"last4":"4242"},"contact":"+910000000000"}'::jsonb, $2)`,
+          [eventId, "x".repeat(500)],
+        );
+      },
+    );
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].event_type, "payment.captured");
+    assert.equal((rows[0].error as string).length, 200);
+    const json = JSON.stringify(rows[0]);
+    assert.ok(!json.includes("4242"));
+    assert.ok(!json.includes("+910000000000"));
+  });
+
+  it("can be queried for every readable name", async () => {
+    await asAdmin(async (query) => {
+      for (const name of READABLE) {
+        await query(`SELECT * FROM "${name}" LIMIT 1`);
+      }
+    });
+  });
+});
+
+describe("reading prompt text", () => {
+  /** A prompt with one version, a body and a variant, owned by a fresh user. */
+  async function createRevision(query: (sql: string, params?: unknown[]) => Promise<Row[]>) {
+    const ownerId = await createUser(query);
+    const [prompt] = await query(
+      `INSERT INTO "prompt" ("id", "slug", "owner_id", "updated_at") VALUES (uuidv7(), $1, $2, now()) RETURNING "id"`,
+      [`admin-role-${unique()}`, ownerId],
+    );
+    const [revision] = await query(
+      `INSERT INTO "prompt_revision" ("id", "prompt_id", "version", "title", "updated_at")
+       VALUES (uuidv7(), $1, 1, 'Test title', now()) RETURNING "id"`,
+      [prompt.id],
+    );
+    await query(`INSERT INTO "prompt_revision_body" ("revision_id", "body") VALUES ($1, 'MAIN BODY TEXT')`, [
+      revision.id,
+    ]);
+    const [variant] = await query(
+      `INSERT INTO "prompt_variant" ("id", "revision_id", "model_name") VALUES (uuidv7(), $1, 'Claude') RETURNING "id"`,
+      [revision.id],
+    );
+    await query(`INSERT INTO "prompt_variant_body" ("variant_id", "body") VALUES ($1, 'VARIANT BODY TEXT')`, [
+      variant.id,
+    ]);
+    return { promptId: prompt.id as string, revisionId: revision.id as string };
+  }
+
+  for (const staffRole of ["admin", "reviewer"]) {
+    it(`returns the text to a ${staffRole} and writes an audit entry`, async () => {
+      let revisionId = "";
+      let promptId = "";
+      let actor = "";
+      let result: { body: Row[]; audit: Row[] } | undefined;
+      await asAdmin(
+        async (query) => {
+          const body = await query(`SELECT * FROM "prompy_admin_read_revision_body"($1, $2)`, [revisionId, actor]);
+          // Back to the owner to read the audit table, which the role cannot read.
+          await query("RESET ROLE");
+          const audit = await query(
+            `SELECT "actor_id", "action", "target_type", "target_id", "data" FROM "audit_log"
+              WHERE "action" = 'revision.body_view' AND "target_id" = $1`,
+            [revisionId],
+          );
+          result = { body, audit };
+        },
+        async (query) => {
+          ({ promptId, revisionId } = await createRevision(query));
+          actor = await createUser(query, { role: staffRole });
+        },
+      );
+      assert.ok(result);
+      assert.deepEqual(
+        result.body.map((row) => [row.kind, row.body]).sort(),
+        [
+          ["main", "MAIN BODY TEXT"],
+          ["variant", "VARIANT BODY TEXT"],
+        ],
+      );
+      assert.equal(result.audit.length, 1);
+      assert.equal(result.audit[0].actor_id, actor);
+      assert.equal(result.audit[0].target_type, "prompt_revision");
+      assert.equal((result.audit[0].data as { promptId: string }).promptId, promptId);
+    });
+  }
+
+  for (const [label, options] of [
+    ["an ordinary user", { role: "user" }],
+    ["a banned admin", { role: "admin", banned: true }],
+  ] as const) {
+    it(`refuses ${label} and writes no audit entry`, async () => {
+      let revisionId = "";
+      let actor = "";
+      await asAdmin(
+        async (query) => {
+          await assert.rejects(
+            query(`SELECT * FROM "prompy_admin_read_revision_body"($1, $2)`, [revisionId, actor]),
+            /prompy_admin_not_staff/,
+          );
+        },
+        async (query) => {
+          ({ revisionId } = await createRevision(query));
+          actor = await createUser(query, options);
+        },
+      );
+    });
+  }
+
+  it("refuses an unknown actor and an unknown version", async () => {
+    let revisionId = "";
+    let admin = "";
+    const setup = async (query: (sql: string, params?: unknown[]) => Promise<Row[]>) => {
+      ({ revisionId } = await createRevision(query));
+      admin = await createUser(query, { role: "admin" });
+    };
+    // An error aborts the transaction, so each refusal gets its own.
+    await asAdmin(
+      (query) =>
+        assert.rejects(
+          query(`SELECT * FROM "prompy_admin_read_revision_body"($1, 'no-such-user')`, [revisionId]),
+          /prompy_admin_not_staff/,
+        ),
+      setup,
+    );
+    await asAdmin(
+      (query) =>
+        assert.rejects(
+          query(`SELECT * FROM "prompy_admin_read_revision_body"(gen_random_uuid(), $1)`, [admin]),
+          /prompy_admin_not_found/,
+        ),
+      setup,
+    );
+  });
+});
+
+describe("granted functions", () => {
+  it("run for the role and still refuse a user who is not staff", async () => {
+    // Reaching the function's own check (not a permission error) proves EXECUTE is granted.
+    for (const sql of [
+      `SELECT "prompy_review_approve"(gen_random_uuid(), 'no-such-user', NULL)`,
+      `SELECT "prompy_moderation_archive"(gen_random_uuid(), 'no-such-user', 'reason')`,
+    ]) {
+      await assert.rejects(
+        asAdmin((query) => query(sql)),
+        (error: { code?: string; message?: string }) =>
+          error.code !== "42501" && /prompy_(review|moderation)_/.test(error.message ?? ""),
+        sql,
+      );
+    }
+  });
+
+  it("queue embedding jobs without any table right", async () => {
+    await asAdmin(async (query) => {
+      const [result] = await query(`SELECT "prompy_search_admin_reindex"(ARRAY[]::uuid[], false) AS queued`);
+      assert.equal(result.queued, 0);
+    });
+  });
+});

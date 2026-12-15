@@ -77,6 +77,16 @@ new work can avoid them up front.
       Error pages show a digest, never the error text. The admin site runs no
       migrations. Staff sign-in, permissions and the audited write pipeline
       come with #42 and #43; add their checklist items then.
+- [ ] **Admin database role** (`prompy_admin_site`, issue #41). The admin
+      site connects only with this role, never the owner string. It reads
+      named views with named columns (no password, token, payload or prompt
+      text), has no table writes, and runs only the listed `SECURITY DEFINER`
+      functions (search path pinned with `pg_temp` last, EXECUTE revoked from
+      PUBLIC). Prompt text is read only through
+      `prompy_admin_read_revision_body`, which checks the actor and audits
+      every read. Any new admin grant is a new migration plus a line in
+      `prompy/docs/admin-database.md` and in `tests/integration/admin-role.test.ts`;
+      payment webhook payloads are never exposed, only the summary view.
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern

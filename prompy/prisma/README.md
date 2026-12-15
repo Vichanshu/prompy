@@ -90,6 +90,15 @@ Prisma does not read CHECK constraints or triggers, so later diffs leave them al
   functions `prompy_search_admin_reindex` and `prompy_search_admin_retry_failed`
   have EXECUTE revoked from PUBLIC. See `docs/search.md`.
 
+- Admin database role (issue #41): `prompy_admin_site` (created `NOLOGIN`, no
+  password in git) can read only named admin views and run a short list of
+  audited functions; it has no table writes and cannot read `account`,
+  `session`, `verification`, `rate_limit`, the body tables or
+  `payment_webhook_event`. `prompy_admin_read_revision_body` is the only way to
+  read prompt text and writes `revision.body_view` to `audit_log`.
+  `prompy_search_refresh` is no longer executable by PUBLIC. Every grant is in
+  `docs/admin-database.md` and checked by `tests/integration/admin-role.test.ts`.
+
 ## Making a schema change
 
 1. Edit `schema.prisma`.
