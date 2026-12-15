@@ -301,3 +301,9 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   the diff, filters, cursor and forms, and end-to-end tests of the queue and
   every decision path on a Neon test branch. The migration is not applied to
   production yet.
+- With the owner's approval the #47 migration was applied to production on
+  2026-12-15 after the backup branch `backup-before-admin-review-views-2026-12-15`.
+  Checked: no drift; the five views are readable by the admin role and writable
+  by nobody; no secret table is readable; no sensitive-looking column in the
+  views; the role still writes only the `admin_*` tables. One real version was
+  waiting in the review queue.
