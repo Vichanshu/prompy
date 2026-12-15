@@ -1,0 +1,144 @@
+.admin-shell {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: 100vh;
+}
+.admin-sidebar {
+  background: var(--olive);
+  color: var(--light);
+  padding: 24px 16px;
+}
+.admin-sidebar .eyebrow {
+  display: block;
+  color: #cdd8b8;
+}
+.admin-brand {
+  margin: 0 0 28px;
+  padding: 0 8px;
+}
+.admin-brand strong {
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+.admin-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.admin-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 8px;
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+.admin-nav-link:hover {
+  background: #ffffff1a;
+}
+.admin-nav-link[aria-current="page"] {
+  background: #ffffff26;
+  font-weight: 600;
+}
+.admin-sidebar :focus-visible {
+  outline-color: #fbfaf6;
+}
+.admin-main {
+  padding: 48px 40px 96px;
+  min-width: 0;
+}
+.admin-main:focus {
+  outline: none;
+}
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: 10;
+  background: var(--light);
+  color: var(--ink);
+  padding: 10px 14px;
+  border-radius: 6px;
+}
+.skip-link:focus {
+  top: 8px;
+}
+.empty-state {
+  max-width: 40rem;
+  padding: 40px 0;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.empty-state h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 500;
+  line-height: 1.15;
+}
+.empty-state p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--light);
+  font-weight: 500;
+}
+.button:hover {
+  background: var(--olive);
+}
+.admin-loading {
+  display: grid;
+  gap: 12px;
+  max-width: 40rem;
+  padding: 40px 0;
+}
+.skeleton {
+  display: block;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--line);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+.skeleton-title {
+  height: 28px;
+  width: 60%;
+}
+.skeleton-short {
+  width: 40%;
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+@media (max-width: 760px) {
+  .admin-shell {
+    grid-template-columns: 1fr;
+  }
+  .admin-sidebar {
+    padding: 14px 16px;
+  }
+  .admin-brand {
+    margin-bottom: 12px;
+  }
+  .admin-main {
+    padding: 28px 18px 72px;
+  }
+}
