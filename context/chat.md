@@ -239,3 +239,13 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   earlier test branch `starred-prompts` had been deleted, so a new Neon test
   branch `admin-database-role` (from production) was created and both migrations
   applied to it from scratch.
+- PR 63 merged. With the owner's approval, both migrations were applied to
+  production on 2026-12-15 after the backup branch
+  `backup-before-admin-role-2026-12-15`. Checked on production: `db:drift` empty;
+  the role cannot log in, has no special rights, reads exactly the 15 listed
+  views and tables, writes nothing, reads none of `account`, `session`,
+  `verification`, `rate_limit`, the body tables or `payment_webhook_event`;
+  `prompy_search_refresh` is closed to PUBLIC; the app answers 200.
+  Still to do by the owner: set the role's password in the Neon console and put
+  the connection string in the admin Vercel project (steps in
+  `prompy/docs/admin-database.md`).
