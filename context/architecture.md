@@ -184,7 +184,7 @@ model are in [admin-website-plan.md](admin-website-plan.md); issues #39 to #58.
 
 **State after issue #40 (scaffold only):** `prompy_admin/` is its own npm
 package (not a workspace) with the same stack and versions as `prompy/`
-(Next.js 16, React 19, Tailwind 3, `node:test`), dev port 3100. It shows one
+(Next.js 16, React 19, Tailwind 3, `node:test`), dev port 3100; CI uses Node 24 (the lockfile is written by npm 11, which npm 10 on Node 22 rejects). It shows one
 page and reads no data: there is no staff sign-in yet (#42) and no database
 role (#41), so do not attach a public domain before #42 and #43 land.
 
