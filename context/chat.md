@@ -284,3 +284,8 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   everywhere and send a new invite, and migration
   `20261215040000_admin_permissions` (tested on a Neon test branch, not applied
   to production).
+- With the owner's approval the #43 migration was applied to production on
+  2026-12-15 after the backup branch `backup-before-admin-permissions-2026-12-15`.
+  Checked: no drift; the admin role runs exactly the 14 listed functions (the
+  three new ones included, none open to PUBLIC), writes no table outside the
+  `admin_*` login tables, and the review check accepts reviewers.
