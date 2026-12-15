@@ -233,7 +233,8 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   (pending shown apart); the search re-index and retry run through audited
   admin-only wrappers (the role has no `INSERT` on `audit_log`). Not fixable in
   a function: a caller that rolls back loses the body-read audit row; the admin
-  site must call it in autocommit and a stronger boundary is left to #43.
+  site must call it in autocommit. Owner chose to accept this for now (option A)
+  and revisit a committed access ticket with #43.
   Done as migration `20261215020000_admin_database_role_review_fixes`. The
   earlier test branch `starred-prompts` had been deleted, so a new Neon test
   branch `admin-database-role` (from production) was created and both migrations

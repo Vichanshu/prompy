@@ -89,9 +89,9 @@ the read and its audit row commit together. A caller that opens a transaction,
 reads, and rolls back also loses the audit row, and a database function cannot
 commit outside its caller's transaction. So the admin site must always call this
 function in autocommit, and the guarantee is only as strong as the site's own
-code. A stronger boundary (for example a committed access ticket checked before
-the text is returned) is an open decision for the audited-action pipeline,
-issue #43.
+code. The owner accepted this limit for now. A stronger boundary (for example a
+committed access ticket checked before the text is returned) can be added with
+the audited-action pipeline, issue #43.
 
 The helpers `prompy_admin_check_staff`, `prompy_admin_check_admin`,
 `prompy_review_check_reviewer`, `prompy_review_lock`, the unaudited
