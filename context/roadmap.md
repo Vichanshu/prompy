@@ -50,7 +50,7 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 
 | # | Issue | Phase | Priority | Depends on |
 | --- | --- | --- | --- | --- |
-| 40 | Scaffold the prompy_admin app and its deploy | A Foundation | P0 | In review (branch `admin-scaffold`; needs the Vercel project, `VERCEL_ADMIN_PROJECT_ID` and env vars from the owner before it deploys) |
+| 40 | Scaffold the prompy_admin app and its deploy | A Foundation | P0 | Built (PR 60 merged into `admin-website-plan`; reaches `main` with the deploy-by-folder PR). Needs the Vercel project, `VERCEL_ADMIN_PROJECT_ID` and env vars from the owner before it deploys |
 | 41 | Least-privilege database role and admin views | A Foundation | P0 | #40 |
 | 42 | Staff sign-in with mandatory two-factor | A Foundation | P0 | #41 |
 | 43 | Staff roles, permission checks and audited actions | A Foundation | P0 | #42 |

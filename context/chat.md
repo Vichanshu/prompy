@@ -196,3 +196,13 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   from the owner: the second Vercel project (root directory `prompy_admin`,
   Deployment Protection on previews), the GitHub secret
   `VERCEL_ADMIN_PROJECT_ID`, and the Neon test branch for previews.
+- PRs 59 and 60 were merged 32 seconds apart. PR 60's base was still
+  `admin-website-plan`, so the scaffold landed on that branch and `main` had no
+  `prompy_admin/`. A plain merge would conflict because PR 59 was squash-merged;
+  resolved by merging `admin-website-plan` into a branch cut from `main`, taking
+  the branch's side for `chat.md`, `decisions.md` and `roadmap.md` (checked: tree
+  identical to the branch). Owner asked why a commit deploys twice (found: the
+  workflow and Vercel's Git integration both deploy) and then asked that each
+  site deploy only for changes in its own folder. Path filters now gate both
+  jobs, and Vercel Git auto-deploy is off for both projects through `vercel.json`.
+  Owner is creating the admin Vercel project with root directory `prompy_admin`.

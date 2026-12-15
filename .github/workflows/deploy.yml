@@ -14,12 +14,17 @@ permissions:
   contents: read
 
 jobs:
-  # Decides whether the admin website needs a build. The main app job below is
-  # unchanged and still runs on every push.
+  # Each site deploys only when its own folder changed:
+  #   prompy/        -> the app (www.prompy.tech)
+  #   prompy_admin/  -> the admin website
+  # A change to the app's Prisma schema also redeploys the admin website,
+  # because its database client is generated from that file. Pushes that touch
+  # neither (docs, context/, this workflow) deploy nothing.
   changes:
-    name: Detect admin website changes
+    name: Detect which site changed
     runs-on: ubuntu-latest
     outputs:
+      app: ${{ steps.filter.outputs.app }}
       admin: ${{ steps.filter.outputs.admin }}
     env:
       BEFORE_SHA: ${{ github.event.before }}
@@ -29,22 +34,32 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Did admin files change?
+      - name: Which folders changed?
         id: filter
         run: |
-          # New branches, force pushes and unknown commits: build to be safe.
-          if [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ] \
-            || ! git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
-            echo "admin=true" >> "$GITHUB_OUTPUT"
-            exit 0
+          # Compare with the branch's previous tip. A brand-new branch (or a
+          # force push) has no usable previous tip, so compare with where the
+          # branch left main. If even that fails, deploy both to be safe.
+          base=""
+          if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] \
+            && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            base="$BEFORE_SHA"
+          elif git rev-parse --verify --quiet origin/main >/dev/null; then
+            base="$(git merge-base origin/main "$GITHUB_SHA" || true)"
           fi
-          # The admin client is generated from the app's schema, so a schema change counts too.
-          if git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" \
-            | grep -qE '^(prompy_admin/|prompy/prisma/schema\.prisma$|\.github/workflows/deploy\.yml$)'; then
-            echo "admin=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "admin=false" >> "$GITHUB_OUTPUT"
+
+          app=true
+          admin=true
+          if [ -n "$base" ]; then
+            changed="$(git diff --name-only "$base" "$GITHUB_SHA")"
+            app=false
+            admin=false
+            if grep -qE '^prompy/' <<< "$changed"; then app=true; fi
+            if grep -qE '^(prompy_admin/|prompy/prisma/schema\.prisma$)' <<< "$changed"; then admin=true; fi
           fi
+          echo "base=${base:-none} app=$app admin=$admin"
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          echo "admin=$admin" >> "$GITHUB_OUTPUT"
 
   deploy-admin:
     name: Deploy admin website to Vercel
@@ -125,6 +140,8 @@ jobs:
 
   deploy:
     name: Deploy to Vercel
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
 
     env:

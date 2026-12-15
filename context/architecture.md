@@ -209,17 +209,29 @@ role (#41), so do not attach a public domain before #42 and #43 land.
 
 ## Deploys
 
-- `.github/workflows/deploy.yml` runs on every push to any branch. It installs
-  the Vercel CLI, runs `vercel pull`, `vercel build` and `vercel deploy --prebuilt`.
+- `.github/workflows/deploy.yml` runs on every push to any branch, but **each
+  site deploys only when its own folder changed**. A `changes` job compares the
+  push with the branch's previous tip (for a new branch or a force push, with
+  where the branch left `main`; if that fails, both deploy). Then:
+  - `deploy` (the app, Vercel project "prompy", root directory `prompy`) runs
+    only when something under `prompy/` changed.
+  - `deploy-admin` (Vercel project for `prompy_admin`, with its own
+    `VERCEL_PROJECT_ID` taken from the `VERCEL_ADMIN_PROJECT_ID` secret) runs
+    only when something under `prompy_admin/` changed, or the app's
+    `prompy/prisma/schema.prisma` (the admin Prisma client is generated from
+    it). It runs `npm ci`, typecheck and unit tests before deploying, and
+    until the secret exists it only checks the code and prints a warning.
+  - A push that touches neither (`context/`, docs, `CLAUDE.md`, the workflow
+    itself) deploys nothing.
+  Both jobs run `vercel pull`, `vercel build` and `vercel deploy --prebuilt`.
   Pushes to `main` deploy to production; other branches deploy previews.
-- The workflow has three jobs. `changes` checks whether `prompy_admin/**`,
-  `prompy/prisma/schema.prisma` or the workflow itself changed. `deploy-admin`
-  runs only then: `npm ci`, typecheck and unit tests, then `vercel pull`, `build`
-  and `deploy --prebuilt` with its own `VERCEL_PROJECT_ID` taken from the
-  `VERCEL_ADMIN_PROJECT_ID` secret (a second Vercel project, root directory
-  `prompy_admin`). Until that secret exists the job still checks the code and
-  prints a warning instead of deploying. The `deploy` job for the app is
-  unchanged and runs on every push.
+- **Vercel's own Git deploys are switched off** for both projects
+  (`"git": { "deploymentEnabled": false }` in `prompy/vercel.json` and
+  `prompy_admin/vercel.json`), so the workflow is the only deployer. Before this,
+  every push was built twice (once by the workflow, once by Vercel), and Vercel
+  built the app on every push whatever folder changed. Creating the admin
+  project: set its root directory to `prompy_admin`; the repository connection can
+  stay, because its `vercel.json` stops Git-triggered builds.
 - Because deployments are **prebuilt**, Vercel's **Redeploy** button does not work
   for them (it would reuse the old build and env). After changing an env var,
   re-run the workflow in GitHub Actions or push a commit.
