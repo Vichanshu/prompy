@@ -315,5 +315,7 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   `20261215070000_admin_review_decision_binding`), full text of both versions
   when a diff is too long, messages for generic failures, price warning only when
   the price really changes, own-key message lookups, and the archived-prompt
-  wording. The queue tests now follow cursors. The new migration is not applied
-  to production yet.
+  wording. The queue tests now follow cursors. The new migration was applied to
+  production on 2026-12-16 after the backup branch
+  `backup-before-admin-review-binding-2026-12-16` (no drift; the role runs only the
+  bound wrappers).
