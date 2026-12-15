@@ -35,6 +35,7 @@ export const PERMISSIONS = {
   "commerce.view": rule("admin", false, "Orders, payments, refunds and webhook logs"),
   "commerce.revoke": rule("admin", true, "Revoke an entitlement"),
   "audit.view_all": rule("admin", false, "The full audit log and staff sign-in events"),
+  "audit.export": rule("admin", true, "Export the audit log to a CSV file"),
   // Superadmin only
   "staff.view": rule("superadmin", false, "See the staff list"),
   "staff.invite": rule("superadmin", true, "Invite someone as reviewer or admin"),

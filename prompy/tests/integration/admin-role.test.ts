@@ -65,6 +65,10 @@ const READABLE = [
 
 // Every function the role may run.
 const RUNNABLE = [
+  "prompy_admin_audit_actions",
+  "prompy_admin_audit_export",
+  "prompy_admin_audit_page",
+  "prompy_admin_auth_events_page",
   "prompy_admin_invite_staff",
   "prompy_admin_read_revision_body",
   "prompy_admin_reissue_invite",
@@ -326,6 +330,9 @@ describe("tables the role cannot touch", () => {
     await assertDenied(`SELECT "value" FROM "verification"`);
     await assertDenied(`SELECT "payload" FROM "payment_webhook_event"`);
     await assertDenied(`SELECT "body" FROM "prompt_revision_body"`);
+    // The audit log is read only through the role-checking functions (issue #44).
+    await assertDenied(`SELECT * FROM "audit_log"`);
+    await assertDenied(`SELECT * FROM "admin_audit_log"`);
   });
 
   for (const table of ["prompt", "user", "payment", "audit_log", "hub", "tag", "profile", "star"]) {

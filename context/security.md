@@ -145,6 +145,20 @@ new work can avoid them up front.
       and the database. Reject also needs an explicit confirmation field. The
       queue's filters and cursor are validated, and the cursor is a signed-off
       shape (timestamp and UUID only). The old `/moderation` page is gone.
+- [ ] **Audit viewer** (issue #44). The admin role cannot read `audit_log` or
+      the `admin_audit_log` view; it reads the log only through
+      `prompy_admin_audit_page`, `_actions`, `_export` and
+      `prompy_admin_auth_events_page`, which check the asker in SQL: an admin or
+      superadmin sees everything, a reviewer only their own entries (any actor
+      filter they send is ignored), anyone else is refused. Staff show by handle
+      and name, never email. Entry details are shown as escaped plain text with
+      secret-looking keys hidden (nothing secret is written on purpose). Filters,
+      dates and cursors are validated before use. The staff sign-in tab is for
+      admins only and shows an unknown login as a 10-character hash. CSV export
+      is admin only, needs a fresh emailed code, is capped at 5,000 rows with
+      details cut at 300 characters, neutralises spreadsheet formulas, and the
+      database function writes the `audit.export` entry in the same statement
+      that reads the rows. Entries stay append-only (no UPDATE or DELETE right).
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern

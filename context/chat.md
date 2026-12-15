@@ -307,3 +307,14 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   by nobody; no secret table is readable; no sensitive-looking column in the
   views; the role still writes only the `admin_*` tables. One real version was
   waiting in the review queue.
+
+## 2026-12-15 (issue #44, audit viewer)
+
+- #47 applied to production; its PR (#68) was still open, so #44 was branched
+  from it and opened against that branch. Owner approved the #44 plan with the
+  recommended answers (SQL-enforced reviewer scope, server-action CSV, hide
+  secret-looking keys, leave the 180-day purge to #57).
+- Built on `admin-audit-viewer`: `/audit` (filters, paging, details, trail links),
+  the staff sign-in tab, CSV export, migration `20261215060000_admin_audit_viewer`
+  and tests (unit, plus end-to-end on a Neon test branch). Not applied to
+  production yet.

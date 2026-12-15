@@ -113,6 +113,18 @@ text hash) and `admin_creator_summary` (handle, counts and decision totals; no
 email, login method or purchase). Prompt text still comes only from
 `prompy_admin_read_revision_body`.
 
+### Read: the audit log (issue #44, migration `20261215060000_admin_audit_viewer`)
+
+The role still cannot read `audit_log`, and the new `admin_audit_log` view
+(the log joined to the actor's handle and name) is owner-only too. The role
+reads the log through four `SECURITY DEFINER` functions that check the asker in
+SQL: `prompy_admin_audit_page` and `prompy_admin_audit_actions` (admin and
+superadmin see everything, a reviewer only their own entries),
+`prompy_admin_auth_events_page` (staff sign-in events, admins only) and
+`prompy_admin_audit_export` (admins only; writes the `audit.export` entry in the
+same statement that reads the rows, at most 5,000 rows, details cut at 300
+characters).
+
 ### Run: audited functions (all `SECURITY DEFINER`, `search_path = public, pg_temp`, EXECUTE revoked from PUBLIC)
 
 | Function | Does |
