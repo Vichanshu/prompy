@@ -17,6 +17,7 @@ const ACTIONS: Record<string, string> = {
   "staff.revoke_sessions": "Signed a staff member out everywhere",
   "staff.bootstrap": "Created the superadmin login",
   "audit.export": "Exported the audit log",
+  "user.view": "Opened a user's page",
 };
 
 export const actionLabel = (action: string): string => ACTIONS[action] ?? action;

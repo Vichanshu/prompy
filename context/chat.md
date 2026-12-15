@@ -340,3 +340,14 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   branch limit). Checked: no drift; the role runs the three bound wrappers and no
   longer the unbound `prompy_review_*` functions; none open to PUBLIC; search
   paths pinned; the role still writes only `admin_*` tables.
+
+## 2026-12-16 (issue #45, user directory)
+
+- #44 was merged (with the #47 review fixes). The binding migration for #47 was
+  applied to production after a backup; the oldest backup branch was deleted to
+  stay under Neon's branch limit.
+- Owner approved the #45 plan with the recommended answers. Built on
+  `admin-user-directory`: `/users` (search, filters, paging), `/users/<id>` (account,
+  login methods, sessions, follows, prompts by status, purchases, audit links),
+  migration `20261215080000_admin_user_directory` and tests. Not applied to
+  production yet.

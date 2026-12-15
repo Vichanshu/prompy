@@ -165,6 +165,19 @@ new work can avoid them up front.
       details cut at 300 characters, neutralises spreadsheet formulas, and the
       database function writes the `audit.export` entry in the same statement
       that reads the rows. Entries stay append-only (no UPDATE or DELETE right).
+- [ ] **Admin user directory** (issue #45). Admins only (`user.view`; addresses
+      and browsers need `user.view_network`, also admin-only). Data comes only
+      from views (`admin_user_overview`, `admin_user_login_methods`,
+      `admin_user_sessions`, `admin_user_follows`, `admin_user_activity`,
+      `admin_prompt_overview`, `admin_order_overview`), never the user, account
+      or session tables: no password hash, provider token, provider account id
+      or session token. Search is a bound parameter with `%` `_` `\` escaped, 2 to
+      80 characters, never logged. Filters, dates and the cursor are validated.
+      Opening a user page writes `user.view` through
+      `prompy_admin_audit_user_view` (admins only, in SQL) before anything is
+      read; the directory list is not audited. The page sends `no-referrer`, shows
+      initials instead of loading an avatar from an outside host, and caps the
+      follow lists at 50. Read-only: bans and role changes come in a later issue.
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern

@@ -44,6 +44,8 @@ const READABLE = [
   "admin_review_duplicates",
   "admin_review_examples",
   "admin_review_variants",
+  "admin_user_activity",
+  "admin_user_follows",
   "admin_staff_access",
   "admin_staff_list",
   "admin_order_overview",
@@ -66,6 +68,7 @@ const READABLE = [
 // Every function the role may run.
 const RUNNABLE = [
   "prompy_admin_audit_actions",
+  "prompy_admin_audit_user_view",
   "prompy_admin_audit_export",
   "prompy_admin_audit_page",
   "prompy_admin_auth_events_page",

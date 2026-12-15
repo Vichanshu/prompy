@@ -125,6 +125,15 @@ superadmin see everything, a reviewer only their own entries),
 same statement that reads the rows, at most 5,000 rows, details cut at 300
 characters).
 
+### Read: the user directory (issue #45, migration `20261215080000_admin_user_directory`)
+
+`admin_user_follows` (who follows whom, by handle and name) and `admin_user_activity`
+(reports filed, reports about a person's prompts, active entitlements) join the
+existing `admin_user_overview`, `admin_user_login_methods` and `admin_user_sessions`.
+None has a password, token, session token or provider account id. The function
+`prompy_admin_audit_user_view(actor, user)` (admins only) writes the `user.view`
+audit entry when a user's page is opened.
+
 ### Run: audited functions (all `SECURITY DEFINER`, `search_path = public, pg_temp`, EXECUTE revoked from PUBLIC)
 
 | Function | Does |
