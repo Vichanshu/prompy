@@ -69,6 +69,7 @@ const READABLE = [
 const RUNNABLE = [
   "prompy_admin_audit_actions",
   "prompy_admin_audit_user_view",
+  "prompy_admin_ban_user",
   "prompy_admin_audit_export",
   "prompy_admin_audit_page",
   "prompy_admin_auth_events_page",
@@ -80,7 +81,10 @@ const RUNNABLE = [
   "prompy_admin_search_reindex",
   "prompy_admin_search_retry_failed",
   "prompy_admin_set_login_disabled",
+  "prompy_admin_set_official",
   "prompy_admin_set_staff_role",
+  "prompy_admin_sign_out_user",
+  "prompy_admin_unban_user",
   "prompy_moderation_archive",
   "prompy_moderation_restore",
   "prompy_admin_review_approve",
@@ -292,6 +296,7 @@ describe("the admin role", () => {
     await assertDenied(`SELECT "prompy_review_lock"(gen_random_uuid())`);
     await assertDenied(`SELECT "prompy_admin_check_staff"('someone')`);
     await assertDenied(`SELECT "prompy_admin_check_admin"('someone')`);
+    await assertDenied(`SELECT "prompy_admin_check_user_target"('someone', 'other')`);
     // The unbound review decisions and the bind helper: the role must go through the bound wrappers.
     await assertDenied(`SELECT "prompy_review_approve"(gen_random_uuid(), 'someone', NULL)`);
     await assertDenied(`SELECT "prompy_review_reject"(gen_random_uuid(), 'someone', 'x', NULL)`);

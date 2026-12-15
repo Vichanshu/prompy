@@ -178,6 +178,22 @@ new work can avoid them up front.
       read; the directory list is not audited. The page sends `no-referrer`, shows
       initials instead of loading an avatar from an outside host, and caps the
       follow lists at 50. Read-only: bans and role changes come in a later issue.
+- [ ] **Admin member actions** (issue #46). Ban, unban, sign out everywhere and
+      the official mark: admins only, each with a fresh emailed code, each through
+      `adminFormAction` and one audited database function
+      (`prompy_admin_ban_user`, `_unban_user`, `_sign_out_user`, `_set_official`)
+      that checks the actor in SQL and locks the user row. Rules enforced in SQL:
+      nobody acts on their own account; the superadmin account can never be banned
+      or signed out; staff accounts (reviewer, admin) can be banned or signed out
+      only by the superadmin; a ban needs a reason of at most 500 characters and an
+      end in the future within 366 days; stale changes are refused. A ban deletes
+      the member's sessions in the same transaction, and an existing trigger ends a
+      staff member's admin-site sessions. The member sees only the fixed
+      "suspended" message, never the staff reason (checked in a main-app test, which
+      also checks that an expired ban lifts at the next sign-in). Role changes are
+      not here: they stay on the superadmin-only Staff page. Message lookups from
+      the address use own keys only (the Staff page had the same inherited-key bug
+      and is fixed too).
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern

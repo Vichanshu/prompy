@@ -358,3 +358,13 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   and not writable by the role; the audit function is runnable by the role, not
   by PUBLIC, search path pinned; no email, password, token or hash column in the
   new views; no secret table readable; the role still writes only `admin_*`.
+
+## 2026-12-16 (issue #46, member actions)
+
+- #45 merged and its migration applied to production after a backup (the
+  oldest backup, `backup-before-star-rules-2026-12-14`, was deleted for room).
+- Owner approved the #46 plan with the recommended answers. Built on
+  `admin-user-actions`: ban, unban, sign out everywhere and the official mark on
+  the user page, with confirm pages that state the consequences; migration
+  `20261216010000_admin_user_actions` and tests (unit, database, and a main-app
+  sign-in test for the ban message and expiry). Not applied to production yet.

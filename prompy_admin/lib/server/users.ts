@@ -113,3 +113,23 @@ export async function getUserParts(userId: string): Promise<UserParts> {
     reportsFiled: activity[0]?.reports_filed ?? 0, reportsAgainst: activity[0]?.reports_against ?? 0, activeEntitlements: activity[0]?.active_entitlements ?? 0,
   };
 }
+
+/** The member actions: one audited database function each, which checks the actor and every rule again in SQL. */
+export async function banUser(input: { actorId: string; targetId: string; reason: string; expires: Date | null }): Promise<number> {
+  const rows = await db.$queryRaw<{ n: number }[]>`
+    SELECT "prompy_admin_ban_user"(${input.actorId}, ${input.targetId}, ${input.reason}, ${input.expires}::timestamptz) AS "n"`;
+  return rows[0]?.n ?? 0;
+}
+
+export async function unbanUser(input: { actorId: string; targetId: string; note: string | null }): Promise<void> {
+  await db.$executeRaw`SELECT "prompy_admin_unban_user"(${input.actorId}, ${input.targetId}, ${input.note})`;
+}
+
+export async function signOutUser(input: { actorId: string; targetId: string; reason: string | null }): Promise<number> {
+  const rows = await db.$queryRaw<{ n: number }[]>`SELECT "prompy_admin_sign_out_user"(${input.actorId}, ${input.targetId}, ${input.reason}) AS "n"`;
+  return rows[0]?.n ?? 0;
+}
+
+export async function setOfficial(input: { actorId: string; targetId: string; official: boolean }): Promise<void> {
+  await db.$executeRaw`SELECT "prompy_admin_set_official"(${input.actorId}, ${input.targetId}, ${input.official})`;
+}

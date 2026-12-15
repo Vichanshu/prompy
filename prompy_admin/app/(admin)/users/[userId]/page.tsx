@@ -7,7 +7,11 @@ import { can } from "@/lib/auth/permissions";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { getUser, getUserParts, LIST_CAP, recordUserView } from "@/lib/server/users";
+import { messageFor } from "@/lib/review/decision";
+import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
+import { availableActions, USER_NOTICES } from "@/lib/users/actions";
 import { banLabel, initials } from "@/lib/users/filters";
+import { setOfficialAction } from "../actions";
 
 export const metadata: Metadata = { title: "User", referrer: "no-referrer" };
 
@@ -18,7 +22,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 const UUID_OR_ID = /^[\w-]{1,64}$/;
 
-export default async function UserPage({ params }: { params: Promise<{ userId: string }> }) {
+export default async function UserPage({ params, searchParams }: { params: Promise<{ userId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const staff = await requireStaff();
   if (!can(staff.role, "user.view")) notFound();
   const { userId } = await params;
@@ -30,6 +34,10 @@ export default async function UserPage({ params }: { params: Promise<{ userId: s
   await recordUserView(staff.prompyUserId, userId);
   const parts = await getUserParts(userId);
   const showNetwork = can(staff.role, "user.view_network");
+  const query = await searchParams;
+  const notice = messageFor(query.notice, USER_NOTICES);
+  const error = messageFor(query.error, STAFF_ERRORS);
+  const available = availableActions({ userId: staff.prompyUserId, role: staff.role }, { userId: user.userId, role: user.role, banned: user.banned, bannedNow: user.bannedNow, hasProfile: !!user.handle, isOfficial: user.isOfficial });
   const counts = new Map(parts.promptCounts.map((row) => [row.status, row.count]));
   const knownTotal = STATUSES.reduce((sum, status) => sum + (counts.get(status) ?? 0), 0);
 
@@ -43,6 +51,9 @@ export default async function UserPage({ params }: { params: Promise<{ userId: s
         {user.isOfficial ? " · official account" : ""}
       </p>
 
+      {notice ? <p role="status" className="form-notice">{notice}</p> : null}
+      {error ? <p role="alert" className="form-error">{error}</p> : null}
+
       <h2>Account</h2>
       <dl className="facts">
         <div><dt>Name</dt><dd>{user.name}</dd></div>
@@ -52,6 +63,25 @@ export default async function UserPage({ params }: { params: Promise<{ userId: s
         <div><dt>Ban</dt><dd>{banLabel(user.banned, user.bannedNow, user.banExpires)}{user.banReason ? ` · reason: ${user.banReason}` : ""}</dd></div>
         <div><dt>Active sessions</dt><dd>{user.activeSessions}</dd></div>
       </dl>
+
+      <h2>Actions</h2>
+      <p>
+        {available.ban ? <Link href={`/users/${user.userId}/ban`} className="button danger">Ban</Link> : null}{" "}
+        {available.unban ? <Link href={`/users/${user.userId}/unban`} className="button">Unban</Link> : null}{" "}
+        {available.signOut ? <Link href={`/users/${user.userId}/sign-out`} className="button">Sign out everywhere</Link> : null}
+        {!available.ban && !available.unban && !available.signOut ? <span className="muted">No account actions are available for this person.</span> : null}
+      </p>
+      {available.setOfficial ? (
+        <form action={setOfficialAction} className="form-inline">
+          <input type="hidden" name="target" value={user.userId} />
+          <input type="hidden" name="official" value={user.isOfficial ? "false" : "true"} />
+          <button type="submit" className="link-button">{user.isOfficial ? "Remove the official mark" : "Mark as an official account"}</button>
+          <span className="muted"> (needs a fresh emailed code)</span>
+        </form>
+      ) : null}
+      {user.role.includes("reviewer") || user.role.includes("admin") || user.role.includes("superadmin") ? (
+        <p className="muted">This is a staff account. Roles are changed on the Staff page by the superadmin.</p>
+      ) : null}
 
       <h2>How they sign in</h2>
       {parts.methods.length === 0 ? <p className="muted">No login method is linked.</p> : (

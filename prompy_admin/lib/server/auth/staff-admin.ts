@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { INVITE_TTL_HOURS } from "../../auth/policy";
 import { ROLE_LABELS, staffRoleOf, type InvitableRole, type StaffRole } from "../../auth/roles";
 import { REVIEW_ERRORS } from "../../review/decision";
+import { USER_ERRORS } from "../../users/actions";
 import { newToken, sha256 } from "./hash";
 
 export type StaffMember = {
@@ -61,6 +62,7 @@ export const STAFF_ERRORS = {
   mail_failed: "The invite was saved, but the email could not be sent. Invite again to send a new link.",
   failed: "That did not work. Try again.",
   ...REVIEW_ERRORS,
+  ...USER_ERRORS,
 } as const;
 export type StaffErrorKey = keyof typeof STAFF_ERRORS;
 

@@ -134,6 +134,17 @@ None has a password, token, session token or provider account id. The function
 `prompy_admin_audit_user_view(actor, user)` (admins only) writes the `user.view`
 audit entry when a user's page is opened.
 
+### Run: member actions (issue #46, migration `20261216010000_admin_user_actions`)
+
+`prompy_admin_ban_user(actor, target, reason, expires)`, `prompy_admin_unban_user(actor, target, note)`,
+`prompy_admin_sign_out_user(actor, target, reason)` and `prompy_admin_set_official(actor, target, flag)`.
+Each checks the actor is an unbanned admin or superadmin, locks the target's user row and writes its
+audit entry (`user.ban`, `user.unban`, `user.sign_out`, `user.set_official`) in the same transaction.
+Rules in SQL: not your own account; never the superadmin; staff accounts only by the superadmin;
+a ban needs a reason (500 characters) and an end within 366 days; stale changes are refused. A ban
+deletes the member's sessions. The helper `prompy_admin_check_user_target` is internal and not
+granted to the role.
+
 ### Run: audited functions (all `SECURITY DEFINER`, `search_path = public, pg_temp`, EXECUTE revoked from PUBLIC)
 
 | Function | Does |

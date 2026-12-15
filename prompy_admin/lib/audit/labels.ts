@@ -18,6 +18,10 @@ const ACTIONS: Record<string, string> = {
   "staff.bootstrap": "Created the superadmin login",
   "audit.export": "Exported the audit log",
   "user.view": "Opened a user's page",
+  "user.ban": "Banned a member",
+  "user.unban": "Unbanned a member",
+  "user.sign_out": "Signed a member out everywhere",
+  "user.set_official": "Changed the official mark on an account",
 };
 
 export const actionLabel = (action: string): string => ACTIONS[action] ?? action;
