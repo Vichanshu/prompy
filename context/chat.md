@@ -318,3 +318,9 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   the staff sign-in tab, CSV export, migration `20261215060000_admin_audit_viewer`
   and tests (unit, plus end-to-end on a Neon test branch). Not applied to
   production yet.
+- With the owner's approval the #44 migration was applied to production on
+  2026-12-15 after the backup branch `backup-before-admin-audit-viewer-2026-12-15`.
+  Checked: no drift; the four audit functions are runnable by the admin role,
+  none open to PUBLIC, all with a pinned search path; the role cannot read or
+  write `audit_log` and cannot read `admin_audit_log`; it still writes only the
+  `admin_*` tables.
