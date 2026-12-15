@@ -322,6 +322,68 @@ describe("superadmin can change and remove staff, but never the superadmin", () 
   });
 });
 
+describe("switch off, sign out everywhere, and send a new invite", () => {
+  const prompyId = `${tag}-mg`;
+  const email = `${prompyId}@signin-test.invalid`;
+  let adminUserId = "";
+
+  it("sets up a signed-in reviewer", async () => {
+    await makeUser(prompyId, "user");
+    adminUserId = (await onboard(email, "reviewer")).adminUserId;
+    sent.length = 0;
+    const step = await signIn(email);
+    assert.ok((await flows.finishSignIn({ code: lastCode(email), headers: request(step.jar!, step.ip) })).ok);
+    assert.equal((await pool.query(`SELECT 1 FROM "admin_session" WHERE "user_id" = $1`, [adminUserId])).rowCount, 1);
+  });
+
+  it("signs a person out everywhere and audits how many sessions ended", async () => {
+    assert.equal(await staffAdmin.revokeStaffSessions({ actorPrompyUserId: ids.superadmin, targetPrompyUserId: prompyId }), 1);
+    assert.equal((await pool.query(`SELECT 1 FROM "admin_session" WHERE "user_id" = $1`, [adminUserId])).rowCount, 0);
+    const audit = await pool.query(`SELECT "data" FROM "audit_log" WHERE "actor_id" = $1 AND "action" = 'staff.revoke_sessions' AND "target_id" = $2`, [ids.superadmin, prompyId]);
+    assert.equal(audit.rows[0].data.sessions, 1);
+  });
+
+  it("switches a login off (no sign-in, no invites) and back on, and audits both", async () => {
+    await staffAdmin.setLoginDisabled({ actorPrompyUserId: ids.superadmin, targetPrompyUserId: prompyId, disabled: true });
+    assert.equal(await loadStaffAccess(adminUserId), null);
+    assert.equal((await signIn(email)).first.ok, false);
+    await staffAdmin.setLoginDisabled({ actorPrompyUserId: ids.superadmin, targetPrompyUserId: prompyId, disabled: false });
+    assert.equal((await loadStaffAccess(adminUserId))?.role, "reviewer", "the role was never touched");
+    assert.ok((await signIn(email)).first.ok);
+    const audit = await pool.query(`SELECT "action" FROM "audit_log" WHERE "actor_id" = $1 AND "target_id" = $2 AND "action" IN ('staff.disable', 'staff.enable') ORDER BY "id"`, [ids.superadmin, prompyId]);
+    assert.deepEqual(audit.rows.map((row) => row.action), ["staff.disable", "staff.enable"]);
+  });
+
+  it("a new invite clears a lock and ends the old password's sessions, and the old invite link is dead", async () => {
+    for (let i = 0; i < 5; i++) await signIn(email, "wrong password 12345");
+    assert.ok((await pool.query(`SELECT "locked_until" FROM "admin_user" WHERE "id" = $1`, [adminUserId])).rows[0].locked_until);
+    const invite = await staffAdmin.reissueInvite({ actorPrompyUserId: ids.superadmin, targetPrompyUserId: prompyId });
+    assert.equal(invite.email, email);
+    assert.equal((await pool.query(`SELECT "locked_until", "failed_sign_ins" FROM "admin_user" WHERE "id" = $1`, [adminUserId])).rows[0].locked_until, null);
+    assert.ok(await links.peekLink(invite.token, "invite"));
+    const second = await staffAdmin.reissueInvite({ actorPrompyUserId: ids.superadmin, targetPrompyUserId: prompyId });
+    assert.equal(await links.peekLink(invite.token, "invite"), null, "an older link stops working");
+    assert.ok(await links.completeLink({ token: second.token, kind: "invite", password: "a different long passphrase" }));
+  });
+
+  it("refuses everyone but the superadmin, the superadmin themself, the superadmin as a target, and non-staff", async () => {
+    await makeUser(`${tag}-other`, "admin");
+    const attempts: [string, () => Promise<unknown>][] = [
+      ["disable by an admin", () => staffAdmin.setLoginDisabled({ actorPrompyUserId: `${tag}-other`, targetPrompyUserId: prompyId, disabled: true })],
+      ["revoke by an admin", () => staffAdmin.revokeStaffSessions({ actorPrompyUserId: `${tag}-other`, targetPrompyUserId: prompyId })],
+      ["reissue by an admin", () => staffAdmin.reissueInvite({ actorPrompyUserId: `${tag}-other`, targetPrompyUserId: prompyId })],
+      ["disable by a member", () => staffAdmin.setLoginDisabled({ actorPrompyUserId: ids.member, targetPrompyUserId: prompyId, disabled: true })],
+    ];
+    for (const [name, run] of attempts) await assert.rejects(run(), /not_superadmin/, name);
+    const unchanged = await pool.query(`SELECT "disabled_at" FROM "admin_user" WHERE "id" = $1`, [adminUserId]);
+    assert.equal(unchanged.rows[0].disabled_at, null, "refused calls changed nothing");
+
+    await assert.rejects(staffAdmin.setLoginDisabled({ actorPrompyUserId: ids.superadmin, targetPrompyUserId: ids.superadmin, disabled: true }), /superadmin_fixed|staff_not_found/);
+    await assert.rejects(staffAdmin.revokeStaffSessions({ actorPrompyUserId: ids.superadmin, targetPrompyUserId: ids.member }), /staff_not_found/);
+    await assert.rejects(staffAdmin.reissueInvite({ actorPrompyUserId: ids.superadmin, targetPrompyUserId: "nobody" }), /staff_not_found/);
+  });
+});
+
 describe("superadmin bootstrap (owner script)", () => {
   it("creates the superadmin login and prints a working single-use link, and refuses a non-superadmin", async () => {
     const owner = process.env.FIXTURE_DATABASE_URL ?? url;

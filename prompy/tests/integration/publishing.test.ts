@@ -31,7 +31,11 @@ const prefix = `zz-pub-${run}`;
 const owner = `${prefix}-owner`;
 const staff = `${prefix}-staff`;
 const plain = `${prefix}-plain`;
-const userIds = [owner, staff, plain];
+const reviewer = `${prefix}-reviewer`;
+const superadmin = `${prefix}-super`;
+const selfRoles = ["reviewer", "admin", "superadmin"] as const;
+const selfIds = selfRoles.map((role) => `${prefix}-self-${role}`);
+const userIds = [owner, staff, plain, reviewer, superadmin, ...selfIds];
 
 const values = (input: Record<string, unknown>) => {
   const result = parseDraft({ title: `Publishing ${run}`, ...input });
@@ -76,7 +80,7 @@ async function livePrompt(title: string) {
 before(async () => {
   for (const id of userIds) {
     await db.user.create({
-      data: { id, name: id, email: `${id}@publishing-test.invalid`, emailVerified: true, role: id === staff ? "admin" : "user" },
+      data: { id, name: id, email: `${id}@publishing-test.invalid`, emailVerified: true, role: id === staff ? "admin" : id === reviewer ? "reviewer" : id === superadmin ? "superadmin" : (selfRoles.find((role) => id.endsWith(`-self-${role}`)) ?? "user") },
     });
   }
 });
@@ -389,5 +393,38 @@ describe("archiving and takedowns", () => {
     assert.equal(row.status, "published");
     assert.equal(row.archivedByStaff, false);
     assert.equal(row.archiveReason, null);
+  });
+
+  it("lets a reviewer review and take down, but only an admin or superadmin restore", async () => {
+    const reviewed = await createDraft(owner, values({ ...complete, title: `Reviewer ${run}` }));
+    await submitForReview(owner, reviewed.id, reviewed.workflow.revisionId);
+    await approve(reviewed.workflow.revisionId, reviewer);
+    assert.equal((await promptRow(reviewed.id)).status, "published");
+
+    await db.$executeRaw`SELECT "prompy_moderation_archive"(${reviewed.id}::uuid, ${reviewer}, ${"Spam."})`;
+    assert.equal((await promptRow(reviewed.id)).archivedByStaff, true);
+    assert.match(
+      await dbError(db.$executeRaw`SELECT "prompy_moderation_restore"(${reviewed.id}::uuid, ${reviewer})`),
+      /prompy_admin_not_admin/,
+    );
+    assert.equal((await promptRow(reviewed.id)).status, "archived", "a reviewer's restore changed nothing");
+    assert.match(await dbError(db.$executeRaw`SELECT "prompy_moderation_restore"(${reviewed.id}::uuid, ${plain})`), /prompy_admin_not_admin/);
+    await db.$executeRaw`SELECT "prompy_moderation_restore"(${reviewed.id}::uuid, ${superadmin})`;
+    assert.equal((await promptRow(reviewed.id)).status, "published");
+    const actions = await db.auditLog.findMany({ where: { targetId: reviewed.id }, orderBy: { id: "asc" }, select: { action: true, actorId: true } });
+    assert.deepEqual(actions.map((entry) => [entry.action, entry.actorId]).filter(([action]) => String(action).startsWith("moderation")), [
+      ["moderation.archive", reviewer],
+      ["moderation.restore", superadmin],
+    ]);
+  });
+
+  it("never lets staff of any role review their own prompt", async () => {
+    for (const role of selfRoles) {
+      const self = `${prefix}-self-${role}`;
+      const made = await createDraft(self, values({ ...complete, title: `Own ${role} ${run}` }));
+      await submitForReview(self, made.id, made.workflow.revisionId);
+      assert.match(await dbError(approve(made.workflow.revisionId, self)), /prompy_review_self/, role);
+      assert.equal((await promptRow(made.id)).status, "submitted");
+    }
   });
 });

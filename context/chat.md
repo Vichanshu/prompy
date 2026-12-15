@@ -272,3 +272,15 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   `rate_limit`, the body tables, the webhook table or `audit_log`, and runs
   exactly the 11 listed functions; one verified, unbanned superadmin exists.
   Still to do by the owner after the merge: `npm run admin:bootstrap`.
+
+## 2026-12-15 (issue #43, permissions)
+
+- #42 merged. Owner approved the #43 plan with the recommended answers:
+  reviewers can review and take down (admins restore), staff management stays
+  with the superadmin, nobody reviews their own prompt.
+- Built on `admin-permissions`: the permission table and its action x role
+  tests, the `adminAction` wrapper (with a test that no admin Server Action
+  skips it), the Staff page actions on top of it plus switch off/on, sign out
+  everywhere and send a new invite, and migration
+  `20261215040000_admin_permissions` (tested on a Neon test branch, not applied
+  to production).

@@ -54,6 +54,9 @@ export const LIMITS = {
   linkPerIp: { max: 20, windowSeconds: 10 * 60 },
 } as const satisfies Record<string, Limit>;
 
+/** Writes one staff member may make per minute through adminAction. */
+export const LIMITS_WRITE: Limit = { max: 30, windowSeconds: 60 };
+
 export type SessionState = "ok" | "idle" | "expired";
 
 export function sessionState(

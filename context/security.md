@@ -77,7 +77,7 @@ new work can avoid them up front.
       Error pages show a digest, never the error text. The admin site runs no
       migrations. Staff sign-in is the next item; permissions and the audited
       write pipeline come with #43.
-- [ ] **Admin database role** (`prompy_admin_site`, issue #41). The admin
+- [ ] **Admin database role** (`prompy_admin_site`, issue #41; staff login tables from #42). The admin
       site connects only with this role, never the owner string. It reads
       named views with named columns (no password, token, payload or prompt
       text), has no table writes, and runs only the listed `SECURITY DEFINER`
@@ -120,6 +120,19 @@ new work can avoid them up front.
       (`tests/integration/admin-role.test.ts` lists them). Mailbox compromise
       plus the password is the weak point: staff mailboxes need their own
       two-step sign-in.
+- [ ] **Every admin write uses `adminAction`** (issue #43,
+      `prompy_admin/lib/server/admin-action.ts`). One permission from the table
+      in `lib/auth/permissions.ts` per action; the wrapper checks, in order,
+      same origin, the session and the person's current role, the permission
+      (before the input is read), a code confirmed in the last 10 minutes for
+      destructive actions, the input (zod, unknown keys refused, caps), a
+      30-a-minute write limit, then one database function in one transaction;
+      unknown errors show a plain message and log only the error type. A unit
+      test checks every action against every role and fails if an admin Server
+      Action file exports a function that does not go through the wrapper. The
+      database functions check the actor's role again. Reviewers may review and
+      take prompts down; only admins restore; nobody acts on their own prompt;
+      only the superadmin manages staff. Hiding a button is never the gate.
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern

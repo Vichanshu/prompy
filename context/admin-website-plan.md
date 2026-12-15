@@ -135,7 +135,9 @@ change roles or ban, and a reviewer cannot act on an admin.
 only `admin` reviewers (`prompy_review_check_reviewer`). A new migration lets
 `reviewer` or `admin` decide reviews and take prompts down, and keeps restore
 admin-only. This replaces the 2026-12-14 decision "reviewers are `admin`
-users".
+users". Built in issue #43 (migration `20261215040000_admin_permissions`); the
+full action x role table is `prompy_admin/lib/auth/permissions.ts`, with
+`superadmin` as a fourth column that alone manages staff.
 
 ## 5. The action pipeline (every write)
 

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { can } from "@/lib/auth/permissions";
 
 import { INVITABLE_ROLES, ROLE_LABELS } from "@/lib/auth/roles";
 import { hasFreshCode, requireStaff } from "@/lib/server/auth/staff";
 import { listStaff, STAFF_ERRORS, type StaffErrorKey } from "@/lib/server/auth/staff-admin";
-import { changeRoleAction, inviteStaffAction, removeStaffAction } from "./actions";
+import { changeRoleAction, inviteStaffAction, removeStaffAction, reissueInviteAction, revokeSessionsAction, setLoginDisabledAction } from "./actions";
 
 export const metadata: Metadata = { title: "Staff" };
 
@@ -12,12 +15,17 @@ const NOTICES: Record<string, string> = {
   invited: "Invite sent. The link works once and expires in 24 hours.",
   role_changed: "Role changed. Their sessions were ended, so they sign in again.",
   removed: "Removed from the staff. Their login is switched off.",
+  disabled: "Login switched off. They are signed out and cannot sign in.",
+  enabled: "Login switched on. They sign in with their existing password.",
+  signed_out: "Signed out everywhere.",
+  reissued: "New invite sent. They are signed out, and the link works once for 24 hours.",
 };
 
 const dateTime = (value: Date | null) => (value ? value.toISOString().slice(0, 16).replace("T", " ") + " UTC" : "Never");
 
 export default async function StaffPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const staff = await requireStaff("superadmin");
+  const staff = await requireStaff();
+  if (!can(staff.role, "staff.view")) notFound();
   const params = await searchParams;
   const members = await listStaff();
   const fresh = hasFreshCode(staff);
@@ -100,8 +108,18 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
                   <td>{status}</td>
                   <td>{dateTime(member.lastSignInAt)}</td>
                   <td>
-                    {fixed || member.disabledAt ? (
-                      <span className="muted small">{fixed ? "Fixed" : "—"}</span>
+                    {fixed ? (
+                      <span className="muted small">Fixed</span>
+                    ) : member.disabledAt ? (
+                      <div className="row-actions">
+                        <form action={setLoginDisabledAction}>
+                          <input type="hidden" name="target" value={member.prompyUserId} />
+                          <input type="hidden" name="disabled" value="false" />
+                          <button type="submit" className="link-button" disabled={!fresh}>
+                            Switch on
+                          </button>
+                        </form>
+                      </div>
                     ) : (
                       <div className="row-actions">
                         <form action={changeRoleAction}>
@@ -118,6 +136,25 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
                           </select>
                           <button type="submit" className="link-button" disabled={!fresh}>
                             Change
+                          </button>
+                        </form>
+                        <form action={revokeSessionsAction}>
+                          <input type="hidden" name="target" value={member.prompyUserId} />
+                          <button type="submit" className="link-button" disabled={!fresh}>
+                            Sign out everywhere
+                          </button>
+                        </form>
+                        <form action={reissueInviteAction}>
+                          <input type="hidden" name="target" value={member.prompyUserId} />
+                          <button type="submit" className="link-button" disabled={!fresh}>
+                            Send new invite
+                          </button>
+                        </form>
+                        <form action={setLoginDisabledAction}>
+                          <input type="hidden" name="target" value={member.prompyUserId} />
+                          <input type="hidden" name="disabled" value="true" />
+                          <button type="submit" className="link-button" disabled={!fresh}>
+                            Switch off
                           </button>
                         </form>
                         <form action={removeStaffAction}>

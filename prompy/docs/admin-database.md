@@ -96,7 +96,11 @@ so this role's connection string is as sensitive as a password store.
 
 Audited functions, superadmin only (they check the actor, write `audit_log`):
 `prompy_admin_invite_staff`, `prompy_admin_set_staff_role`,
-`prompy_admin_remove_staff`. The owner-only `prompy_admin_purge_auth_events(days)`
+`prompy_admin_remove_staff`, and from issue #43
+`prompy_admin_set_login_disabled`, `prompy_admin_revoke_staff_sessions` and
+`prompy_admin_reissue_invite` (migration `20261215040000_admin_permissions`).
+That migration also lets a reviewer run the review and takedown functions;
+`prompy_moderation_restore` additionally needs an admin or superadmin. The owner-only `prompy_admin_purge_auth_events(days)`
 deletes sign-in records older than 180 days (not granted to the role).
 
 ### Run: audited functions (all `SECURITY DEFINER`, `search_path = public, pg_temp`, EXECUTE revoked from PUBLIC)

@@ -62,9 +62,12 @@ const READABLE = [
 const RUNNABLE = [
   "prompy_admin_invite_staff",
   "prompy_admin_read_revision_body",
+  "prompy_admin_reissue_invite",
   "prompy_admin_remove_staff",
+  "prompy_admin_revoke_staff_sessions",
   "prompy_admin_search_reindex",
   "prompy_admin_search_retry_failed",
+  "prompy_admin_set_login_disabled",
   "prompy_admin_set_staff_role",
   "prompy_moderation_archive",
   "prompy_moderation_restore",

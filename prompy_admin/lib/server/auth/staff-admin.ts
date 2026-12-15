@@ -53,6 +53,10 @@ export const STAFF_ERRORS = {
   staff_not_found: "That person is not on the staff.",
   bad_role: "Choose reviewer or admin.",
   bad_input: "Check the email address and the role.",
+  forbidden: "You do not have permission to do that.",
+  wrong_origin: "That request did not come from this site.",
+  invalid_input: "Check the form and try again.",
+  rate_limited: "Too many changes in a short time. Wait a minute and try again.",
   mail_failed: "The invite was saved, but the email could not be sent. Invite again to send a new link.",
   failed: "That did not work. Try again.",
 } as const;
@@ -96,6 +100,25 @@ export async function setStaffRole(input: { actorPrompyUserId: string; targetPro
 
 export async function removeStaff(input: { actorPrompyUserId: string; targetPrompyUserId: string }) {
   await db.$executeRaw`SELECT "prompy_admin_remove_staff"(${input.actorPrompyUserId}, ${input.targetPrompyUserId})`;
+}
+
+export async function setLoginDisabled(input: { actorPrompyUserId: string; targetPrompyUserId: string; disabled: boolean }) {
+  await db.$executeRaw`SELECT "prompy_admin_set_login_disabled"(${input.actorPrompyUserId}, ${input.targetPrompyUserId}, ${input.disabled})`;
+}
+
+export async function revokeStaffSessions(input: { actorPrompyUserId: string; targetPrompyUserId: string }): Promise<number> {
+  const rows = await db.$queryRaw<{ n: number }[]>`SELECT "prompy_admin_revoke_staff_sessions"(${input.actorPrompyUserId}, ${input.targetPrompyUserId}) AS n`;
+  return Number(rows[0]?.n ?? 0);
+}
+
+/** Signs the person out, clears their locks and stores a new single-use invite; returns what the email needs. */
+export async function reissueInvite(input: { actorPrompyUserId: string; targetPrompyUserId: string }): Promise<InviteResult> {
+  const token = newToken();
+  const expires = new Date(Date.now() + INVITE_TTL_HOURS * 3_600_000);
+  const rows = await db.$queryRaw<{ out_user_name: string; out_user_email: string }[]>`
+    SELECT "out_user_name", "out_user_email" FROM "prompy_admin_reissue_invite"(
+      ${input.actorPrompyUserId}, ${input.targetPrompyUserId}, ${sha256(token)}, ${expires}::timestamptz)`;
+  return { name: rows[0].out_user_name, email: rows[0].out_user_email, token, hours: INVITE_TTL_HOURS };
 }
 
 export const roleLabel = (role: StaffRole | null): string => (role ? ROLE_LABELS[role] : "Member");
