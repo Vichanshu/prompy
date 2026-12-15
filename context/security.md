@@ -84,7 +84,10 @@ new work can avoid them up front.
       functions (search path pinned with `pg_temp` last, EXECUTE revoked from
       PUBLIC). Prompt text is read only through
       `prompy_admin_read_revision_body`, which checks the actor and audits
-      every read. Any new admin grant is a new migration plus a line in
+      every read (in the caller's own transaction: the site must call it in
+      autocommit, a caller that rolls back loses the audit row; stronger
+      boundary open, see decisions and #43). Search re-index and retry run
+      only through audited admin-only wrappers. Any new admin grant is a new migration plus a line in
       `prompy/docs/admin-database.md` and in `tests/integration/admin-role.test.ts`;
       payment webhook payloads are never exposed, only the summary view.
 - [ ] **Secrets stay server-side**, by name only in docs.

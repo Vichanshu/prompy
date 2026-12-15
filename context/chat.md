@@ -228,3 +228,13 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   defaults and a test checks them. `prompy_search_refresh` was open to PUBLIC;
   now revoked. Production is not touched: it awaits the owner's approval, then
   the owner sets the role's password in the Neon console.
+- CodeRabbit reviewed PR 63 (4 comments). Fixed: switch-off procedure now also
+  terminates open connections; `refunded_minor` counts processed refunds only
+  (pending shown apart); the search re-index and retry run through audited
+  admin-only wrappers (the role has no `INSERT` on `audit_log`). Not fixable in
+  a function: a caller that rolls back loses the body-read audit row; the admin
+  site must call it in autocommit and a stronger boundary is left to #43.
+  Done as migration `20261215020000_admin_database_role_review_fixes`. The
+  earlier test branch `starred-prompts` had been deleted, so a new Neon test
+  branch `admin-database-role` (from production) was created and both migrations
+  applied to it from scratch.

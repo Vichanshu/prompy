@@ -44,13 +44,13 @@ const READABLE = [
 // Every function the role may run.
 const RUNNABLE = [
   "prompy_admin_read_revision_body",
+  "prompy_admin_search_reindex",
+  "prompy_admin_search_retry_failed",
   "prompy_moderation_archive",
   "prompy_moderation_restore",
   "prompy_review_approve",
   "prompy_review_reject",
   "prompy_review_request_changes",
-  "prompy_search_admin_reindex",
-  "prompy_search_admin_retry_failed",
 ];
 
 // Column names that must never appear in an admin view.
@@ -223,6 +223,10 @@ describe("the admin role", () => {
     await assertDenied(`SELECT "prompy_search_refresh"(gen_random_uuid())`);
     await assertDenied(`SELECT "prompy_review_lock"(gen_random_uuid())`);
     await assertDenied(`SELECT "prompy_admin_check_staff"('someone')`);
+    await assertDenied(`SELECT "prompy_admin_check_admin"('someone')`);
+    // The unaudited search functions: the role must go through the audited wrappers.
+    await assertDenied(`SELECT "prompy_search_admin_reindex"(ARRAY[]::uuid[], false)`);
+    await assertDenied(`SELECT "prompy_search_admin_retry_failed"()`);
   });
 });
 
@@ -378,6 +382,50 @@ describe("admin views", () => {
     assert.ok(!json.includes("+910000000000"));
   });
 
+  it("count only processed refunds as refunded, and show pending ones apart", async () => {
+    let paymentId = "";
+    const [row] = await asAdmin(
+      (query) => query(`SELECT * FROM "admin_payment_log" WHERE "payment_id" = $1`, [paymentId]),
+      async (query) => {
+        const owner = await createUser(query);
+        const buyer = await createUser(query);
+        const [prompt] = await query(
+          `INSERT INTO "prompt" ("id", "slug", "owner_id", "updated_at") VALUES (uuidv7(), $1, $2, now()) RETURNING "id"`,
+          [`admin-role-${unique()}`, owner],
+        );
+        const [revision] = await query(
+          `INSERT INTO "prompt_revision" ("id", "prompt_id", "version", "title", "updated_at")
+           VALUES (uuidv7(), $1, 1, 'Paid title', now()) RETURNING "id"`,
+          [prompt.id],
+        );
+        const [order] = await query(
+          `INSERT INTO "purchase_order" ("id", "buyer_id", "prompt_id", "revision_id", "amount_minor", "currency", "status", "updated_at")
+           VALUES (uuidv7(), $1, $2, $3, 10000, 'INR', 'paid', now()) RETURNING "id"`,
+          [buyer, prompt.id, revision.id],
+        );
+        const [payment] = await query(
+          `INSERT INTO "payment" ("id", "order_id", "provider_payment_id", "status", "amount_minor", "currency", "updated_at")
+           VALUES (uuidv7(), $1, $2, 'partially_refunded', 10000, 'INR', now()) RETURNING "id"`,
+          [order.id, `pay_${unique()}`],
+        );
+        paymentId = payment.id as string;
+        for (const [amount, status] of [
+          [1000, "processed"],
+          [2000, "pending"],
+          [4000, "failed"],
+        ] as const) {
+          await query(
+            `INSERT INTO "refund" ("id", "payment_id", "provider_refund_id", "amount_minor", "status", "updated_at")
+             VALUES (uuidv7(), $1, $2, $3, $4, now())`,
+            [paymentId, `rfnd_${unique()}`, amount, status],
+          );
+        }
+      },
+    );
+    assert.equal(row.refunded_minor, 1000);
+    assert.equal(row.pending_refund_minor, 2000);
+  });
+
   it("can be queried for every readable name", async () => {
     await asAdmin(async (query) => {
       for (const name of READABLE) {
@@ -516,10 +564,63 @@ describe("granted functions", () => {
     }
   });
 
-  it("queue embedding jobs without any table right", async () => {
-    await asAdmin(async (query) => {
-      const [result] = await query(`SELECT "prompy_search_admin_reindex"(ARRAY[]::uuid[], false) AS queued`);
-      assert.equal(result.queued, 0);
+  it("queue embedding jobs through the audited wrapper, for admins only", async () => {
+    let admin = "";
+    let result: { queued: unknown; retried: unknown; audit: Row[] } | undefined;
+    await asAdmin(
+      async (query) => {
+        const [reindex] = await query(
+          `SELECT "prompy_admin_search_reindex"($1, ARRAY[]::uuid[], true) AS queued`,
+          [admin],
+        );
+        const [retry] = await query(`SELECT "prompy_admin_search_retry_failed"($1) AS retried`, [admin]);
+        await query("RESET ROLE");
+        const audit = await query(
+          `SELECT "action", "target_type", "data" FROM "audit_log"
+            WHERE "actor_id" = $1 ORDER BY "id"`,
+          [admin],
+        );
+        result = { queued: reindex.queued, retried: retry.retried, audit };
+      },
+      async (query) => {
+        admin = await createUser(query, { role: "admin" });
+      },
+    );
+    assert.ok(result);
+    assert.equal(result.queued, 0);
+    assert.deepEqual(
+      result.audit.map((row) => row.action),
+      ["search.reindex", "search.retry_failed"],
+    );
+    assert.deepEqual(result.audit[0].data, {
+      scope: "prompts",
+      requested: 0,
+      promptIds: [],
+      force: true,
+      queued: 0,
     });
   });
+
+  for (const [label, options] of [
+    ["a reviewer", { role: "reviewer" }],
+    ["an ordinary user", { role: "user" }],
+    ["a banned admin", { role: "admin", banned: true }],
+  ] as const) {
+    it(`refuses the search wrappers for ${label} and writes no audit entry`, async () => {
+      let actor = "";
+      const setup = async (query: (sql: string, params?: unknown[]) => Promise<Row[]>) => {
+        actor = await createUser(query, options);
+      };
+      for (const sql of [
+        `SELECT "prompy_admin_search_reindex"($1, NULL, false)`,
+        `SELECT "prompy_admin_search_retry_failed"($1)`,
+      ]) {
+        await assert.rejects(
+          asAdmin((query) => query(sql, [actor]), setup),
+          /prompy_admin_not_admin/,
+          sql,
+        );
+      }
+    });
+  }
 });

@@ -2,8 +2,9 @@
 
 The separate admin website (`prompy_admin/`) connects to the same Neon database
 with its **own Postgres role, `prompy_admin_site`**, never with the owner
-connection string. Migration `20261215010000_admin_database_role` creates the
-role and everything below. `tests/integration/admin-role.test.ts` connects as
+connection string. Migrations `20261215010000_admin_database_role` and
+`20261215020000_admin_database_role_review_fixes` (PR review: pending refunds,
+audited search wrappers) create the role and everything below. `tests/integration/admin-role.test.ts` connects as
 the role and fails if any grant here changes without this page changing too.
 
 Plan and security model: `context/admin-website-plan.md` (issue #41).
@@ -35,7 +36,18 @@ Then build the connection string for the admin Vercel project's `DATABASE_URL`
 (Production: the production branch host; Preview: the test branch host) with
 user `prompy_admin_site`. Keep it in Vercel only. Never put it in git, in
 `context/`, or in a chat. To rotate, run `ALTER ROLE ... PASSWORD` again and
-update Vercel. To switch the role off, `ALTER ROLE prompy_admin_site NOLOGIN`.
+update Vercel. To switch the role off, run both statements, in this order:
+
+```sql
+ALTER ROLE prompy_admin_site NOLOGIN;
+SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = 'prompy_admin_site';
+```
+
+`NOLOGIN` stops new connections only; a connection that is already open keeps
+its access until it ends, so the second statement closes it. Then check that
+`SELECT count(*) FROM pg_stat_activity WHERE usename = 'prompy_admin_site'` is
+0. (Neon's pooler may hold the role's connections open for a short while; run
+the check again after a minute.)
 
 ## Every grant
 
@@ -48,7 +60,7 @@ update Vercel. To switch the role off, `ALTER ROLE prompy_admin_site NOLOGIN`.
 | `admin_user_sessions` | session id, user id, created, updated, expires, active flag, IP, user agent, impersonated by | the session token |
 | `admin_prompt_overview` | prompt id, slug, owner, type, visibility, status, access, price, stars, takedown fields, published and newest version, title, hub | all prompt text |
 | `admin_order_overview` | order, buyer, prompt, amount, status, provider order id, entitlement status and dates, payment count | |
-| `admin_payment_log` | payment, order, buyer, provider payment id, status, amount, method, error code, captured date, refunded amount | |
+| `admin_payment_log` | payment, order, buyer, provider payment id, status, amount, method, error code, captured date, `refunded_minor` (processed refunds only) and `pending_refund_minor` (refunds not yet processed; failed ones count in neither) | |
 | `admin_refund_log` | refund, payment, order, provider refund id, amount, status, reason | |
 | `admin_webhook_log` | provider, event id, event type, status, error cut to 200 characters, received and processed times | the raw payload (customer and provider details) |
 
@@ -68,11 +80,23 @@ The commerce views return no rows until payments are connected (issue #15).
 | --- | --- |
 | `prompy_review_approve(uuid, text, text)`, `prompy_review_request_changes(uuid, text, text, text)`, `prompy_review_reject(uuid, text, text, text)` | review decisions (`docs/review-admin.md`) |
 | `prompy_moderation_archive(uuid, text, text)`, `prompy_moderation_restore(uuid, text)` | staff takedown and restore |
-| `prompy_search_admin_reindex(uuid[], boolean)`, `prompy_search_admin_retry_failed()` | queue embeddings |
+| `prompy_admin_search_reindex(actor, uuid[], boolean)`, `prompy_admin_search_retry_failed(actor)` | queue embeddings. Wrappers that check the actor is an unbanned `admin` (reviewers are refused), call the search functions and write the `audit_log` row (`search.reindex`, `search.retry_failed`) in the same transaction. The role cannot run the underlying `prompy_search_admin_*` functions directly |
 | `prompy_admin_read_revision_body(uuid, text)` | the only way to read prompt text: checks the actor is an unbanned `admin` or `reviewer`, returns the main text and each variant's text, and writes an `audit_log` row (`revision.body_view`) in the same transaction |
 
-The helpers `prompy_admin_check_staff`, `prompy_review_check_reviewer`,
-`prompy_review_lock` and `prompy_search_refresh` are not executable by the role
+**Limit of the read audit.** The audit row is written inside the caller's own
+transaction, as for every function here. Called as one statement (autocommit)
+the read and its audit row commit together. A caller that opens a transaction,
+reads, and rolls back also loses the audit row, and a database function cannot
+commit outside its caller's transaction. So the admin site must always call this
+function in autocommit, and the guarantee is only as strong as the site's own
+code. A stronger boundary (for example a committed access ticket checked before
+the text is returned) is an open decision for the audited-action pipeline,
+issue #43.
+
+The helpers `prompy_admin_check_staff`, `prompy_admin_check_admin`,
+`prompy_review_check_reviewer`, `prompy_review_lock`, the unaudited
+`prompy_search_admin_reindex` and `prompy_search_admin_retry_failed`, and
+`prompy_search_refresh` are not executable by the role
 or by PUBLIC. (`prompy_search_refresh` was open to PUBLIC before this migration;
 only triggers, running as the owner, call it.)
 

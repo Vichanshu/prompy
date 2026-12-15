@@ -123,9 +123,11 @@ alone. Without the right secret the route answers 404.
 
 **Grants:** migration `20261215010000_admin_database_role` creates the role
 `prompy_admin_site` and grants it `SELECT` on `search_index_status`,
-`search_embedding_jobs` and `search_embedding_log`, and `EXECUTE` on
-`prompy_search_admin_reindex(uuid[], boolean)` and
-`prompy_search_admin_retry_failed()`. The full list is in
+`search_embedding_jobs` and `search_embedding_log`, and `EXECUTE` on the audited wrappers
+`prompy_admin_search_reindex(actor, uuid[], boolean)` and
+`prompy_admin_search_retry_failed(actor)`, which check the actor is an admin and
+write the `audit_log` row themselves. The role cannot run the two functions
+below directly. The full list is in
 [admin-database.md](admin-database.md). It does not need to be run by hand.
 
 The views run with their owner's rights, so the admin role needs no access to the
