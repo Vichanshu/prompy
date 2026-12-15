@@ -333,3 +333,10 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   the price really changes, own-key message lookups, and the archived-prompt
   wording. The queue tests now follow cursors. The new migration is not applied
   to production yet.
+- With the owner's approval migration `20261215070000_admin_review_decision_binding`
+  was applied to production on 2026-12-16 after the backup branch
+  `backup-before-admin-review-binding-2026-12-16` (the oldest backup,
+  `backup-before-hybrid-search-2026-12-14`, was deleted to stay under Neon's
+  branch limit). Checked: no drift; the role runs the three bound wrappers and no
+  longer the unbound `prompy_review_*` functions; none open to PUBLIC; search
+  paths pinned; the role still writes only `admin_*` tables.
