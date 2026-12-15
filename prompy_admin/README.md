@@ -28,3 +28,5 @@ npm run dev                  # http://localhost:3100
   answers 503 if `ADMIN_DB_ENVIRONMENT` does not match where it runs.
 - No inline `style` attributes: the Content-Security-Policy blocks them.
 - Read `node_modules/next/dist/docs/` before writing Next.js code (see `AGENTS.md`).
+- Deploys run from GitHub Actions with the admin's own `VERCEL_ADMIN_TOKEN` and
+  `VERCEL_ADMIN_PROJECT_ID` secrets (see `context/architecture.md`).
