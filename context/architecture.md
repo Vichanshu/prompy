@@ -216,11 +216,12 @@ role (#41), so do not attach a public domain before #42 and #43 land.
   - `deploy` (the app, Vercel project "prompy", root directory `prompy`) runs
     only when something under `prompy/` changed.
   - `deploy-admin` (Vercel project for `prompy_admin`, with its own
-    `VERCEL_PROJECT_ID` taken from the `VERCEL_ADMIN_PROJECT_ID` secret) runs
+    `VERCEL_PROJECT_ID` taken from the `VERCEL_ADMIN_PROJECT_ID` secret and
+    its own `VERCEL_ADMIN_TOKEN`) runs
     only when something under `prompy_admin/` changed, or the app's
     `prompy/prisma/schema.prisma` (the admin Prisma client is generated from
     it). It runs `npm ci`, typecheck and unit tests before deploying, and
-    until the secret exists it only checks the code and prints a warning.
+    until both secrets exist it only checks the code and prints a warning.
   - A push that touches neither (`context/`, docs, `CLAUDE.md`, the workflow
     itself) deploys nothing.
   Both jobs run `vercel pull`, `vercel build` and `vercel deploy --prebuilt`.
@@ -269,7 +270,7 @@ Template: `prompy/.env.example`.
 | `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` (daily, `prompy/vercel.json`) |
 | `SEARCH_ADMIN_SECRET` | Secret the admin website's server sends (POST) to the same route to run queued embeddings now; optional |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Actions secrets for the deploy workflow |
-| `VERCEL_ADMIN_PROJECT_ID` | GitHub Actions secret: the admin website's Vercel project (issue #40) |
+| `VERCEL_ADMIN_PROJECT_ID`, `VERCEL_ADMIN_TOKEN` | GitHub Actions secrets: the admin website's Vercel project and its own Vercel token (issue #40). The admin job never uses `VERCEL_TOKEN`; `VERCEL_ORG_ID` is shared |
 
 Admin website (`prompy_admin/.env.example`, set in its own Vercel project):
 
