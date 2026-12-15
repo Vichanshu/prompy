@@ -206,3 +206,8 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   site deploy only for changes in its own folder. Path filters now gate both
   jobs, and Vercel Git auto-deploy is off for both projects through `vercel.json`.
   Owner is creating the admin Vercel project with root directory `prompy_admin`.
+- The admin deploy failed at `vercel pull` with "Project not found". Owner is
+  creating a separate Vercel token scoped to the admin project, so the admin job
+  now uses a new GitHub secret `VERCEL_ADMIN_TOKEN` (no fallback to
+  `VERCEL_TOKEN`) and skips the deploy with a warning until it and
+  `VERCEL_ADMIN_PROJECT_ID` both exist.
