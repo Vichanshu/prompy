@@ -180,3 +180,19 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   records; admins get everything. The role is read from `user.role` on every
   request. Issues #39 and #42 to #58 updated; #47 now includes the migration
   that lets reviewers decide reviews.
+
+## 2026-12-15
+
+- Issue #40 (admin scaffold): plan shared with six questions; owner approved it
+  with the recommended answers (standalone package, reuse the app's colours and
+  fonts, one long-lived Neon test branch for previews, no public domain before
+  #42, typecheck and tests in the admin job only, merge PR 59 first). PR 59 was
+  still open, so the branch `admin-scaffold` is stacked on `admin-website-plan`.
+  Built `prompy_admin/`: nonce CSP and security headers, the environment guard,
+  the Prisma client generated from the app's schema, one honest overview page,
+  error, loading and not-found pages, 12 unit tests, and the admin deploy job.
+  Checked on a running server: headers, nonces on every script tag, 503 for a
+  preview pointed at the production database and for an unset variable. Needs
+  from the owner: the second Vercel project (root directory `prompy_admin`,
+  Deployment Protection on previews), the GitHub secret
+  `VERCEL_ADMIN_PROJECT_ID`, and the Neon test branch for previews.

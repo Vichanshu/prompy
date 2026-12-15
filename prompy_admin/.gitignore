@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.vercel/
+.DS_Store
+npm-debug.log*
+
+# Prisma client and the schema copy it is generated from (scripts/generate-client.mjs)
+lib/generated/
+prisma/.schema.generated.prisma

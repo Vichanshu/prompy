@@ -24,6 +24,7 @@ where they change this picture.
 ├─ .github/workflows/     deploy.yml (build + prebuilt deploy to Vercel)
 ├─ context/               this folder
 ├─ blue_website_trial/    old "Atelier AI" prototype, kept for reference only (retired)
+├─ prompy_admin/          the separate admin website (issue #40; see "Admin website" below)
 └─ prompy/                the app
    ├─ app/                routes (pages and app/api/* route handlers)
    ├─ components/         UI, grouped by feature (browse, create, prompt-detail, auth, ui ...)
@@ -178,13 +179,47 @@ Admin and moderation tools are a separate website with its own login. It writes
 to the same Neon database through a limited Postgres role (grants listed in
 `prompy/docs/taxonomy-admin.md`) and writes an `audit_log` row with each change.
 This app reads hubs and tags on every request, so admin changes show on the next
-page load. Schema changes come only from this repo.
+page load. Schema changes come only from this repo. The plan and its security
+model are in [admin-website-plan.md](admin-website-plan.md); issues #39 to #58.
+
+**State after issue #40 (scaffold only):** `prompy_admin/` is its own npm
+package (not a workspace) with the same stack and versions as `prompy/`
+(Next.js 16, React 19, Tailwind 3, `node:test`), dev port 3100. It shows one
+page and reads no data: there is no staff sign-in yet (#42) and no database
+role (#41), so do not attach a public domain before #42 and #43 land.
+
+- `proxy.ts` runs on every request except static assets. It refuses to serve
+  (503) when the environment is unsafe, then sets a per-request CSP nonce and
+  `Cache-Control: private, no-store`. All pages render per request
+  (`await connection()` in the root layout) because nonces need that. Inline
+  `style` attributes are blocked by the CSP: use classes.
+- `lib/security/headers.ts` holds the CSP builder and the static headers (HSTS,
+  `nosniff`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow`,
+  `X-Frame-Options`, COOP, Permissions-Policy), applied by `next.config.ts`.
+  `robots.txt` disallows everything.
+- `lib/server/env-rules.ts` is the environment guard. `ADMIN_DB_ENVIRONMENT`
+  must be `production` on the Vercel production environment and `test` on
+  previews and local runs; anything else stops the site. It also refuses
+  secret-looking `NEXT_PUBLIC_` variables. Names only, never values, in errors.
+- `scripts/generate-client.mjs` (run by `postinstall` and `npm run db:generate`)
+  copies `../prompy/prisma/schema.prisma` to `prisma/.schema.generated.prisma`
+  (gitignored) and generates the Prisma client into `prompy_admin/lib/generated`.
+  The package has no migrate scripts: schema changes come only from `prompy/`.
+- Commands (run in `prompy_admin/`): `npm run dev`, `typecheck`, `test`, `build`.
 
 ## Deploys
 
 - `.github/workflows/deploy.yml` runs on every push to any branch. It installs
   the Vercel CLI, runs `vercel pull`, `vercel build` and `vercel deploy --prebuilt`.
   Pushes to `main` deploy to production; other branches deploy previews.
+- The workflow has three jobs. `changes` checks whether `prompy_admin/**`,
+  `prompy/prisma/schema.prisma` or the workflow itself changed. `deploy-admin`
+  runs only then: `npm ci`, typecheck and unit tests, then `vercel pull`, `build`
+  and `deploy --prebuilt` with its own `VERCEL_PROJECT_ID` taken from the
+  `VERCEL_ADMIN_PROJECT_ID` secret (a second Vercel project, root directory
+  `prompy_admin`). Until that secret exists the job still checks the code and
+  prints a warning instead of deploying. The `deploy` job for the app is
+  unchanged and runs on every push.
 - Because deployments are **prebuilt**, Vercel's **Redeploy** button does not work
   for them (it would reuse the old build and env). After changing an env var,
   re-run the workflow in GitHub Actions or push a commit.
@@ -222,6 +257,16 @@ Template: `prompy/.env.example`.
 | `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` (daily, `prompy/vercel.json`) |
 | `SEARCH_ADMIN_SECRET` | Secret the admin website's server sends (POST) to the same route to run queued embeddings now; optional |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Actions secrets for the deploy workflow |
+| `VERCEL_ADMIN_PROJECT_ID` | GitHub Actions secret: the admin website's Vercel project (issue #40) |
+
+Admin website (`prompy_admin/.env.example`, set in its own Vercel project):
+
+| Name | Purpose |
+| --- | --- |
+| `ADMIN_DB_ENVIRONMENT` | `production` or `test`; must match where the site runs (Vercel Production: `production`, Preview and local: `test`) |
+| `DATABASE_URL` | Connection for the limited role `prompy_admin_site` (issue #41, not used yet); Preview and local point at a Neon test branch, never production |
+| `ADMIN_URL` | Public origin of the admin website (issue #42, not used yet) |
+| `SEARCH_ADMIN_SECRET` | Same name as in the app's table above; used from issue #50 on, admin server only |
 
 Vercel also provides `VERCEL_URL` / `VERCEL_BRANCH_URL`, which previews use as
 their auth origin.

@@ -14,6 +14,115 @@ permissions:
   contents: read
 
 jobs:
+  # Decides whether the admin website needs a build. The main app job below is
+  # unchanged and still runs on every push.
+  changes:
+    name: Detect admin website changes
+    runs-on: ubuntu-latest
+    outputs:
+      admin: ${{ steps.filter.outputs.admin }}
+    env:
+      BEFORE_SHA: ${{ github.event.before }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Did admin files change?
+        id: filter
+        run: |
+          # New branches, force pushes and unknown commits: build to be safe.
+          if [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ] \
+            || ! git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            echo "admin=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # The admin client is generated from the app's schema, so a schema change counts too.
+          if git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" \
+            | grep -qE '^(prompy_admin/|prompy/prisma/schema\.prisma$|\.github/workflows/deploy\.yml$)'; then
+            echo "admin=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "admin=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy-admin:
+    name: Deploy admin website to Vercel
+    needs: changes
+    if: needs.changes.outputs.admin == 'true'
+    runs-on: ubuntu-latest
+
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      # The admin website is its own Vercel project (root directory prompy_admin).
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_ADMIN_PROJECT_ID }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: prompy_admin/package-lock.json
+
+      # postinstall generates the Prisma client from ../prompy/prisma/schema.prisma.
+      - name: Install admin dependencies
+        working-directory: prompy_admin
+        run: npm ci
+
+      - name: Type check
+        working-directory: prompy_admin
+        run: npm run typecheck
+
+      - name: Unit tests
+        working-directory: prompy_admin
+        run: npm test
+
+      - name: Is the admin Vercel project configured?
+        id: configured
+        run: |
+          if [ -n "$VERCEL_PROJECT_ID" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::VERCEL_ADMIN_PROJECT_ID is not set, so the admin website was checked but not deployed."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Vercel CLI
+        if: steps.configured.outputs.ok == 'true'
+        run: npm install --global vercel@latest
+
+      - name: Pull Vercel configuration
+        if: steps.configured.outputs.ok == 'true'
+        run: |
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          else
+            vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
+          fi
+
+      - name: Build admin website
+        if: steps.configured.outputs.ok == 'true'
+        run: |
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            vercel build --prod --token="$VERCEL_TOKEN"
+          else
+            vercel build --token="$VERCEL_TOKEN"
+          fi
+
+      - name: Deploy admin website
+        if: steps.configured.outputs.ok == 'true'
+        run: |
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+          else
+            vercel deploy --prebuilt --token="$VERCEL_TOKEN"
+          fi
+
   deploy:
     name: Deploy to Vercel
     runs-on: ubuntu-latest
