@@ -83,7 +83,13 @@ from a specific conversation, `decisions.md` and `chat.md` give the date.
 - Admin and moderation tools are a **separate website** with its own login that
   writes to the same Neon database through its own limited Postgres role. This
   app has no admin screens. Schema changes still come only from this repo's
-  migrations. See `prompy/docs/taxonomy-admin.md`.
+  migrations. See `prompy/docs/taxonomy-admin.md` and
+  [admin-website-plan.md](admin-website-plan.md).
+- The admin website lives in `prompy_admin/` and follows the same code rules
+  (modular files, `node:test`, no new test framework). Run `npm run typecheck`,
+  `npm test` and `npm run build` there too. Never use inline `style`
+  attributes (the CSP blocks them). Previews and local runs use a Neon test
+  branch, never the production database.
 
 ## Secrets
 

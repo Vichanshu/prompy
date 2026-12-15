@@ -65,6 +65,18 @@ new work can avoid them up front.
       waiting per person. Internal review notes are never sent to the owner.
       Buyers with an active entitlement keep reading an owner-archived paid
       prompt, at its published (approved) version only, never an update.
+- [ ] **Admin website.** Every response carries a per-request CSP nonce
+      (no `unsafe-inline`; `unsafe-eval` only in development),
+      `frame-ancestors 'none'`, HSTS, `nosniff`, `Referrer-Policy:
+      no-referrer`, `noindex` and `Cache-Control: private, no-store`
+      (`prompy_admin/proxy.ts`, `lib/security/headers.ts`, unit tested). No
+      inline `style` attributes. A deployment may only use its own database:
+      `ADMIN_DB_ENVIRONMENT` must be `production` on Vercel production and
+      `test` on previews and local runs, else the site answers 503
+      (`lib/server/env-rules.ts`). No secret-looking `NEXT_PUBLIC_` variable.
+      Error pages show a digest, never the error text. The admin site runs no
+      migrations. Staff sign-in, permissions and the audited write pipeline
+      come with #42 and #43; add their checklist items then.
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern

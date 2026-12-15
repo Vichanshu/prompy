@@ -1,8 +1,9 @@
 # Prompy
 
 Start every task by reading `context/README.md`, then `context/rules.md` and
-`context/security.md`. The app lives in `prompy/`; also read `prompy/AGENTS.md`
-before writing Next.js code.
+`context/security.md`. The app lives in `prompy/`; the separate admin website lives in `prompy_admin/`
+(plan: `context/admin-website-plan.md`). Also read `prompy/AGENTS.md` before
+writing Next.js code, in either app.
 
 ## Standing task: keep `context/` current
 
