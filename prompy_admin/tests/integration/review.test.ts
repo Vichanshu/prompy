@@ -49,6 +49,23 @@ async function newVersion(promptId: string, version: number, title: string) {
 const submit = (revisionId: string) =>
   pool.query(`UPDATE "prompt_revision" SET "state" = 'submitted', "submitted_at" = now(), "updated_at" = now() WHERE "id" = $1`, [revisionId]);
 
+/** The submission time a reviewer's page would carry for this version (what each decision is bound to). */
+const when = async (revisionId: string) =>
+  ((await pool.query(`SELECT "submitted_at" FROM "prompt_revision" WHERE "id" = $1`, [revisionId])).rows[0]?.submitted_at as Date | undefined) ?? new Date();
+
+/** Every queue row for a filter, following the cursor, so a busy test branch with older rows cannot hide this run's fixtures. */
+async function queueAll(filters: Parameters<typeof review.listQueue>[0]) {
+  const rows: Awaited<ReturnType<typeof review.listQueue>>["rows"] = [];
+  let cursor = filters.after;
+  for (let page = 0; page < 200; page += 1) {
+    const result = await review.listQueue({ ...filters, after: cursor });
+    rows.push(...result.rows);
+    if (!result.next) break;
+    cursor = result.next;
+  }
+  return rows;
+}
+
 /** The reason a call fails, as a fixed key, or "" when it works. */
 const refusal = (promise: Promise<unknown>) => promise.then(() => "", (error: unknown) => reviewErrorKey(error) ?? String((error as Error).message));
 const stateOf = async (revisionId: string) => (await pool.query(`SELECT "state"::text AS s FROM "prompt_revision" WHERE "id" = $1`, [revisionId])).rows[0].s as string;
@@ -78,26 +95,28 @@ describe("the queue", () => {
     const first = await submitted(U.owner, "Queue First");
     await new Promise((resolve) => setTimeout(resolve, 20));
     const second = await submitted(U.owner, "Queue Second");
-    const all = (await review.listQueue(parseQueueFilters({}))).rows.map((row) => row.revisionId);
+    const rows = await queueAll(parseQueueFilters({}));
+    const all = rows.map((row) => row.revisionId);
+    assert.ok(all.includes(first.revisionId) && all.includes(second.revisionId), "both fixtures are found across pages");
     assert.ok(all.indexOf(first.revisionId) < all.indexOf(second.revisionId), "oldest first");
-    const firstRow = (await review.listQueue(parseQueueFilters({}))).rows.find((row) => row.revisionId === first.revisionId)!;
-    const after = await review.listQueue({ ...parseQueueFilters({}), after: { at: firstRow.submittedAt!.toISOString(), id: firstRow.revisionId } });
-    assert.ok(!after.rows.some((row) => row.revisionId === first.revisionId), "the cursor skips what was already shown");
-    assert.ok(after.rows.some((row) => row.revisionId === second.revisionId));
+    const firstRow = rows.find((row) => row.revisionId === first.revisionId)!;
+    const after = await queueAll({ ...parseQueueFilters({}), after: { at: firstRow.submittedAt!.toISOString(), id: firstRow.revisionId } });
+    assert.ok(!after.some((row) => row.revisionId === first.revisionId), "the cursor skips what was already shown");
+    assert.ok(after.some((row) => row.revisionId === second.revisionId));
     await pool.query(`UPDATE "prompt_revision" SET "state" = 'editing', "submitted_at" = NULL WHERE "id" = ANY($1)`, [[first.revisionId, second.revisionId]]).catch(() => {});
   });
 
   it("filters new prompts from updates", async () => {
     const fresh = await submitted(U.owner, "Filter New");
-    const rows = (await review.listQueue({ ...parseQueueFilters({}), kind: "new" })).rows;
+    const rows = await queueAll({ ...parseQueueFilters({}), kind: "new" });
     assert.ok(rows.some((row) => row.revisionId === fresh.revisionId && !row.isUpdate));
-    assert.ok((await review.listQueue({ ...parseQueueFilters({}), kind: "update" })).rows.every((row) => row.isUpdate));
+    assert.ok((await queueAll({ ...parseQueueFilters({}), kind: "update" })).every((row) => row.isUpdate));
   });
 
   it("reports an owner who is banned", async () => {
     await pool.query(`UPDATE "user" SET "banned" = true WHERE "id" = $1`, [U.plain]);
     const mine = await submitted(U.plain, "Banned Owner");
-    const row = (await review.listQueue(parseQueueFilters({}))).rows.find((r) => r.revisionId === mine.revisionId);
+    const row = (await queueAll(parseQueueFilters({}))).find((r) => r.revisionId === mine.revisionId);
     assert.equal(row?.ownerBanned, true);
     await pool.query(`UPDATE "user" SET "banned" = false WHERE "id" = $1`, [U.plain]);
   });
@@ -140,25 +159,50 @@ describe("opening a version", () => {
 describe("decisions", () => {
   it("approves a new prompt, publishes it, leaves the queue, and refuses a second decision as stale", async () => {
     const made = await submitted(U.owner, "Approve New");
-    assert.equal(await review.approveRevision({ revisionId: made.revisionId, reviewerId: U.reviewer, note: "Nice." }), "published");
+    assert.equal(await review.approveRevision({ revisionId: made.revisionId, submittedAt: await when(made.revisionId), reviewerId: U.reviewer, note: "Nice." }), "published");
     assert.equal((await statusOf(made.promptId)).s, "published");
     assert.equal((await statusOf(made.promptId)).live, made.revisionId);
-    assert.ok(!(await review.listQueue(parseQueueFilters({}))).rows.some((row) => row.revisionId === made.revisionId));
+    assert.ok(!(await queueAll(parseQueueFilters({}))).some((row) => row.revisionId === made.revisionId));
     const audit = await pool.query(`SELECT "actor_id" FROM "audit_log" WHERE "action" LIKE 'review.%' AND "target_id" = $1`, [made.revisionId]);
     assert.ok(audit.rows.length >= 1 && audit.rows.every((row) => row.actor_id === U.reviewer));
-    assert.equal(await refusal(review.approveRevision({ revisionId: made.revisionId, reviewerId: U.admin, note: null })), "review_stale");
-    assert.equal(await refusal(review.rejectRevision({ revisionId: made.revisionId, reviewerId: U.admin, note: "late", internalNote: null })), "review_stale");
+    assert.equal(await refusal(review.approveRevision({ revisionId: made.revisionId, submittedAt: await when(made.revisionId), reviewerId: U.admin, note: null })), "review_stale");
+    assert.equal(await refusal(review.rejectRevision({ revisionId: made.revisionId, submittedAt: await when(made.revisionId), reviewerId: U.admin, note: "late", internalNote: null })), "review_stale");
+  });
+
+  it("refuses a decision made on an older submission, and leaves the version waiting", async () => {
+    const made = await submitted(U.owner, "Bound Decision");
+    const seen = await when(made.revisionId);
+    const older = new Date(seen.getTime() - 60_000);
+    assert.equal(await refusal(review.approveRevision({ revisionId: made.revisionId, reviewerId: U.reviewer, note: null, submittedAt: older })), "review_stale");
+    assert.equal(await refusal(review.requestChanges({ revisionId: made.revisionId, reviewerId: U.reviewer, note: "x", internalNote: null, submittedAt: older })), "review_stale");
+    assert.equal(await refusal(review.rejectRevision({ revisionId: made.revisionId, reviewerId: U.reviewer, note: "x", internalNote: null, submittedAt: older })), "review_stale");
+    assert.equal(await stateOf(made.revisionId), "submitted");
+    assert.equal((await statusOf(made.promptId)).live, null, "nothing was published");
+    assert.equal((await pool.query(`SELECT 1 FROM "review_decision" WHERE "revision_id" = $1`, [made.revisionId])).rowCount, 0, "no decision was recorded");
+    // A page loaded for this submission (the current time) still works.
+    assert.equal(await review.approveRevision({ revisionId: made.revisionId, reviewerId: U.reviewer, note: null, submittedAt: seen }), "published");
+  });
+
+  it("approves an archived owner's update without publishing it again", async () => {
+    const made = await submitted(U.owner, "Archived Owner");
+    await review.approveRevision({ revisionId: made.revisionId, reviewerId: U.admin, note: null, submittedAt: await when(made.revisionId) });
+    await pool.query(`UPDATE "prompt" SET "status" = 'archived', "archived_at" = now() WHERE "id" = $1`, [made.promptId]);
+    const v2 = await newVersion(made.promptId, 2, "Archived Owner");
+    await submit(v2);
+    assert.equal((await review.getDetail(v2))?.promptStatus, "archived");
+    assert.equal(await review.approveRevision({ revisionId: v2, reviewerId: U.superadmin, note: null, submittedAt: await when(v2) }), "archived");
+    assert.equal((await statusOf(made.promptId)).s, "archived");
   });
 
   it("approves an update: the new version goes live and the old one is replaced", async () => {
     const made = await submitted(U.owner, "Update Me");
-    await review.approveRevision({ revisionId: made.revisionId, reviewerId: U.admin, note: null });
+    await review.approveRevision({ revisionId: made.revisionId, submittedAt: await when(made.revisionId), reviewerId: U.admin, note: null });
     const v2 = await newVersion(made.promptId, 2, "Update Me");
     await submit(v2);
     const detail = await review.getDetail(v2);
     assert.equal(detail?.isUpdate, true);
     assert.equal(detail?.liveRevisionId, made.revisionId);
-    await review.approveRevision({ revisionId: v2, reviewerId: U.superadmin, note: null });
+    await review.approveRevision({ revisionId: v2, submittedAt: await when(v2), reviewerId: U.superadmin, note: null });
     const state = await statusOf(made.promptId);
     assert.equal(state.live, v2);
     assert.equal(await stateOf(made.revisionId), "superseded");
@@ -166,15 +210,15 @@ describe("decisions", () => {
 
   it("sends a version back with a required note, then publishes it once resubmitted", async () => {
     const made = await submitted(U.owner, "Send Back");
-    assert.equal(await refusal(review.requestChanges({ revisionId: made.revisionId, reviewerId: U.reviewer, note: "   ", internalNote: null })), "review_note_required");
-    assert.equal(await refusal(review.requestChanges({ revisionId: made.revisionId, reviewerId: U.reviewer, note: "x".repeat(2001), internalNote: null })), "review_note_too_long");
+    assert.equal(await refusal(review.requestChanges({ revisionId: made.revisionId, submittedAt: await when(made.revisionId), reviewerId: U.reviewer, note: "   ", internalNote: null })), "review_note_required");
+    assert.equal(await refusal(review.requestChanges({ revisionId: made.revisionId, submittedAt: await when(made.revisionId), reviewerId: U.reviewer, note: "x".repeat(2001), internalNote: null })), "review_note_too_long");
     assert.equal(await stateOf(made.revisionId), "submitted", "refused calls changed nothing");
-    await review.requestChanges({ revisionId: made.revisionId, reviewerId: U.reviewer, note: "Add an example.", internalNote: "check hub" });
+    await review.requestChanges({ revisionId: made.revisionId, submittedAt: await when(made.revisionId), reviewerId: U.reviewer, note: "Add an example.", internalNote: "check hub" });
     assert.equal(await stateOf(made.revisionId), "changes_requested");
-    assert.ok(!(await review.listQueue(parseQueueFilters({}))).rows.some((row) => row.revisionId === made.revisionId));
+    assert.ok(!(await queueAll(parseQueueFilters({}))).some((row) => row.revisionId === made.revisionId));
     await pool.query(`UPDATE "prompt" SET "status" = 'submitted' WHERE "id" = $1`, [made.promptId]);
     await submit(made.revisionId);
-    await review.approveRevision({ revisionId: made.revisionId, reviewerId: U.reviewer, note: null });
+    await review.approveRevision({ revisionId: made.revisionId, submittedAt: await when(made.revisionId), reviewerId: U.reviewer, note: null });
     assert.equal((await statusOf(made.promptId)).s, "published");
     const context = await review.getReviewContext((await review.getDetail(made.revisionId))!);
     assert.deepEqual(context.history.map((row) => row.decision).sort(), ["approve", "request_changes"]);
@@ -182,23 +226,23 @@ describe("decisions", () => {
 
   it("rejects for good, needing a note", async () => {
     const made = await submitted(U.owner, "Reject Me");
-    assert.equal(await refusal(review.rejectRevision({ revisionId: made.revisionId, reviewerId: U.reviewer, note: "", internalNote: null })), "review_note_required");
-    await review.rejectRevision({ revisionId: made.revisionId, reviewerId: U.reviewer, note: "Spam.", internalNote: null });
+    assert.equal(await refusal(review.rejectRevision({ revisionId: made.revisionId, submittedAt: await when(made.revisionId), reviewerId: U.reviewer, note: "", internalNote: null })), "review_note_required");
+    await review.rejectRevision({ revisionId: made.revisionId, submittedAt: await when(made.revisionId), reviewerId: U.reviewer, note: "Spam.", internalNote: null });
     assert.equal(await stateOf(made.revisionId), "rejected");
-    assert.equal(await refusal(review.approveRevision({ revisionId: made.revisionId, reviewerId: U.admin, note: null })), "review_stale");
+    assert.equal(await refusal(review.approveRevision({ revisionId: made.revisionId, submittedAt: await when(made.revisionId), reviewerId: U.admin, note: null })), "review_stale");
   });
 
   it("refuses a member, a banned reviewer and the prompt's own owner, changing nothing", async () => {
     const made = await submitted(U.selfRev, "Own Prompt");
     for (const [who, expected] of [[U.plain, "review_not_staff"], [U.banned, "review_not_staff"], [U.selfRev, "review_self"]] as const) {
-      assert.equal(await refusal(review.approveRevision({ revisionId: made.revisionId, reviewerId: who, note: null })), expected, who);
-      assert.equal(await refusal(review.requestChanges({ revisionId: made.revisionId, reviewerId: who, note: "no", internalNote: null })), expected, who);
-      assert.equal(await refusal(review.rejectRevision({ revisionId: made.revisionId, reviewerId: who, note: "no", internalNote: null })), expected, who);
+      assert.equal(await refusal(review.approveRevision({ revisionId: made.revisionId, submittedAt: await when(made.revisionId), reviewerId: who, note: null })), expected, who);
+      assert.equal(await refusal(review.requestChanges({ revisionId: made.revisionId, submittedAt: await when(made.revisionId), reviewerId: who, note: "no", internalNote: null })), expected, who);
+      assert.equal(await refusal(review.rejectRevision({ revisionId: made.revisionId, submittedAt: await when(made.revisionId), reviewerId: who, note: "no", internalNote: null })), expected, who);
     }
     assert.equal(await stateOf(made.revisionId), "submitted");
   });
 
   it("reports a version that does not exist", async () => {
-    assert.equal(await refusal(review.approveRevision({ revisionId: "00000000-0000-4000-8000-000000000000", reviewerId: U.reviewer, note: null })), "review_not_found");
+    assert.equal(await refusal(review.approveRevision({ revisionId: "00000000-0000-4000-8000-000000000000", submittedAt: await when("00000000-0000-4000-8000-000000000000"), reviewerId: U.reviewer, note: null })), "review_not_found");
   });
 });

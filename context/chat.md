@@ -324,3 +324,12 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   none open to PUBLIC, all with a pinned search path; the role cannot read or
   write `audit_log` and cannot read `admin_audit_log`; it still writes only the
   `admin_*` tables.
+## 2026-12-15 (issue #47, code review fixes)
+
+- CodeRabbit comments on #68 were checked against the code; all six held and
+  were fixed: decisions bound to the loaded submission (new migration
+  `20261215070000_admin_review_decision_binding`), full text of both versions
+  when a diff is too long, messages for generic failures, price warning only when
+  the price really changes, own-key message lookups, and the archived-prompt
+  wording. The queue tests now follow cursors. The new migration is not applied
+  to production yet.

@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { collapseDiff, diffLines, hasChanges, MAX_DIFF_LINES } from "@/lib/review/diff";
-import { approveSchema, cleanNote, isBlank, NOTE_MAX, rejectSchema, requestChangesSchema, reviewErrorKey, REVIEW_ERRORS } from "@/lib/review/decision";
+import { approvalNotice, approveSchema, cleanNote, DECISION_NOTICES, GENERIC_ERRORS, messageFor, isBlank, NOTE_MAX, rejectSchema, requestChangesSchema, reviewErrorKey, REVIEW_ERRORS } from "@/lib/review/decision";
 import { decodeCursor, encodeCursor, isOverdue, parseQueueFilters, queueQuery, waitingLabel } from "@/lib/review/queue";
 
 const ID = "01a27a23-49d4-7e61-8fef-08ef1b654c6c";
+const AT = "2026-12-15T10:00:00.000Z";
 
 describe("line diff", () => {
   it("marks added, removed and unchanged lines", () => {
@@ -79,19 +80,19 @@ describe("queue filters", () => {
 
 describe("decision forms", () => {
   it("approve takes an optional note and refuses extra keys", () => {
-    assert.ok(approveSchema.safeParse({ revisionId: ID }).success);
-    assert.equal(approveSchema.safeParse({ revisionId: "not-a-uuid" }).success, false);
-    assert.equal(approveSchema.safeParse({ revisionId: ID, note: "x".repeat(NOTE_MAX + 1) }).success, false);
-    assert.equal(approveSchema.safeParse({ revisionId: ID, reviewer: "someone-else" }).success, false, "the reviewer is never taken from the form");
+    assert.ok(approveSchema.safeParse({ revisionId: ID, submittedAt: AT }).success);
+    assert.equal(approveSchema.safeParse({ revisionId: "not-a-uuid", submittedAt: AT }).success, false);
+    assert.equal(approveSchema.safeParse({ revisionId: ID, submittedAt: AT, note: "x".repeat(NOTE_MAX + 1) }).success, false);
+    assert.equal(approveSchema.safeParse({ revisionId: ID, submittedAt: AT, reviewer: "someone-else" }).success, false, "the reviewer is never taken from the form");
   });
   it("request changes caps both notes", () => {
-    assert.ok(requestChangesSchema.safeParse({ revisionId: ID, note: "Add an example." }).success);
-    assert.equal(requestChangesSchema.safeParse({ revisionId: ID, note: "ok", internalNote: "x".repeat(NOTE_MAX + 1) }).success, false);
+    assert.ok(requestChangesSchema.safeParse({ revisionId: ID, submittedAt: AT, note: "Add an example." }).success);
+    assert.equal(requestChangesSchema.safeParse({ revisionId: ID, submittedAt: AT, note: "ok", internalNote: "x".repeat(NOTE_MAX + 1) }).success, false);
   });
   it("reject needs the explicit confirmation", () => {
-    assert.equal(rejectSchema.safeParse({ revisionId: ID, note: "Spam." }).success, false);
-    assert.equal(rejectSchema.safeParse({ revisionId: ID, note: "Spam.", confirm: "no" }).success, false);
-    assert.ok(rejectSchema.safeParse({ revisionId: ID, note: "Spam.", confirm: "yes" }).success);
+    assert.equal(rejectSchema.safeParse({ revisionId: ID, submittedAt: AT, note: "Spam." }).success, false);
+    assert.equal(rejectSchema.safeParse({ revisionId: ID, submittedAt: AT, note: "Spam.", confirm: "no" }).success, false);
+    assert.ok(rejectSchema.safeParse({ revisionId: ID, submittedAt: AT, note: "Spam.", confirm: "yes" }).success);
   });
   it("trims notes and sends an empty optional one as null", () => {
     assert.equal(cleanNote("  hi  "), "hi");
@@ -107,7 +108,7 @@ describe("decision forms", () => {
   });
 });
 
-import { changedFields, readPlaceholders, type Comparable } from "@/lib/review/changes";
+import { changedFields, priceChanged, readPlaceholders, type Comparable } from "@/lib/review/changes";
 
 describe("what changed in an update", () => {
   const base: Comparable = {
@@ -127,5 +128,48 @@ describe("what changed in an update", () => {
       { key: "people", label: "People", hint: "", example: "4" },
     ]);
     assert.equal(readPlaceholders(Array.from({ length: 80 }, () => ({ key: "k" }))).length, 50);
+  });
+});
+
+describe("review fixes from the code review", () => {
+  it("requires the submission time on every decision, as an ISO date", () => {
+    for (const schema of [approveSchema, requestChangesSchema, rejectSchema]) {
+      const base = { revisionId: ID, ...(schema === approveSchema ? {} : { note: "ok" }), ...(schema === rejectSchema ? { confirm: "yes" } : {}) };
+      assert.equal(schema.safeParse(base).success, false, "missing submittedAt");
+      assert.equal(schema.safeParse({ ...base, submittedAt: "yesterday" }).success, false);
+      assert.ok(schema.safeParse({ ...base, submittedAt: AT }).success);
+    }
+  });
+
+  it("looks messages up only by their own keys, never inherited ones", () => {
+    for (const key of ["__proto__", "constructor", "toString", "hasOwnProperty", "", undefined, ["review_stale"], 5]) {
+      assert.equal(messageFor(key), undefined, String(key));
+      assert.equal(messageFor(key, DECISION_NOTICES), undefined, String(key));
+    }
+    assert.equal(messageFor("review_stale")?.startsWith("This version was already decided"), true);
+    assert.equal(messageFor("approved", DECISION_NOTICES), DECISION_NOTICES.approved);
+  });
+
+  it("explains generic failures too, so a refused decision is never silent", () => {
+    for (const key of Object.keys(GENERIC_ERRORS)) assert.ok(messageFor(key), key);
+    assert.match(messageFor("rate_limited")!, /Nothing was decided/);
+    assert.match(messageFor("failed")!, /Nothing was decided/);
+  });
+
+  it("does not call an approval of an archived prompt published", () => {
+    assert.equal(approvalNotice("published"), "approved");
+    assert.equal(approvalNotice("archived"), "approved_archived");
+    assert.ok(!DECISION_NOTICES.approved_archived.includes("published"));
+  });
+
+  it("warns about a price change only when the price really changes", () => {
+    const free = { access: "free", priceMinor: null, currency: null };
+    const paid = { access: "paid", priceMinor: 9900, currency: "INR" };
+    assert.equal(priceChanged(free, { ...free }), false, "a title-only update copies the current price");
+    assert.equal(priceChanged(paid, { ...paid }), false);
+    assert.equal(priceChanged(paid, { ...paid, priceMinor: 14900 }), true);
+    assert.equal(priceChanged(paid, { ...paid, currency: "USD" }), true);
+    assert.equal(priceChanged(free, paid), true);
+    assert.equal(priceChanged(paid, free), true);
   });
 });
