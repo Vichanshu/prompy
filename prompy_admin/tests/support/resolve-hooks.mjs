@@ -14,6 +14,8 @@ function withExtension(path) {
 
 export async function resolve(specifier, context, next) {
   if (specifier === "server-only") return { url: stub, shortCircuit: true };
+  // Next.js ships CommonJS entry files; Node's ESM loader needs the extension.
+  if (/^next\/(server|headers|navigation)$/.test(specifier)) return next(`${specifier}.js`, context);
   let path = null;
   if (specifier.startsWith("@/")) path = root + specifier.slice(2);
   else if (/^\.\.?\//.test(specifier) && context.parentURL?.includes("/prompy_admin/")) {

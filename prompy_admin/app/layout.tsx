@@ -5,9 +5,9 @@ import "@fontsource/dm-sans/500.css";
 import "@fontsource/dm-sans/600.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/700.css";
-import { AdminShell } from "@/components/admin-shell";
 import "./globals.css";
 import "@/styles/shell.css";
+import "@/styles/auth.css";
 
 export const metadata: Metadata = {
   title: { default: "Prompy Admin", template: "%s · Prompy Admin" },
@@ -22,7 +22,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en">
       <body>
-        <AdminShell>{children}</AdminShell>
+        {children}
       </body>
     </html>
   );

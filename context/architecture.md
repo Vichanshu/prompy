@@ -293,8 +293,11 @@ Admin website (`prompy_admin/.env.example`, set in its own Vercel project):
 | Name | Purpose |
 | --- | --- |
 | `ADMIN_DB_ENVIRONMENT` | `production` or `test`; must match where the site runs (Vercel Production: `production`, Preview and local: `test`) |
-| `DATABASE_URL` | Connection for the limited role `prompy_admin_site` (issue #41, not used yet); Preview and local point at a Neon test branch, never production |
-| `ADMIN_URL` | Public origin of the admin website (issue #42, not used yet) |
+| `DATABASE_URL` | Connection for the limited role `prompy_admin_site` (issue #41; used by staff sign-in from #42); Preview and local point at a Neon test branch, never production |
+| `ADMIN_URL` | Public origin of the admin website, used in emailed links and as the trusted origin (https in production); falls back to Vercel's own URL variables on previews |
+| `ADMIN_AUTH_SECRET` | 32+ random characters; signs the admin sign-in cookies (separate from the app's secret). Separate Production and Preview values |
+| `RESEND_API_KEY` | Resend key that sends the sign-in codes, invites and resets (sending permission only) |
+| `ADMIN_EMAIL_FROM` | The sender line, for example `Prompy Admin <no-reply@prompy.tech>`; the domain must be verified in Resend |
 | `SEARCH_ADMIN_SECRET` | Same name as in the app's table above; used from issue #50 on, admin server only |
 
 Vercel also provides `VERCEL_URL` / `VERCEL_BRANCH_URL`, which previews use as

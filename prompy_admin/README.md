@@ -4,7 +4,17 @@ The separate admin website for Prompy (issues #39 to #58). Plan and security
 model: `../context/admin-website-plan.md`. It shares the Neon database with
 `../prompy/` and never changes the schema: migrations live only in `../prompy/prisma/migrations`.
 
-State: scaffold only (issue #40). One page, no staff sign-in, no data.
+State: staff sign-in (issue #42) is built; there are still no data pages. Staff
+sign in with email and password, then a 6-digit code emailed through Resend.
+Only the superadmin invites people and chooses who is a reviewer or an admin.
+Security details: `../context/security.md` ("Admin website sign-in").
+
+### First sign-in (the owner, once per database)
+
+1. In `../prompy/`: `npm run auth:set-role -- <your email> superadmin` (the account must exist with a verified email).
+2. Here: `BOOTSTRAP_DATABASE_URL="<owner connection string>" ADMIN_URL="<admin address>" npm run admin:bootstrap -- <your email>`.
+   It prints a single-use link (24 hours) to choose a password. Run it again to recover a locked-out superadmin.
+3. Sign in; the code arrives by email. Invite others from the Staff page.
 
 ## Run it
 
@@ -20,6 +30,8 @@ npm run dev                  # http://localhost:3100
 | `npm run typecheck` | Type check |
 | `npm test` | Unit tests (Node's built-in runner) |
 | `npm run build` | Production build |
+| `npm run test:db` | End-to-end sign-in tests against a Neon **test branch** (`DATABASE_URL`); never run against production |
+| `npm run admin:bootstrap -- <email>` | Owner-only: create the superadmin's login and print the invite link |
 | `npm run db:generate` | Regenerate the Prisma client after the app's schema changes |
 
 ## Rules

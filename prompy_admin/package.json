@@ -9,13 +9,16 @@
     "typecheck": "tsc --noEmit",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --import ./tests/support/register.mjs --test \"tests/unit/**/*.test.ts\"",
     "postinstall": "node scripts/generate-client.mjs",
-    "db:generate": "node scripts/generate-client.mjs"
+    "db:generate": "node scripts/generate-client.mjs",
+    "test:db": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --import ./tests/support/register.mjs --test --test-concurrency=1 \"tests/integration/**/*.test.ts\"",
+    "admin:bootstrap": "node scripts/bootstrap-superadmin.mjs"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "better-auth": "^1.7.30",
     "lucide-react": "^0.468.0",
     "next": "^16.5.1",
     "pg": "^8.23.1",

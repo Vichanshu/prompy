@@ -87,3 +87,13 @@ library).
 Stars, the private library, drafts and reports still use browser-local demo data
 until their server APIs are built on the Prisma tables. Two-factor sign-in,
 passkeys, account deletion and email change are not enabled.
+
+## Email delivery (verification and password reset)
+
+The app sends through Resend when `RESEND_API_KEY` and `EMAIL_FROM` are set in
+its Vercel project (Production, and Preview if previews should send). Set
+`EMAIL_FROM` to a sender on a domain verified in Resend, for example
+`Prompy <no-reply@prompy.tech>`. Without them, production refuses to send (sign-up
+says email is unavailable) and local development prints the message to the
+console. The admin website uses its own `RESEND_API_KEY` and `ADMIN_EMAIL_FROM`
+(see `context/architecture.md`), so each site's key can be revoked on its own.

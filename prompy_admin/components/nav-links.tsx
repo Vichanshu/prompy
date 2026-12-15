@@ -2,17 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard } from "lucide-react";
-import { isActive, NAV_ITEMS } from "@/lib/nav";
+import { LayoutDashboard, UsersRound } from "lucide-react";
+import { isActive, type NavItem } from "@/lib/nav";
 
-const ICONS = { overview: LayoutDashboard } as const;
+const ICONS = { overview: LayoutDashboard, staff: UsersRound } as const;
 
-export function NavLinks() {
+export function NavLinks({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Admin sections" className="admin-nav">
       <ul>
-        {NAV_ITEMS.map((item) => {
+        {items.map((item) => {
           const Icon = ICONS[item.icon];
           const active = isActive(pathname, item.href);
           return (

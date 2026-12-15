@@ -1,13 +1,14 @@
-// Usage: npm run auth:set-role -- <email> <user|reviewer|admin>
+// Usage: npm run auth:set-role -- <email> <user|reviewer|admin|superadmin>
 // Grants a role directly in the database, e.g. to create the first admin.
-// After that, admins can manage roles from the separate admin site.
+// `superadmin` can be set only here: no screen on the admin site grants it.
+// After that, the superadmin manages reviewers and admins from the admin site.
 import { config } from "dotenv";
 import pg from "pg";
 
 config({ path: ".env.local", quiet: true });
 config({ quiet: true });
 
-const ROLES = ["user", "reviewer", "admin"];
+const ROLES = ["user", "reviewer", "admin", "superadmin"];
 const [email, role] = process.argv.slice(2);
 if (!email || !ROLES.includes(role)) {
   console.error(`Usage: npm run auth:set-role -- <email> <${ROLES.join("|")}>`);

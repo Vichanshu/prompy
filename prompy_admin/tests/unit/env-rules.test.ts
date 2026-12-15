@@ -47,3 +47,26 @@ test("secret-looking NEXT_PUBLIC_ variables are refused, without printing values
   assert.ok(!found[0].includes("hunter2"));
   assert.equal(checkEnv({ NODE_ENV: "development", NEXT_PUBLIC_SITE_NAME: "Admin" }).ok, true);
 });
+
+import { checkAuthSecret, resolveBaseUrl } from "@/lib/server/env-rules";
+
+test("the admin address comes from configuration, never a request", () => {
+  assert.equal(resolveBaseUrl({ ADMIN_URL: "https://admin.prompy.tech/" }), "https://admin.prompy.tech");
+  assert.equal(resolveBaseUrl({ ADMIN_URL: "admin.prompy.tech" }), "https://admin.prompy.tech");
+  assert.equal(resolveBaseUrl({ VERCEL_ENV: "production", VERCEL_PROJECT_PRODUCTION_URL: "prompy-admin.vercel.app" }), "https://prompy-admin.vercel.app");
+  assert.equal(resolveBaseUrl({ VERCEL_ENV: "preview", VERCEL_BRANCH_URL: "prompy-admin-git-x.vercel.app" }), "https://prompy-admin-git-x.vercel.app");
+  assert.equal(resolveBaseUrl({ NODE_ENV: "development" }), "http://localhost:3100");
+});
+
+test("a production address must be set and use https", () => {
+  assert.throws(() => resolveBaseUrl({ VERCEL_ENV: "production" }), /ADMIN_URL is not set/);
+  assert.throws(() => resolveBaseUrl({ NODE_ENV: "production" }), /ADMIN_URL is not set/);
+  assert.throws(() => resolveBaseUrl({ ADMIN_URL: "http://admin.prompy.tech", NODE_ENV: "production" }), /https/);
+  assert.throws(() => resolveBaseUrl({ ADMIN_URL: "http://localhost:3100", NODE_ENV: "production" }), /https/);
+});
+
+test("the auth secret must be long, and an error never prints it", () => {
+  assert.throws(() => checkAuthSecret(undefined), /ADMIN_AUTH_SECRET/);
+  assert.throws(() => checkAuthSecret("too-short"), (error: Error) => !error.message.includes("too-short"));
+  assert.equal(checkAuthSecret("x".repeat(32)), "x".repeat(32));
+});

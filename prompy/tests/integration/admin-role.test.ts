@@ -22,8 +22,25 @@ const connectionString = (process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? 
 const pool = new pg.Pool({ connectionString, max: 2 });
 pool.on("error", () => {});
 
+// The staff login tables (issue #42): the one place the role may write. The role
+// can read all of them too (Better Auth needs the password and code hashes to
+// sign people in), so they are checked separately from the admin views.
+const AUTH_WRITES: Record<string, string[]> = {
+  admin_account: ["INSERT", "SELECT", "UPDATE"],
+  admin_auth_event: ["INSERT", "SELECT"],
+  admin_invite: ["INSERT", "SELECT", "UPDATE"],
+  admin_rate_limit: ["DELETE", "INSERT", "SELECT", "UPDATE"],
+  admin_session: ["DELETE", "INSERT", "SELECT", "UPDATE"],
+  admin_two_factor: ["INSERT", "SELECT", "UPDATE"],
+  admin_user: ["INSERT", "SELECT", "UPDATE"],
+  admin_verification: ["DELETE", "INSERT", "SELECT", "UPDATE"],
+};
+
 // Everything the role may read. Keep in step with docs/admin-database.md.
 const READABLE = [
+  ...Object.keys(AUTH_WRITES),
+  "admin_staff_access",
+  "admin_staff_list",
   "admin_order_overview",
   "admin_payment_log",
   "admin_prompt_overview",
@@ -43,9 +60,12 @@ const READABLE = [
 
 // Every function the role may run.
 const RUNNABLE = [
+  "prompy_admin_invite_staff",
   "prompy_admin_read_revision_body",
+  "prompy_admin_remove_staff",
   "prompy_admin_search_reindex",
   "prompy_admin_search_retry_failed",
+  "prompy_admin_set_staff_role",
   "prompy_moderation_archive",
   "prompy_moderation_restore",
   "prompy_review_approve",
@@ -148,20 +168,53 @@ describe("the admin role", () => {
     assert.deepEqual(readable, [...READABLE].sort());
   });
 
-  it("has no write, truncate, reference or trigger right on any table or view", async () => {
+  it("writes only the staff login tables, with exactly the listed rights", async () => {
+    const rights = (
+      await pool.query(
+        `SELECT c.relname,
+                array_remove(ARRAY[
+                  CASE WHEN has_table_privilege($1, c.oid, 'SELECT') THEN 'SELECT' END,
+                  CASE WHEN has_table_privilege($1, c.oid, 'INSERT') THEN 'INSERT' END,
+                  CASE WHEN has_table_privilege($1, c.oid, 'UPDATE') THEN 'UPDATE' END,
+                  CASE WHEN has_table_privilege($1, c.oid, 'DELETE') THEN 'DELETE' END
+                ], NULL) AS rights
+           FROM pg_class c
+          WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
+            AND (has_table_privilege($1, c.oid, 'INSERT') OR has_table_privilege($1, c.oid, 'UPDATE')
+              OR has_table_privilege($1, c.oid, 'DELETE'))
+          ORDER BY c.relname`,
+        [ROLE],
+      )
+    ).rows;
+    const actual = Object.fromEntries(rights.map((row) => [row.relname, [...row.rights].sort()]));
+    assert.deepEqual(actual, AUTH_WRITES);
+  });
+
+  it("has no truncate, reference or trigger right, no column-level write, and no write on any view", async () => {
     const writable = (
       await pool.query(
         `SELECT c.relname FROM pg_class c
           WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'v', 'm', 'p', 'f')
+            AND c.relname <> ALL ($2)
             AND (has_table_privilege($1, c.oid, 'INSERT') OR has_table_privilege($1, c.oid, 'UPDATE')
               OR has_table_privilege($1, c.oid, 'DELETE') OR has_table_privilege($1, c.oid, 'TRUNCATE')
               OR has_table_privilege($1, c.oid, 'REFERENCES') OR has_table_privilege($1, c.oid, 'TRIGGER')
               OR has_any_column_privilege($1, c.oid, 'INSERT') OR has_any_column_privilege($1, c.oid, 'UPDATE')
               OR has_any_column_privilege($1, c.oid, 'REFERENCES'))`,
-        [ROLE],
+        [ROLE, Object.keys(AUTH_WRITES)],
       )
     ).rows;
     assert.deepEqual(writable, []);
+    const extra = (
+      await pool.query(
+        `SELECT c.relname FROM pg_class c
+          WHERE c.relnamespace = 'public'::regnamespace AND c.relname = ANY ($2)
+            AND (has_table_privilege($1, c.oid, 'TRUNCATE') OR has_table_privilege($1, c.oid, 'REFERENCES')
+              OR has_table_privilege($1, c.oid, 'TRIGGER'))`,
+        [ROLE, Object.keys(AUTH_WRITES)],
+      )
+    ).rows;
+    assert.deepEqual(extra, []);
   });
 
   it("has no right on any sequence and cannot create objects", async () => {
@@ -297,7 +350,8 @@ describe("admin views", () => {
     const columns = (
       await pool.query(
         `SELECT table_name, column_name FROM information_schema.columns
-          WHERE table_schema = 'public' AND table_name LIKE 'admin\\_%'`,
+          WHERE table_schema = 'public' AND table_name LIKE 'admin\\_%'
+            AND table_name IN (SELECT table_name FROM information_schema.views WHERE table_schema = 'public')`,
       )
     ).rows;
     assert.ok(columns.length > 0);

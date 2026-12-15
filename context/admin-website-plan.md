@@ -71,9 +71,12 @@ GitHub repo
   admin` in `prompy/`, then creates their admin-site login with a CLI script;
   later staff are invited by an admin, who sets the person's role and sends a
   single-use link that expires in 24 hours.
-- **Email and password plus mandatory TOTP two-factor** (Better Auth
-  `twoFactor` plugin), with one-time backup codes. Passkeys optional later.
-  No social login on the admin site.
+- **Email and password plus a mandatory emailed one-time code** (Better Auth
+  `twoFactor` plugin, OTP option; owner's decision 2026-12-15: no authenticator
+  app, no backup codes), sent through Resend. Passkeys optional later. No
+  social login on the admin site. Recovery: the superadmin sends a new invite;
+  if it is the superadmin, the owner re-sets the account with the owner
+  connection.
 - **Sessions:** 8 hours absolute, 30 minutes idle, database-backed with no
   cookie cache, cookie `__Host-` prefixed, `Secure`, `HttpOnly`,
   `SameSite=Strict`. Changing role, banning, disabling a staff login or
@@ -228,9 +231,9 @@ Each is its own migration inside the issue that needs it:
 
 ## 10. Open questions (recommended answer first)
 
-1. **Staff sign-in:** email + password + mandatory TOTP, invite-only, separate
-   admin login tables linked to the Prompy account. *(Alternative: sign in with
-   the Prompy account itself plus TOTP.)*
+1. **Staff sign-in:** decided: email + password + emailed code, invite-only,
+   separate admin login tables linked to the Prompy account, plus a fourth
+   role `superadmin` that alone manages who is a reviewer or an admin.
 2. **Roles:** decided by the owner on 2026-12-14: `user`, `reviewer`,
    `admin` (section 4). Open: may reviewers take prompts down? Recommended yes,
    with restore left to admins.

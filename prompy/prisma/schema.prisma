@@ -211,6 +211,8 @@ model User {
   auditEntries      AuditLog[]
   following         Follow[]         @relation("FollowFollower")
   followers         Follow[]         @relation("FollowFollowee")
+  /// The admin website login of a staff member (issue #42), if they have one.
+  adminUser         AdminUser?
 
   @@map("user")
 }
@@ -792,6 +794,168 @@ model AuditLog {
   @@index([targetType, targetId, createdAt])
   @@index([actorId, createdAt])
   @@map("audit_log")
+}
+
+// ---------------------------------------------------------------------------
+// Admin website staff sign-in (issue #42)
+//
+// A staff login is its own set of tables, so a member session is never valid on
+// the admin website and the reverse. Each login points at one Prompy account;
+// the role is always read from "user"."role" and never copied here. The admin
+// database role writes only these tables (docs/admin-database.md).
+// ---------------------------------------------------------------------------
+
+/// Staff login. Linked to one Prompy account; email mirrors that account's email.
+model AdminUser {
+  id               String    @id
+  name             String
+  email            String    @unique
+  emailVerified    Boolean   @default(true) @map("email_verified")
+  image            String?
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// Always true: a CHECK refuses false, so a password alone never opens a session.
+  twoFactorEnabled Boolean   @default(true) @map("two_factor_enabled")
+  prompyUserId     String    @unique @map("prompy_user_id")
+  /// Consecutive wrong passwords; reset on a good sign-in.
+  failedSignIns    Int       @default(0) @map("failed_sign_ins")
+  lockedUntil      DateTime? @map("locked_until") @db.Timestamptz(3)
+  lastSignInAt     DateTime? @map("last_sign_in_at") @db.Timestamptz(3)
+  disabledAt       DateTime? @map("disabled_at") @db.Timestamptz(3)
+  /// The Prompy account that invited this login (a superadmin).
+  invitedBy        String?   @map("invited_by")
+
+  prompyUser User            @relation(fields: [prompyUserId], references: [id], onDelete: Cascade)
+  sessions   AdminSession[]
+  accounts   AdminAccount[]
+  twoFactors AdminTwoFactor[]
+  invites    AdminInvite[]
+  events     AdminAuthEvent[]
+
+  @@map("admin_user")
+}
+
+model AdminSession {
+  id          String    @id
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  token       String    @unique
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ipAddress   String?   @map("ip_address")
+  userAgent   String?   @map("user_agent")
+  userId      String    @map("user_id")
+  /// Last request; a session idle for 30 minutes is refused.
+  lastSeenAt  DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  /// When an email code last proved this person is present (step-up for risky actions).
+  stepUpAt    DateTime? @map("step_up_at") @db.Timestamptz(3)
+
+  user AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("admin_session")
+}
+
+model AdminAccount {
+  id                    String    @id
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(3)
+  scope                 String?
+  /// Password hash. Staff sign in with a password only (providerId "credential").
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("admin_account")
+}
+
+/// Better Auth's short-lived values: the sign-in challenge and the emailed code (hashed).
+model AdminVerification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("admin_verification")
+}
+
+/// Better Auth's two-factor record. Staff use emailed codes only, so the secret is
+/// a placeholder; the row exists so wrong codes count toward an account lockout.
+model AdminTwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String    @map("backup_codes")
+  userId                  String    @map("user_id")
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0) @map("failed_verification_count")
+  lockedUntil             DateTime? @map("locked_until") @db.Timestamptz(3)
+
+  user AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId])
+  @@map("admin_two_factor")
+}
+
+/// Sign-in request counters, shared by every server instance.
+model AdminRateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt @map("last_request")
+
+  @@map("admin_rate_limit")
+}
+
+/// Single-use links: an invite to set a first password, or a password reset.
+/// Only the SHA-256 of the token is stored.
+model AdminInvite {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  adminUserId String    @map("admin_user_id")
+  /// invite or reset.
+  kind        String
+  tokenHash   String    @unique @map("token_hash")
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt      DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  adminUser AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminUserId, kind])
+  @@map("admin_invite")
+}
+
+/// Append-only record of staff sign-in activity. Kept 180 days.
+/// No email address is stored: unknown addresses appear only as a hash.
+model AdminAuthEvent {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  occurredAt     DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  eventType      String   @map("event_type")
+  adminUserId    String?  @map("admin_user_id")
+  /// SHA-256 of the lower-cased email that was typed.
+  identifierHash String?  @map("identifier_hash")
+  ipAddress      String?  @map("ip_address")
+  userAgent      String?  @map("user_agent")
+  /// A short code such as "wrong_password" or "locked", never free text.
+  reason         String?
+
+  adminUser AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@index([occurredAt])
+  @@index([adminUserId, occurredAt])
+  @@index([identifierHash, occurredAt])
+  @@map("admin_auth_event")
 }
 
 // ---------------------------------------------------------------------------

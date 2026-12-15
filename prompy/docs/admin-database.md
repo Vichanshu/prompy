@@ -17,7 +17,8 @@ Plan and security model: `context/admin-website-plan.md` (issue #41).
   = 30s`, `lock_timeout = 5s`, `search_path = public`. They apply when the role
   logs in.
 - No `CREATE` on the `public` schema, no sequence rights, no table rights except
-  the `SELECT` grants below, no `prisma migrate`.
+  the `SELECT` grants below and the staff login tables (next section), no
+  `prisma migrate`.
 - Views run with their owner's rights, so the role reads a view without any right
   on the tables behind it. Every view lists its columns by name, so a column added
   to a table later is not exposed by accident, and uses `security_barrier`.
@@ -73,6 +74,30 @@ The commerce views return no rows until payments are connected (issue #15).
 | `review_queue`, `review_history` | issue #11, `docs/review-admin.md` | review queue and decisions |
 | `search_index_status`, `search_embedding_jobs`, `search_embedding_log` | issue #9, `docs/search.md` | embedding status, jobs and logs per prompt |
 | `hub`, `tag` | issue #6 | public taxonomy data; changes go through functions added in #49, not table grants |
+
+### Read and write: the staff login tables (issue #42, migration `20261215030000_admin_staff_sign_in`)
+
+The one exception to "no table writes". Better Auth must create sessions and
+one-time codes, so the role has exactly these rights on the eight `admin_*`
+tables, and on no member or content table:
+
+| Table | Rights |
+| --- | --- |
+| `admin_user`, `admin_account`, `admin_two_factor`, `admin_invite` | SELECT, INSERT, UPDATE |
+| `admin_session`, `admin_verification`, `admin_rate_limit` | SELECT, INSERT, UPDATE, DELETE |
+| `admin_auth_event` | SELECT, INSERT (append-only: a trigger refuses UPDATE and DELETE, apart from the foreign key clearing its link when a login is deleted) |
+
+Read-only views: `admin_staff_access` (is this login still allowed in: role,
+ban and email read from the Prompy account on every request) and
+`admin_staff_list` (the superadmin's staff page, no password hash).
+`admin_account` holds the staff password hash and `admin_verification` holds
+hashed one-time codes: they are readable because signing people in needs them,
+so this role's connection string is as sensitive as a password store.
+
+Audited functions, superadmin only (they check the actor, write `audit_log`):
+`prompy_admin_invite_staff`, `prompy_admin_set_staff_role`,
+`prompy_admin_remove_staff`. The owner-only `prompy_admin_purge_auth_events(days)`
+deletes sign-in records older than 180 days (not granted to the role).
 
 ### Run: audited functions (all `SECURITY DEFINER`, `search_path = public, pg_temp`, EXECUTE revoked from PUBLIC)
 

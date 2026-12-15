@@ -57,3 +57,47 @@ export function checkEnv(source: EnvSource): EnvCheck {
   if (problems.length) return { ok: false, problems };
   return { ok: true, dbEnvironment: (declared ?? "test") as DbEnvironment };
 }
+
+type Source = Record<string, string | undefined>;
+
+/**
+ * The address the site is served at, used in emailed links and as the trusted
+ * origin. Never taken from a request header (that would let a forged Host
+ * header point an invite link elsewhere). ADMIN_URL wins; otherwise Vercel's
+ * own variables; local development falls back to http://localhost:3100.
+ * Production must be https.
+ */
+export function resolveBaseUrl(source: Source): string {
+  const clean = (value: string | undefined) => value?.trim().replace(/\/+$/, "") || undefined;
+  const withScheme = (host: string) => (/^https?:\/\//.test(host) ? host : `https://${host}`);
+  const explicit = clean(source.ADMIN_URL);
+  const vercelEnv = source.VERCEL_ENV;
+  let url: string | undefined;
+  if (explicit) url = withScheme(explicit);
+  else if (vercelEnv === "production") {
+    const host = clean(source.VERCEL_PROJECT_PRODUCTION_URL);
+    url = host ? withScheme(host) : undefined;
+  } else if (vercelEnv === "preview") {
+    const host = clean(source.VERCEL_BRANCH_URL) ?? clean(source.VERCEL_URL);
+    url = host ? withScheme(host) : undefined;
+  } else if (source.NODE_ENV !== "production") url = "http://localhost:3100";
+
+  if (!url) throw new Error("ADMIN_URL is not set.");
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error("ADMIN_URL is not a valid address.");
+  }
+  const local = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+  if (parsed.protocol !== "https:" && !(local && source.NODE_ENV !== "production")) {
+    throw new Error("ADMIN_URL must use https.");
+  }
+  return parsed.origin;
+}
+
+/** The auth secret must be long and random; only its length is checked here. */
+export function checkAuthSecret(value: string | undefined): string {
+  if (!value || value.length < 32) throw new Error("ADMIN_AUTH_SECRET must be set to at least 32 characters.");
+  return value;
+}

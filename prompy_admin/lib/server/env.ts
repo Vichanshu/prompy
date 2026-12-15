@@ -1,6 +1,6 @@
 import "server-only";
 
-import { checkEnv, type DbEnvironment } from "./env-rules";
+import { checkAuthSecret, checkEnv, resolveBaseUrl, type DbEnvironment } from "./env-rules";
 
 const read = (name: string) => process.env[name]?.trim() || undefined;
 
@@ -26,4 +26,15 @@ export function requireDatabaseUrl(): string {
   const value = read("DATABASE_URL");
   if (!value) throw new Error("DATABASE_URL is not set.");
   return value;
+}
+
+/** Staff sign-in configuration. Fails by variable name only, never prints a value. */
+export function authEnv() {
+  adminEnv();
+  return {
+    secret: checkAuthSecret(read("ADMIN_AUTH_SECRET")),
+    baseUrl: resolveBaseUrl(process.env),
+    resendApiKey: read("RESEND_API_KEY"),
+    emailFrom: read("ADMIN_EMAIL_FROM"),
+  };
 }

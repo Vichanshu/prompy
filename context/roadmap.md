@@ -52,7 +52,7 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 | --- | --- | --- | --- | --- |
 | 40 | Scaffold the prompy_admin app and its deploy | A Foundation | P0 | Built (PR 60 merged into `admin-website-plan`; reaches `main` with the deploy-by-folder PR). Needs the Vercel project, `VERCEL_ADMIN_PROJECT_ID` and env vars from the owner before it deploys |
 | 41 | Least-privilege database role and admin views | A Foundation | P0 | Done (PR 63 merged; both migrations applied to production 2026-12-15 after a backup branch; the role has no password yet, the owner sets it in the Neon console when the admin site connects in #45) |
-| 42 | Staff sign-in with mandatory two-factor | A Foundation | P0 | #41 |
+| 42 | Staff sign-in with mandatory two-factor | A Foundation | P0 | PR open (email-code two-factor through Resend, new `superadmin` role, invite-only). Migration `20261215030000_admin_staff_sign_in` tested on a Neon test branch; not applied to production until the owner approves |
 | 43 | Staff roles, permission checks and audited actions | A Foundation | P0 | #42 |
 | 44 | Audit log viewer | A Foundation | P1 | #43 |
 | 45 | User directory and user details with login methods | B Users and content | P0 | #43 |

@@ -75,8 +75,8 @@ new work can avoid them up front.
       `test` on previews and local runs, else the site answers 503
       (`lib/server/env-rules.ts`). No secret-looking `NEXT_PUBLIC_` variable.
       Error pages show a digest, never the error text. The admin site runs no
-      migrations. Staff sign-in, permissions and the audited write pipeline
-      come with #42 and #43; add their checklist items then.
+      migrations. Staff sign-in is the next item; permissions and the audited
+      write pipeline come with #43.
 - [ ] **Admin database role** (`prompy_admin_site`, issue #41). The admin
       site connects only with this role, never the owner string. It reads
       named views with named columns (no password, token, payload or prompt
@@ -90,6 +90,36 @@ new work can avoid them up front.
       only through audited admin-only wrappers. Any new admin grant is a new migration plus a line in
       `prompy/docs/admin-database.md` and in `tests/integration/admin-role.test.ts`;
       payment webhook payloads are never exposed, only the summary view.
+- [ ] **Admin website sign-in** (issue #42, Better Auth, tables `admin_*`
+      separate from the member tables, so a member session is never valid
+      here). Invite-only: no sign-up. A login exists only for a Prompy
+      account whose role is reviewer, admin or superadmin; the role is read
+      from `user.role` (view `admin_staff_access`) on **every request**, so a
+      demotion, ban or email change ends access at once (a trigger also
+      deletes the sessions). Two steps: email and password, then a 6-digit
+      code emailed through Resend (5 minutes, single use, stored hashed, 5
+      wrong tries kill it, 10 wrong in a row lock the login 15 minutes, one
+      email a minute and five an hour per login). No authenticator app and no
+      backup codes. The password alone never creates a session
+      (`two_factor_enabled` is CHECK-forced true, and the flow refuses a
+      session that has no second step). 5 wrong passwords lock the login 15
+      minutes, doubling to a day. Same answer and similar work for an unknown
+      email, a member without a login, a locked or demoted login (no user
+      enumeration). Sessions 8 hours absolute, 30 minutes idle, no cookie
+      cache, `__Host-` `Secure` `HttpOnly` `SameSite=Strict` cookies. No public
+      `/api/auth` route: Better Auth is only called from our own functions,
+      behind our limits, which are kept in the database (`admin_rate_limit`).
+      Risky actions need a code confirmed in the last 10 minutes (step-up).
+      Emailed links use `ADMIN_URL`, never a request header; invite (24 h) and
+      reset (60 min) tokens are 256-bit, single use, stored only as a hash.
+      Only the superadmin (set only by the owner with `npm run auth:set-role`)
+      can invite staff or change reviewer/admin roles, through audited
+      database functions; nobody can change the superadmin. Sign-in activity
+      goes to the append-only `admin_auth_event` (email only as a hash, kept 180
+      days). The admin role may write only the `admin_*` login tables
+      (`tests/integration/admin-role.test.ts` lists them). Mailbox compromise
+      plus the password is the weak point: staff mailboxes need their own
+      two-step sign-in.
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern

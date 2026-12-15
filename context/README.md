@@ -11,7 +11,7 @@ Prompy from the repository alone. Read these in order:
 | [architecture.md](architecture.md) | Stack, repo layout, data model, auth, deploys, environment variables (names only) |
 | [decisions.md](decisions.md) | Decision log: date, decision, reason |
 | [roadmap.md](roadmap.md) | Issues #1 to #20, the admin website issues #39 to #58, and their status |
-| [admin-website-plan.md](admin-website-plan.md) | Plan and security model for the separate admin website in `prompy_admin/` (proposed) |
+| [admin-website-plan.md](admin-website-plan.md) | Plan and security model for the separate admin website in `prompy_admin/` (staff sign-in decided: email code, superadmin) |
 | [chat.md](chat.md) | Dated digest of the project conversation and what was decided |
 
 Deeper references that already live next to the code:
