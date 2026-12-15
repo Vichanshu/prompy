@@ -180,16 +180,21 @@ export async function readBodies(revisionId: string, actorPrompyUserId: string):
   return rows.map((row) => ({ kind: row.kind, variantId: row.variant_id, modelName: row.model_name, body: row.body }));
 }
 
-export async function approveRevision(input: { revisionId: string; reviewerId: string; note: string | null }): Promise<string> {
+/**
+ * The three decisions run through the bound database wrappers: `submittedAt` is the
+ * submission time the reviewer's page showed, and a version that was withdrawn and
+ * submitted again since then is refused as stale.
+ */
+export async function approveRevision(input: { revisionId: string; reviewerId: string; note: string | null; submittedAt: Date }): Promise<string> {
   const rows = await db.$queryRaw<{ status: string }[]>`
-    SELECT "prompy_review_approve"(${input.revisionId}::uuid, ${input.reviewerId}, ${input.note})::text AS "status"`;
+    SELECT "prompy_admin_review_approve"(${input.revisionId}::uuid, ${input.reviewerId}, ${input.note}, ${input.submittedAt}::timestamptz)::text AS "status"`;
   return rows[0]?.status ?? "";
 }
 
-export async function requestChanges(input: { revisionId: string; reviewerId: string; note: string; internalNote: string | null }) {
-  await db.$executeRaw`SELECT "prompy_review_request_changes"(${input.revisionId}::uuid, ${input.reviewerId}, ${input.note}, ${input.internalNote})`;
+export async function requestChanges(input: { revisionId: string; reviewerId: string; note: string; internalNote: string | null; submittedAt: Date }) {
+  await db.$executeRaw`SELECT "prompy_admin_review_request_changes"(${input.revisionId}::uuid, ${input.reviewerId}, ${input.note}, ${input.internalNote}, ${input.submittedAt}::timestamptz)`;
 }
 
-export async function rejectRevision(input: { revisionId: string; reviewerId: string; note: string; internalNote: string | null }) {
-  await db.$executeRaw`SELECT "prompy_review_reject"(${input.revisionId}::uuid, ${input.reviewerId}, ${input.note}, ${input.internalNote})`;
+export async function rejectRevision(input: { revisionId: string; reviewerId: string; note: string; internalNote: string | null; submittedAt: Date }) {
+  await db.$executeRaw`SELECT "prompy_admin_review_reject"(${input.revisionId}::uuid, ${input.reviewerId}, ${input.note}, ${input.internalNote}, ${input.submittedAt}::timestamptz)`;
 }

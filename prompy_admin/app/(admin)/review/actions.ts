@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { adminFormAction, finish } from "@/lib/server/admin-action";
 import { ActionError, type ActionResult } from "@/lib/server/action-core";
 import { approveRevision, rejectRevision, requestChanges } from "@/lib/server/review";
-import { approveSchema, cleanNote, DECISION_NOTICES, isBlank, rejectSchema, requestChangesSchema, REVIEW_ERRORS } from "@/lib/review/decision";
+import { approvalNotice, approveSchema, cleanNote, DECISION_NOTICES, isBlank, rejectSchema, requestChangesSchema, REVIEW_ERRORS } from "@/lib/review/decision";
 
 /**
  * The three review decisions. Each runs through adminFormAction (origin,
@@ -17,24 +17,25 @@ import { approveSchema, cleanNote, DECISION_NOTICES, isBlank, rejectSchema, requ
 const approve = adminFormAction({
   permission: "review.decide",
   schema: approveSchema,
-  handler: ({ revisionId, note }, actor) => approveRevision({ revisionId, reviewerId: actor.prompyUserId, note: cleanNote(note) }),
+  handler: ({ revisionId, note, submittedAt }, actor) =>
+    approveRevision({ revisionId, reviewerId: actor.prompyUserId, note: cleanNote(note), submittedAt: new Date(submittedAt) }),
 });
 
 const askForChanges = adminFormAction({
   permission: "review.decide",
   schema: requestChangesSchema,
-  async handler({ revisionId, note, internalNote }, actor) {
+  async handler({ revisionId, note, internalNote, submittedAt }, actor) {
     if (isBlank(note)) throw new ActionError("review_note_required", REVIEW_ERRORS.review_note_required);
-    await requestChanges({ revisionId, reviewerId: actor.prompyUserId, note: note.trim(), internalNote: cleanNote(internalNote) });
+    await requestChanges({ revisionId, reviewerId: actor.prompyUserId, note: note.trim(), internalNote: cleanNote(internalNote), submittedAt: new Date(submittedAt) });
   },
 });
 
 const reject = adminFormAction({
   permission: "review.decide",
   schema: rejectSchema,
-  async handler({ revisionId, note, internalNote }, actor) {
+  async handler({ revisionId, note, internalNote, submittedAt }, actor) {
     if (isBlank(note)) throw new ActionError("review_note_required", REVIEW_ERRORS.review_note_required);
-    await rejectRevision({ revisionId, reviewerId: actor.prompyUserId, note: note.trim(), internalNote: cleanNote(internalNote) });
+    await rejectRevision({ revisionId, reviewerId: actor.prompyUserId, note: note.trim(), internalNote: cleanNote(internalNote), submittedAt: new Date(submittedAt) });
   },
 });
 
@@ -51,7 +52,8 @@ function done(result: ActionResult<unknown>, formData: FormData, notice: keyof t
 }
 
 export async function approveAction(formData: FormData): Promise<void> {
-  done(await approve(formData), formData, "approved");
+  const result = await approve(formData);
+  done(result, formData, result.ok ? approvalNotice(result.data) : "approved");
 }
 
 export async function requestChangesAction(formData: FormData): Promise<void> {

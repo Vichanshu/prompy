@@ -9,11 +9,14 @@ export const NOTE_MAX = 2000;
 
 const revisionId = z.uuid();
 const note = z.string().max(NOTE_MAX);
+/** The submission time the reviewer's page showed; a version submitted again since is refused as stale. */
+const submittedAt = z.iso.datetime();
 
-export const approveSchema = z.strictObject({ revisionId, note: note.optional().default("") });
+export const approveSchema = z.strictObject({ revisionId, submittedAt, note: note.optional().default("") });
 
 export const requestChangesSchema = z.strictObject({
   revisionId,
+  submittedAt,
   note,
   internalNote: note.optional().default(""),
 });
@@ -21,6 +24,7 @@ export const requestChangesSchema = z.strictObject({
 /** Rejecting is final, so the form must also carry the confirmation. */
 export const rejectSchema = z.strictObject({
   revisionId,
+  submittedAt,
   note,
   internalNote: note.optional().default(""),
   confirm: z.literal("yes"),
@@ -62,6 +66,26 @@ export function reviewErrorKey(error: unknown): ReviewErrorKey | null {
 
 export const DECISION_NOTICES = {
   approved: "Approved and published.",
+  approved_archived: "Approved. The prompt is archived by its owner, so it stays unlisted until they restore it.",
   changes_requested: "Sent back to the author with your note.",
   rejected: "Rejected. The author sees your note.",
 } as const;
+
+/** Messages for failures any admin action can return, so a refused decision is never silent. */
+export const GENERIC_ERRORS = {
+  forbidden: "You do not have permission to do that.",
+  wrong_origin: "That request did not come from this site.",
+  invalid_input: "Check the form and try again.",
+  rate_limited: "Too many changes in a short time. Wait a minute and try again. Nothing was decided.",
+  failed: "That did not work. Nothing was decided. Try again.",
+} as const;
+
+const SHOWN_ERRORS: Record<string, string> = { ...GENERIC_ERRORS, ...REVIEW_ERRORS };
+
+/** Looks a message up by a value from the address; only the fixed keys above match (never inherited ones like __proto__). */
+export function messageFor(key: unknown, messages: Record<string, string> = SHOWN_ERRORS): string | undefined {
+  return typeof key === "string" && Object.hasOwn(messages, key) ? messages[key] : undefined;
+}
+
+/** The notice for an approval: an owner-archived prompt is approved but not published. */
+export const approvalNotice = (status: string): keyof typeof DECISION_NOTICES => (status === "archived" ? "approved_archived" : "approved");

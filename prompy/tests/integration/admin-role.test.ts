@@ -76,9 +76,9 @@ const RUNNABLE = [
   "prompy_admin_set_staff_role",
   "prompy_moderation_archive",
   "prompy_moderation_restore",
-  "prompy_review_approve",
-  "prompy_review_reject",
-  "prompy_review_request_changes",
+  "prompy_admin_review_approve",
+  "prompy_admin_review_reject",
+  "prompy_admin_review_request_changes",
 ];
 
 // Column names that must never appear in an admin view.
@@ -285,6 +285,11 @@ describe("the admin role", () => {
     await assertDenied(`SELECT "prompy_review_lock"(gen_random_uuid())`);
     await assertDenied(`SELECT "prompy_admin_check_staff"('someone')`);
     await assertDenied(`SELECT "prompy_admin_check_admin"('someone')`);
+    // The unbound review decisions and the bind helper: the role must go through the bound wrappers.
+    await assertDenied(`SELECT "prompy_review_approve"(gen_random_uuid(), 'someone', NULL)`);
+    await assertDenied(`SELECT "prompy_review_reject"(gen_random_uuid(), 'someone', 'x', NULL)`);
+    await assertDenied(`SELECT "prompy_review_request_changes"(gen_random_uuid(), 'someone', 'x', NULL)`);
+    await assertDenied(`SELECT "prompy_admin_review_bind"(gen_random_uuid(), now())`);
     // The unaudited search functions: the role must go through the audited wrappers.
     await assertDenied(`SELECT "prompy_search_admin_reindex"(ARRAY[]::uuid[], false)`);
     await assertDenied(`SELECT "prompy_search_admin_retry_failed"()`);
@@ -614,7 +619,7 @@ describe("granted functions", () => {
   it("run for the role and still refuse a user who is not staff", async () => {
     // Reaching the function's own check (not a permission error) proves EXECUTE is granted.
     for (const sql of [
-      `SELECT "prompy_review_approve"(gen_random_uuid(), 'no-such-user', NULL)`,
+      `SELECT "prompy_admin_review_approve"(gen_random_uuid(), 'no-such-user', NULL, now())`,
       `SELECT "prompy_moderation_archive"(gen_random_uuid(), 'no-such-user', 'reason')`,
     ]) {
       await assert.rejects(

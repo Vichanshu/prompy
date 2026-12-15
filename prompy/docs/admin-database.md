@@ -117,7 +117,7 @@ email, login method or purchase). Prompt text still comes only from
 
 | Function | Does |
 | --- | --- |
-| `prompy_review_approve(uuid, text, text)`, `prompy_review_request_changes(uuid, text, text, text)`, `prompy_review_reject(uuid, text, text, text)` | review decisions (`docs/review-admin.md`) |
+| `prompy_admin_review_approve(uuid, text, text, timestamptz)`, `prompy_admin_review_request_changes(uuid, text, text, text, timestamptz)`, `prompy_admin_review_reject(uuid, text, text, text, timestamptz)` | review decisions bound to the submission time the reviewer saw; a version submitted again since is refused as stale. They call the unbound `prompy_review_*` functions (`docs/review-admin.md`), which the role can no longer run |
 | `prompy_moderation_archive(uuid, text, text)`, `prompy_moderation_restore(uuid, text)` | staff takedown and restore |
 | `prompy_admin_search_reindex(actor, uuid[], boolean)`, `prompy_admin_search_retry_failed(actor)` | queue embeddings. Wrappers that check the actor is an unbanned `admin` (reviewers are refused), call the search functions and write the `audit_log` row (`search.reindex`, `search.retry_failed`) in the same transaction. The role cannot run the underlying `prompy_search_admin_*` functions directly |
 | `prompy_admin_read_revision_body(uuid, text)` | the only way to read prompt text: checks the actor is an unbanned `admin` or `reviewer`, returns the main text and each variant's text, and writes an `audit_log` row (`revision.body_view`) in the same transaction |

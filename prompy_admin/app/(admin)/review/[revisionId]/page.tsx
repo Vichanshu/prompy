@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { can } from "@/lib/auth/permissions";
-import { changedFields, readPlaceholders } from "@/lib/review/changes";
-import { REVIEW_ERRORS, NOTE_MAX } from "@/lib/review/decision";
+import { changedFields, priceChanged, readPlaceholders } from "@/lib/review/changes";
+import { messageFor, NOTE_MAX } from "@/lib/review/decision";
 import { collapseDiff, diffLines, hasChanges } from "@/lib/review/diff";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { requireStaff } from "@/lib/server/auth/staff";
@@ -27,7 +27,19 @@ function Text({ title, value }: { title: string; value: string | null }) {
 
 function Diff({ label, before, after }: { label: string; before: string; after: string }) {
   const lines = diffLines(before, after);
-  if (lines === null) return <p className="muted">{label}: too long to compare here; read both versions above.</p>;
+  if (lines === null) {
+    // Too long for the line diff: show both versions in full so the live text is never hidden.
+    return (
+      <div className="review-field">
+        <h3>{label}</h3>
+        <p className="muted">Too long to compare line by line. Both versions are shown in full.</p>
+        <h4>Live version</h4>
+        <pre className="prompt-text">{before || "(empty)"}</pre>
+        <h4>This version</h4>
+        <pre className="prompt-text">{after || "(empty)"}</pre>
+      </div>
+    );
+  }
   if (!hasChanges(lines)) return <p className="muted">{label}: unchanged.</p>;
   return (
     <div className="review-field">
@@ -71,8 +83,7 @@ export default async function ReviewPage({
   const detail = await getDetail(revisionId);
   if (!detail) notFound();
   const query = await searchParams;
-  const errorKey = typeof query.error === "string" ? (query.error as keyof typeof REVIEW_ERRORS) : undefined;
-  const error = errorKey && errorKey in REVIEW_ERRORS ? REVIEW_ERRORS[errorKey] : undefined;
+  const error = messageFor(query.error);
 
   const context = await getReviewContext(detail);
   const mayRead = can(staff.role, "prompt.read_text");
@@ -83,9 +94,12 @@ export default async function ReviewPage({
   const liveVariants = live ? (await getReviewContext(live)).variants : [];
 
   const waiting = detail.state === "submitted";
+  // The submission this page shows; each decision is bound to it, so a version submitted again since is refused as stale.
+  const submittedAt = detail.submittedAt?.toISOString() ?? "";
   const own = detail.ownerId === staff.prompyUserId;
   const placeholders = readPlaceholders(detail.placeholders);
   const changes = live ? changedFields(live, detail) : [];
+  const priceIsChanged = detail.isUpdate && priceChanged({ access: detail.currentAccess, priceMinor: detail.currentPriceMinor, currency: detail.currentCurrency }, detail);
   const price = detail.access === "paid" ? formatMoney(detail.priceMinor, detail.currency) : "Free";
 
   return (
@@ -120,7 +134,7 @@ export default async function ReviewPage({
           <dt>Price</dt>
           <dd>
             {price}
-            {detail.priceChanges ? ` (now ${detail.currentAccess === "paid" ? formatMoney(detail.currentPriceMinor, detail.currentCurrency) : "Free"}: this update changes the price)` : ""}
+            {priceIsChanged ? ` (now ${detail.currentAccess === "paid" ? formatMoney(detail.currentPriceMinor, detail.currentCurrency) : "Free"}: this update changes the price)` : ""}
           </dd>
         </div>
       </dl>
@@ -258,18 +272,21 @@ export default async function ReviewPage({
         <div className="decisions">
           <form action={approveAction} className="form decision">
             <input type="hidden" name="revisionId" value={detail.revisionId} />
+            <input type="hidden" name="submittedAt" value={submittedAt} />
+            {detail.promptStatus === "archived" ? <p className="muted">The owner archived this prompt. Approving keeps it unlisted.</p> : null}
             <h3>Approve</h3>
             <label className="field">
               <span>Note to the author (optional)</span>
               <textarea name="note" rows={3} maxLength={NOTE_MAX} />
             </label>
             <button type="submit" className="button">
-              Approve and publish
+              {detail.promptStatus === "archived" ? "Approve" : "Approve and publish"}
             </button>
           </form>
 
           <form action={requestChangesAction} className="form decision">
             <input type="hidden" name="revisionId" value={detail.revisionId} />
+            <input type="hidden" name="submittedAt" value={submittedAt} />
             <h3>Request changes</h3>
             <label className="field">
               <span>Note to the author (required)</span>
@@ -286,6 +303,7 @@ export default async function ReviewPage({
 
           <form action={rejectAction} className="form decision">
             <input type="hidden" name="revisionId" value={detail.revisionId} />
+            <input type="hidden" name="submittedAt" value={submittedAt} />
             <h3>Reject</h3>
             <label className="field">
               <span>Note to the author (required)</span>

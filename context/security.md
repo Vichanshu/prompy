@@ -144,7 +144,13 @@ new work can avoid them up front.
       a form field. Notes are capped at 2,000 characters in the form, the schema
       and the database. Reject also needs an explicit confirmation field. The
       queue's filters and cursor are validated, and the cursor is a signed-off
-      shape (timestamp and UUID only). The old `/moderation` page is gone.
+      shape (timestamp and UUID only). Each decision is bound to the submission
+      the reviewer loaded (hidden `submittedAt`, checked in SQL under the
+      decision lock by `prompy_admin_review_*`), so a version withdrawn, edited
+      and submitted again cannot be decided from an old tab. The admin role may
+      run only those bound wrappers, not the unbound `prompy_review_*` functions.
+      Message lookups from the address use own keys only. The old `/moderation`
+      page is gone.
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { can } from "@/lib/auth/permissions";
 import { formatMoney } from "@/lib/format";
-import { DECISION_NOTICES, REVIEW_ERRORS } from "@/lib/review/decision";
+import { DECISION_NOTICES, messageFor } from "@/lib/review/decision";
 import { isOverdue, parseQueueFilters, queueQuery, waitingLabel } from "@/lib/review/queue";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { listHubNames, listQueue } from "@/lib/server/review";
@@ -19,8 +19,8 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
   const filters = parseQueueFilters(params);
   const [{ rows, next }, hubs] = await Promise.all([listQueue(filters), listHubNames()]);
   const now = new Date();
-  const notice = typeof params.notice === "string" && params.notice in DECISION_NOTICES ? DECISION_NOTICES[params.notice as keyof typeof DECISION_NOTICES] : undefined;
-  const error = typeof params.error === "string" && params.error in REVIEW_ERRORS ? REVIEW_ERRORS[params.error as keyof typeof REVIEW_ERRORS] : undefined;
+  const notice = messageFor(params.notice, DECISION_NOTICES);
+  const error = messageFor(params.error);
   const base = { kind: filters.kind, access: filters.access, hub: filters.hub };
 
   return (

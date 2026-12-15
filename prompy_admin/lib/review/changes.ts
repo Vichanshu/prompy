@@ -9,6 +9,19 @@ export type Comparable = {
   lockedPreview: string | null; bestModel: string | null; access: string; priceMinor: number | null; currency: string | null;
 };
 
+/**
+ * Whether an update really changes what the buyer pays. The database view only
+ * knows a price was proposed (a title-only update copies the current price), so
+ * the effective values are compared here.
+ */
+export function priceChanged(
+  live: { access: string; priceMinor: number | null; currency: string | null },
+  next: { access: string; priceMinor: number | null; currency: string | null },
+): boolean {
+  if (live.access !== next.access) return true;
+  return next.access === "paid" && (live.priceMinor !== next.priceMinor || live.currency !== next.currency);
+}
+
 export type FieldChange = { label: string; before: string; after: string };
 
 const FIELDS: [string, (value: Comparable) => string][] = [
