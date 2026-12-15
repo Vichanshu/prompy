@@ -351,3 +351,10 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   login methods, sessions, follows, prompts by status, purchases, audit links),
   migration `20261215080000_admin_user_directory` and tests. Not applied to
   production yet.
+- With the owner's approval the #45 migration was applied to production on
+  2026-12-16 after the backup branch `backup-before-admin-user-directory-2026-12-16`
+  (the oldest backup, `backup-before-star-rules-2026-12-14`, was deleted to stay
+  under Neon's branch limit). Checked: no drift; the two new views are readable
+  and not writable by the role; the audit function is runnable by the role, not
+  by PUBLIC, search path pinned; no email, password, token or hash column in the
+  new views; no secret table readable; the role still writes only `admin_*`.
