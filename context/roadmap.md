@@ -57,7 +57,7 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 | 44 | Audit log viewer | A Foundation | P1 | #43 |
 | 45 | User directory and user details with login methods | B Users and content | P0 | #43 |
 | 46 | Ban, unban, sign out everywhere and role changes | B Users and content | P0 | #45 |
-| 47 | Review queue to approve, request changes or reject prompts | B Users and content | P0 | #43 |
+| 47 | Review queue to approve, request changes or reject prompts | B Users and content | P0 | PR open (queue and review pages on the admin site, diff for updates, duplicates, creator summary; old `/moderation` page removed). Migration `20261215050000_admin_review_views` (read-only views) tested on a Neon test branch; not applied to production until the owner approves |
 | 48 | Prompt directory with takedown and restore | B Users and content | P1 | #47 |
 | 49 | Manage hubs and tags | B Users and content | P1 | #43 |
 | 50 | Embedding status, job queue and logs per prompt | C Search and jobs | P1 | #43 |

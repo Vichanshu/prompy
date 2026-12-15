@@ -103,6 +103,16 @@ That migration also lets a reviewer run the review and takedown functions;
 `prompy_moderation_restore` additionally needs an admin or superadmin. The owner-only `prompy_admin_purge_auth_events(days)`
 deletes sign-in records older than 180 days (not granted to the role).
 
+### Read: review screens (issue #47, migration `20261215050000_admin_review_views`)
+
+Read-only views for the review queue and review page, each listing its columns
+by name with `security_barrier`: `admin_review_detail` (a version's details,
+price change and owner state, never its text), `admin_review_variants`,
+`admin_review_examples`, `admin_review_duplicates` (other prompts with the same
+text hash) and `admin_creator_summary` (handle, counts and decision totals; no
+email, login method or purchase). Prompt text still comes only from
+`prompy_admin_read_revision_body`.
+
 ### Run: audited functions (all `SECURITY DEFINER`, `search_path = public, pg_temp`, EXECUTE revoked from PUBLIC)
 
 | Function | Does |

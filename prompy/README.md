@@ -18,7 +18,6 @@ Open <http://localhost:3000>. Use `npm run typecheck` and `npm run build` before
 | Discovery         | `/`, `/explore`, `/hubs`, `/hubs/[slug]`, `/tags`, `/tags/[slug]`, `/skills`, `/workflows` | Database listings, keyword search, hub, tag (up to 3 combined), tool and access filters |
 | Public content    | `/prompt/[slug]`, `/practice/[slug]`, `/creator/[slug]`, `/collections/[slug]` | Free prompt reading/copying, saved examples, author context, placeholder filling; locked paid preview |
 | Personal space    | `/auth`, `/dashboard`, `/create`, `/settings`                                  | Browser local demo profile, stars, private prompts, drafts, preview and submission                    |
-| Quality review    | `/moderation`                                                                  | Browser local submission decisions and report handling preview                                        |
 | Purchase boundary | `/checkout/[slug]`                                                             | Price and purchase terms only; no payment or unlock                                                   |
 
 All catalog entries, creators, examples, and prices are **synthetic sample data** from `lib/catalog.ts`. The visible star count is intentionally unavailable. The demo profile is not authentication; browser storage is not private storage. Avoid entering confidential data. No live AI, uploads, payment processing, seller payout, or semantic search service is connected. The search UI labels its keyword and curated hint fallback.

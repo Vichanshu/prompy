@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth/server";
 import { safeRedirect, signInHref } from "@/lib/auth/redirect";
-import { hasPermission } from "@/lib/auth/roles";
 
 /**
  * Site-wide sign-in gate. Only the landing page, the /auth pages (sign in,
@@ -55,12 +54,6 @@ export async function proxy(request: NextRequest) {
     // Signed in but unverified: finish verification first.
     const target = session ? "/auth/verify-email" : signInHref(pathname + search);
     return NextResponse.redirect(new URL(target, request.url));
-  }
-  if (
-    pathname.startsWith("/moderation") &&
-    !hasPermission(session.user.role, { submission: ["review"] })
-  ) {
-    return NextResponse.rewrite(new URL("/404", request.url), { status: 404 });
   }
   const response = NextResponse.next();
   response.headers.set("Cache-Control", "private, no-store, max-age=0");

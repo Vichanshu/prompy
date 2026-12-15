@@ -7,10 +7,11 @@ import type { StaffRole } from "./auth/roles";
  * `permission` hides an entry from roles that lack it; the page itself checks
  * again, and the server is the only real gate.
  */
-export type NavItem = { href: string; label: string; icon: "overview" | "staff"; permission: Permission };
+export type NavItem = { href: string; label: string; icon: "overview" | "staff" | "review"; permission: Permission };
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/", label: "Overview", icon: "overview", permission: "overview.view" },
+  { href: "/review", label: "Review", icon: "review", permission: "review.decide" },
   { href: "/staff", label: "Staff", icon: "staff", permission: "staff.view" },
 ];
 

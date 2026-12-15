@@ -8,6 +8,7 @@ import "@fontsource/jetbrains-mono/700.css";
 import "./globals.css";
 import "@/styles/shell.css";
 import "@/styles/auth.css";
+import "@/styles/review.css";
 
 export const metadata: Metadata = {
   title: { default: "Prompy Admin", template: "%s · Prompy Admin" },

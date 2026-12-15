@@ -1,5 +1,15 @@
 # Reviewing prompts from the admin website
 
+> **The screens exist (issue #47).** On the admin website, `/review` is the
+> queue and `/review/<version>` is the review page: details, full prompt text
+> (each open is audited as `revision.body_view`), a diff against the live
+> version for updates, possible duplicates, the creator's summary and history,
+> and the three decisions. Reviewers, admins and the superadmin can use them.
+> The read-only views behind them are `admin_review_detail`,
+> `admin_review_variants`, `admin_review_examples`, `admin_review_duplicates`
+> and `admin_creator_summary` (migration `20261215050000_admin_review_views`).
+> The old `/moderation` page in this app was removed.
+
 Prompy's review decisions are made on the separate admin website, which shares
 this app's Neon database. This app has no review screens and no route that
 publishes, approves, rejects or takes a prompt down. Every decision goes through

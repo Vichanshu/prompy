@@ -133,6 +133,18 @@ new work can avoid them up front.
       database functions check the actor's role again. Reviewers may review and
       take prompts down; only admins restore; nobody acts on their own prompt;
       only the superadmin manages staff. Hiding a button is never the gate.
+- [ ] **Admin review screens** (issue #47). Reviewers, admins and the superadmin
+      only (`review.decide`; the text needs `prompt.read_text`). The review page
+      reads details from read-only views with named columns, never the prompt
+      text; the text comes only from `prompy_admin_read_revision_body`, one
+      version at a time, so every open writes `revision.body_view` (two for an
+      update: the new and the live version). Text is rendered as plain text
+      (React escapes it; no HTML, no markdown), is never in a URL, and the page
+      sends `no-referrer`. The reviewer id is always the signed-in person, never
+      a form field. Notes are capped at 2,000 characters in the form, the schema
+      and the database. Reject also needs an explicit confirmation field. The
+      queue's filters and cursor are validated, and the cursor is a signed-off
+      shape (timestamp and UUID only). The old `/moderation` page is gone.
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern

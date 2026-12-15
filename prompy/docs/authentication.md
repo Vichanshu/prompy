@@ -46,9 +46,10 @@ tables and columns are snake_case.
 - **GitHub:** shown only when `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are
   set. Callback URL: `<BETTER_AUTH_URL>/api/auth/callback/github`. Same linking
   rules as Google; GitHub must share a verified email.
-- **Roles:** stored in `user.role`. `reviewer` and `admin` can open
-  `/moderation`; everyone else gets a 404. Grant the first admin with
-  `npm run auth:set-role -- you@example.com admin`. Better Auth's admin endpoints
+- **Roles:** stored in `user.role` (`user`, `reviewer`, `admin`, `superadmin`).
+  Reviewing and administration happen on the separate admin website, not in
+  this app (the old `/moderation` page was removed). Grant a role with
+  `npm run auth:set-role -- you@example.com <role>`. Better Auth's admin endpoints
   are not served by this app, because administration lives on a separate site.
   Bans (`user.banned`, `ban_expires`) block sign-in.
 - **Rate limits:** stored in `rate_limit`, so they hold across server instances.

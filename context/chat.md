@@ -289,3 +289,15 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   Checked: no drift; the admin role runs exactly the 14 listed functions (the
   three new ones included, none open to PUBLIC), writes no table outside the
   `admin_*` login tables, and the review check accepts reviewers.
+
+## 2026-12-15 (issue #47, review queue)
+
+- #43 merged and applied. Owner approved the #47 plan with the recommended
+  answers (no emailed code for reject, in-house line diff, show copies, remove
+  the demo `/moderation` page).
+- Built on `admin-review-queue`: queue (`/review`) and review page
+  (`/review/<version>`), the three decisions through `adminAction`, five
+  read-only views (migration `20261215050000_admin_review_views`), unit tests for
+  the diff, filters, cursor and forms, and end-to-end tests of the queue and
+  every decision path on a Neon test branch. The migration is not applied to
+  production yet.

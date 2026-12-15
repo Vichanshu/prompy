@@ -24,7 +24,6 @@ export function SiteFooter() {
           <Link href="/dashboard">Dashboard</Link>
           <Link href="/create">Share a prompt</Link>
           <Link href="/settings">Settings</Link>
-          <Link href="/moderation">Review studio preview</Link>
         </div>
         <div className="footer-last">
           <span>Find a better starting point.</span>

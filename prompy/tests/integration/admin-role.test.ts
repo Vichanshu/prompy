@@ -39,6 +39,11 @@ const AUTH_WRITES: Record<string, string[]> = {
 // Everything the role may read. Keep in step with docs/admin-database.md.
 const READABLE = [
   ...Object.keys(AUTH_WRITES),
+  "admin_creator_summary",
+  "admin_review_detail",
+  "admin_review_duplicates",
+  "admin_review_examples",
+  "admin_review_variants",
   "admin_staff_access",
   "admin_staff_list",
   "admin_order_overview",
@@ -680,4 +685,54 @@ describe("granted functions", () => {
       }
     });
   }
+});
+
+describe("review views (issue #47)", () => {
+  it("show a version, its variants, examples, copies and creator, without prompt text or email", async () => {
+    let ids: { revisionId: string; otherRevisionId: string; ownerId: string } | undefined;
+    const result = await asAdmin(
+      async (query) => {
+        const { revisionId, otherRevisionId, ownerId } = ids!;
+        const detail = await query(`SELECT * FROM "admin_review_detail" WHERE "revision_id" = $1`, [revisionId]);
+        const variants = await query(`SELECT * FROM "admin_review_variants" WHERE "revision_id" = $1`, [revisionId]);
+        const examples = await query(`SELECT * FROM "admin_review_examples" WHERE "revision_id" = $1`, [revisionId]);
+        const duplicates = await query(`SELECT * FROM "admin_review_duplicates" WHERE "revision_id" = $1`, [revisionId]);
+        const creator = await query(`SELECT * FROM "admin_creator_summary" WHERE "owner_id" = $1`, [ownerId]);
+        return { detail, variants, examples, duplicates, creator, otherRevisionId };
+      },
+      async (query) => {
+        const ownerId = await createUser(query);
+        await query(`INSERT INTO "profile" ("user_id", "handle", "display_name", "updated_at") VALUES ($1, $2, 'Creator', now())`, [ownerId, `rv${unique()}`.slice(0, 20)]);
+        const make = async (version: number) => {
+          const [prompt] = await query(
+            `INSERT INTO "prompt" ("id", "slug", "owner_id", "updated_at") VALUES (uuidv7(), $1, $2, now()) RETURNING "id"`,
+            [`review-view-${unique()}`, ownerId],
+          );
+          const [revision] = await query(
+            `INSERT INTO "prompt_revision" ("id", "prompt_id", "version", "title", "content_hash", "updated_at")
+             VALUES (uuidv7(), $1, $2, 'Review title', 'same-hash-for-review-test', now()) RETURNING "id"`,
+            [prompt.id, version],
+          );
+          await query(`INSERT INTO "prompt_revision_body" ("revision_id", "body") VALUES ($1, 'SECRET REVIEW BODY')`, [revision.id]);
+          return revision.id as string;
+        };
+        const revisionId = await make(1);
+        const otherRevisionId = await make(1);
+        await query(`INSERT INTO "prompt_variant" ("id", "revision_id", "model_name") VALUES (uuidv7(), $1, 'Claude')`, [revisionId]);
+        await query(`INSERT INTO "example" ("id", "revision_id", "output") VALUES (uuidv7(), $1, 'Example output')`, [revisionId]);
+        ids = { revisionId, otherRevisionId, ownerId };
+      },
+    );
+    assert.equal(result.detail.length, 1);
+    assert.equal(result.detail[0].title, "Review title");
+    assert.equal(result.variants.length, 1);
+    assert.equal(result.examples[0].output, "Example output");
+    assert.equal(result.duplicates.length, 1, "the other prompt with the same text hash is listed");
+    assert.equal(result.creator[0].all_prompts, 2);
+    assert.equal(result.creator[0].rejections, 0);
+    for (const row of [result.detail[0], result.variants[0], result.examples[0], result.duplicates[0], result.creator[0]]) {
+      assert.ok(!JSON.stringify(row).includes("SECRET REVIEW BODY"), "no prompt text");
+      assert.ok(!Object.keys(row).some((key) => /email|password|token|body/i.test(key)), `unexpected column in ${Object.keys(row)}`);
+    }
+  });
 });
