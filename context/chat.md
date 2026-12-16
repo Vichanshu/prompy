@@ -388,3 +388,10 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - Fixed the CodeRabbit comments: the preview-copy check runs only for paid drafts and skips an oversized body; one visibility reading decides both who may see a listing and which version they see; a revoked entitlement must carry a reason; an order's buyer may be cleared only when the account is deleted.
 - The #41 admin test fixture now pays an order through a captured payment, because the database refuses an order inserted as `paid`.
 - Owner approved the production migration. Neon's snapshot and branch limits were both full, so no backup branch was made; production had no orders, payments or entitlements, and the restore point is 2026-12-16 02:14 UTC (Neon point-in-time restore). `20261216000000_entitlement_rules` was applied with `prisma migrate deploy`; drift is empty.
+- With the owner's approval the #46 migration was applied to production on
+  2026-12-16 after the backup branch `backup-before-admin-user-actions-2026-12-16`.
+  Production already had the entitlement rules migration from #14, so `main` was
+  merged into the branch first to match the migration folder. Checked: no drift; the
+  four functions are runnable by the admin role, none open to PUBLIC, search paths
+  pinned; the internal helper is not runnable by the role; no secret table readable;
+  the role still writes only `admin_*`.
