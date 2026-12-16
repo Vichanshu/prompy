@@ -479,3 +479,15 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   branch; not applied to production yet. Run now needs `SEARCH_ADMIN_SECRET` and
   `PROMPY_APP_URL` set on the admin site by the owner; it is switched off, with a note,
   until then.
+- With the owner's approval the #50 migration `20261216060000_admin_search_ops` was
+  applied to production on 2026-12-16 after the backup branch
+  `backup-before-admin-search-ops-2026-12-16` (the owner chose to delete the old
+  `backup-after-entitlement-rules-2026-12-16` branch to stay under Neon's 10-branch
+  limit). Checked: the log-run function is SECURITY DEFINER with a pinned search path,
+  runnable by the admin role and not by PUBLIC; the budget view is readable, not
+  writable, and shows only the count and day start; the role still cannot read
+  `api_rate_limit` directly; the existing re-index and retry wrappers still run and
+  the underlying search functions do not; the role writes only `admin_*` and reads no
+  secret table. The drift check on this branch also listed a `purchase_order` index
+  from the payment gateway migration (`20261217000000_payment_gateway`), which is on
+  production but not in this branch's folder; it is not part of #50.
