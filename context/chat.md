@@ -413,3 +413,14 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   sessions; the admin role runs the bound unban and the ban-version function and no
   longer the unbound unban; none open to PUBLIC; search paths pinned; no secret table
   readable; the role still writes only `admin_*`.
+
+## 2026-12-16 (issue #49, hubs and tags)
+
+- Planned #49 with the owner and got approval with the recommended answers:
+  delete needs a fresh code; admins cannot create tags or change a tag's kind;
+  hub pictures are a fixed list of the four shipped files (uploads would need a
+  main-app change and a new upload path, left for later); the same-address rule for
+  tag renames is copied from the main app and tested against its own file.
+- Built the hubs and tags pages, the usage views and four audited functions
+  (migration `20261216040000_admin_hubs_tags`). Tested on the Neon test branch; not
+  applied to production yet.

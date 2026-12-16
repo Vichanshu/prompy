@@ -73,7 +73,8 @@ The commerce views return no rows until payments are connected (issue #15).
 | --- | --- | --- |
 | `review_queue`, `review_history` | issue #11, `docs/review-admin.md` | review queue and decisions |
 | `search_index_status`, `search_embedding_jobs`, `search_embedding_log` | issue #9, `docs/search.md` | embedding status, jobs and logs per prompt |
-| `hub`, `tag` | issue #6 | public taxonomy data; changes go through functions added in #49, not table grants |
+| `hub`, `tag` | issue #6 | public taxonomy data; changes go through the #49 functions below, not table grants |
+| `admin_hub_usage`, `admin_tag_usage` | issue #49 | hubs and tags with how many versions and published prompts use them |
 
 ### Read and write: the staff login tables (issue #42, migration `20261215030000_admin_staff_sign_in`)
 
@@ -153,6 +154,10 @@ is internal and not granted to the role.
 
 | Function | Does |
 | --- | --- |
+| `prompy_admin_hub_upsert(actor, id, slug, name, description, image_key, sort_order, is_active, expected)` | Adds a hub (id NULL) or edits one; an edit never touches the slug and is refused if `updated_at` is not `expected`; audits `hub.create` or `hub.update` (#49) |
+| `prompy_admin_hub_delete(actor, id, expected)` | Deletes a hub; the foreign key refuses a used one; audits `hub.delete` (#49) |
+| `prompy_admin_tag_rename(actor, id, name, expected)` | Changes a tag's display name, refused if the name is not `expected`; the slug trigger keeps the address; audits `tag.rename` (#49) |
+| `prompy_admin_tag_delete(actor, id, expected)` | Deletes an unused tag; audits `tag.delete` (#49) |
 | `prompy_admin_review_approve(uuid, text, text, timestamptz)`, `prompy_admin_review_request_changes(uuid, text, text, text, timestamptz)`, `prompy_admin_review_reject(uuid, text, text, text, timestamptz)` | review decisions bound to the submission time the reviewer saw; a version submitted again since is refused as stale. They call the unbound `prompy_review_*` functions (`docs/review-admin.md`), which the role can no longer run |
 | `prompy_moderation_archive(uuid, text, text)`, `prompy_moderation_restore(uuid, text)` | staff takedown and restore |
 | `prompy_admin_search_reindex(actor, uuid[], boolean)`, `prompy_admin_search_retry_failed(actor)` | queue embeddings. Wrappers that check the actor is an unbanned `admin` (reviewers are refused), call the search functions and write the `audit_log` row (`search.reindex`, `search.retry_failed`) in the same transaction. The role cannot run the underlying `prompy_search_admin_*` functions directly |

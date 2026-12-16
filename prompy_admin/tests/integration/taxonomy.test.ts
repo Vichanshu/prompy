@@ -1,0 +1,248 @@
+/**
+ * Hubs and tags through the same server code the actions call, against a Neon TEST
+ * branch (never production). Run: DATABASE_URL=<test branch> npm run test:db
+ */
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import pg from "pg";
+
+process.env.ADMIN_AUTH_SECRET = "test-secret-".padEnd(48, "x");
+process.env.ADMIN_URL = "http://localhost:3100";
+process.env.ADMIN_DB_ENVIRONMENT = "test";
+
+const url = process.env.DATABASE_URL;
+if (!url || /ep-curly-mode/.test(url)) throw new Error("Set DATABASE_URL to a Neon TEST branch.");
+
+const { db } = await import("@/lib/db");
+const tax = await import("@/lib/server/taxonomy");
+const { taxonomyErrorKey } = await import("@/lib/taxonomy/rules");
+
+const pool = new pg.Pool({ connectionString: process.env.FIXTURE_DATABASE_URL ?? url, max: 3 });
+const tag = `tx${Date.now().toString(36)}`;
+const U = { admin: `${tag}-adm`, superadmin: `${tag}-sup`, reviewer: `${tag}-rev`, plain: `${tag}-plain`, banned: `${tag}-ban` };
+const roleOf: Record<string, string> = { [U.admin]: "admin", [U.superadmin]: "superadmin", [U.reviewer]: "reviewer", [U.banned]: "admin" };
+const base = { name: "Base", description: "", imageKey: "", sortOrder: 5, active: true };
+
+const refusal = (promise: Promise<unknown>) => promise.then(() => "", (error: unknown) => taxonomyErrorKey(error) ?? (error as { code?: string }).code ?? String((error as Error).message));
+const hubRow = async (id: string) => (await pool.query(`SELECT * FROM "hub" WHERE "id" = $1`, [id])).rows[0];
+const tagRow = async (id: string) => (await pool.query(`SELECT * FROM "tag" WHERE "id" = $1`, [id])).rows[0];
+const audit = async (action: string, target: string) =>
+  (await pool.query(`SELECT "actor_id", "data" FROM "audit_log" WHERE "action" = $1 AND "target_id" = $2 ORDER BY "id"`, [action, target])).rows;
+const newTag = async (name: string, kind = "topic") =>
+  (await pool.query(`INSERT INTO "tag" ("id", "slug", "name", "kind") VALUES (uuidv7(), $1, $2, $3::tag_kind) RETURNING "id"`, [`${tag}-${name.toLowerCase().replace(/\W+/g, "-")}`, name, kind])).rows[0].id as string;
+/** A prompt version that uses the hub and tags, so deletes of either are refused. */
+async function useIt(hubId: string | null, tagIds: string[], published = false) {
+  const prompt = (await pool.query(`INSERT INTO "prompt" ("id", "slug", "owner_id", "updated_at") VALUES (uuidv7(), $1, $2, now()) RETURNING "id"`, [`${tag}-p${Math.random().toString(36).slice(2, 8)}`, U.plain])).rows[0].id as string;
+  const revision = (await pool.query(
+    `INSERT INTO "prompt_revision" ("id", "prompt_id", "version", "title", "summary", "content_hash", "hub_id", "updated_at") VALUES (uuidv7(), $1, 1, 'T', 'S', $2, $3, now()) RETURNING "id"`,
+    [prompt, `${tag}-${Math.random()}`, hubId],
+  )).rows[0].id as string;
+  for (const t of tagIds) await pool.query(`INSERT INTO "revision_tag" ("revision_id", "tag_id") VALUES ($1, $2)`, [revision, t]);
+  if (published) {
+    await pool.query(`UPDATE "prompt_revision" SET "state" = 'submitted', "submitted_at" = now() WHERE "id" = $1`, [revision]);
+    await pool.query(`UPDATE "prompt" SET "status" = 'submitted', "visibility" = 'public' WHERE "id" = $1`, [prompt]);
+    await pool.query(`SELECT "prompy_review_approve"($1, $2, NULL)`, [revision, U.admin]);
+  }
+  return { prompt, revision };
+}
+
+before(async () => {
+  for (const id of Object.values(U)) {
+    await pool.query(
+      `INSERT INTO "user" ("id", "name", "email", "email_verified", "role", "banned", "created_at", "updated_at") VALUES ($1, $1, $2, true, $3, $4, now(), now())`,
+      [id, `${id}@taxonomy-test.invalid`, roleOf[id] ?? "user", id === U.banned],
+    );
+  }
+});
+
+after(async () => {
+  await pool.query(`DELETE FROM "prompt" WHERE "slug" LIKE $1`, [`${tag}%`]).catch(() => {});
+  await pool.query(`DELETE FROM "hub" WHERE "slug" LIKE $1`, [`${tag}%`]).catch(() => {});
+  await pool.query(`DELETE FROM "tag" WHERE "slug" LIKE $1`, [`${tag}%`]).catch(() => {});
+  await pool.query(`DELETE FROM "user" WHERE "id" LIKE $1`, [`${tag}%`]).catch(() => {});
+  await pool.end();
+  await db.$disconnect();
+});
+
+describe("hubs", () => {
+  it("adds a hub, audited, and the usage view lists it", async () => {
+    const id = await tax.createHub(U.admin, `${tag}-add`, { ...base, name: `${tag} Add`, description: "Words", imageKey: "categories.webp" });
+    const row = await hubRow(id);
+    assert.equal(row.slug, `${tag}-add`);
+    assert.equal(row.image_key, "categories.webp");
+    assert.equal(row.is_active, true);
+    const entries = await audit("hub.create", id);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].actor_id, U.admin);
+    assert.equal(entries[0].data.after.name, `${tag} Add`);
+    const view = await tax.getHub(id);
+    assert.equal(view?.revisions, 0);
+    assert.equal(view?.publishedPrompts, 0);
+    assert.ok((await tax.listHubs()).some((h) => h.hubId === id));
+  });
+
+  it("edits a hub and never touches its slug; the audit keeps before and after", async () => {
+    const id = await tax.createHub(U.admin, `${tag}-edit`, { ...base, name: `${tag} Edit` });
+    const loaded = (await tax.getHub(id))!;
+    await tax.updateHub(U.superadmin, id, loaded.updatedAt, { ...base, name: `${tag} Edited`, description: "New", imageKey: "observatory.webp", sortOrder: 9, active: false });
+    const row = await hubRow(id);
+    assert.equal(row.slug, `${tag}-edit`);
+    assert.equal(row.name, `${tag} Edited`);
+    assert.equal(row.is_active, false);
+    assert.ok(row.updated_at > loaded.updatedAt);
+    const [entry] = await audit("hub.update", id);
+    assert.equal(entry.actor_id, U.superadmin);
+    assert.equal(entry.data.before.name, `${tag} Edit`);
+    assert.equal(entry.data.after.isActive, false);
+  });
+
+  it("refuses a stale edit and a stale delete, and changes nothing", async () => {
+    const id = await tax.createHub(U.admin, `${tag}-stale`, { ...base, name: `${tag} Stale` });
+    const loaded = (await tax.getHub(id))!;
+    await tax.updateHub(U.admin, id, loaded.updatedAt, { ...base, name: `${tag} Stale 2` });
+    assert.equal(await refusal(tax.updateHub(U.admin, id, loaded.updatedAt, { ...base, name: `${tag} Stale 3` })), "taxonomy_changed");
+    assert.equal(await refusal(tax.deleteHub(U.admin, id, loaded.updatedAt)), "taxonomy_changed");
+    assert.equal((await hubRow(id)).name, `${tag} Stale 2`);
+    assert.equal((await audit("hub.update", id)).length, 1);
+  });
+
+  it("two edits made from the same page: one wins, the other is refused", async () => {
+    const id = await tax.createHub(U.admin, `${tag}-race`, { ...base, name: `${tag} Race` });
+    const loaded = (await tax.getHub(id))!;
+    const results = await Promise.all(
+      ["A", "B"].map((n) => refusal(tax.updateHub(U.admin, id, loaded.updatedAt, { ...base, name: `${tag} Race ${n}` }))),
+    );
+    assert.deepEqual(results.sort(), ["", "taxonomy_changed"]);
+  });
+
+  it("shows the database's own refusals as plain keys", async () => {
+    await tax.createHub(U.admin, `${tag}-dup`, { ...base, name: `${tag} Dup` });
+    assert.equal(await refusal(tax.createHub(U.admin, `${tag}-dup2`, { ...base, name: `${tag} DUP` })), "hub_name_taken", "names differing by case");
+    assert.equal(await refusal(tax.createHub(U.admin, `${tag}-dup`, { ...base, name: `${tag} Other` })), "hub_slug_taken");
+    assert.equal(await refusal(tax.createHub(U.admin, `${tag}-n1`, { ...base, name: "x".repeat(61) })), "hub_name_length");
+    assert.equal(await refusal(tax.createHub(U.admin, `${tag}-n2`, { ...base, name: " padded " })), "hub_name_length");
+    assert.equal(await refusal(tax.createHub(U.admin, `${tag}-n3`, { ...base, name: `${tag} D`, description: "x".repeat(301) })), "hub_description_length");
+    assert.equal(await refusal(tax.createHub(U.admin, `${tag}-n4`, { ...base, name: `${tag} S`, sortOrder: 10_000 })), "hub_sort_order_range");
+    assert.equal(await refusal(tax.createHub(U.admin, `${tag}-n5`, { ...base, name: `${tag} I`, imageKey: "../x.png" })), "hub_image_bad");
+    assert.equal(await refusal(tax.createHub(U.admin, "Bad Slug", { ...base, name: `${tag} B` })), "hub_slug_bad");
+    assert.equal(await refusal(tax.createHub(U.admin, "a".repeat(61), { ...base, name: `${tag} L` })), "hub_slug_bad");
+  });
+
+  it("the slug cannot be changed, even by the database owner", async () => {
+    const id = await tax.createHub(U.admin, `${tag}-fixed`, { ...base, name: `${tag} Fixed` });
+    await assert.rejects(pool.query(`UPDATE "hub" SET "slug" = 'other' WHERE "id" = $1`, [id]), (e) => taxonomyErrorKey(e) === "slug_fixed");
+  });
+
+  it("deletes an unused hub, audited, and refuses a used one", async () => {
+    const free = await tax.createHub(U.admin, `${tag}-free`, { ...base, name: `${tag} Free` });
+    await tax.deleteHub(U.admin, free, (await tax.getHub(free))!.updatedAt);
+    assert.equal(await hubRow(free), undefined);
+    assert.equal((await audit("hub.delete", free))[0].data.before.slug, `${tag}-free`);
+
+    const used = await tax.createHub(U.admin, `${tag}-used`, { ...base, name: `${tag} Used` });
+    await useIt(used, [], true);
+    const view = (await tax.getHub(used))!;
+    assert.equal(view.revisions, 1);
+    assert.equal(view.publishedPrompts, 1);
+    assert.equal(await refusal(tax.deleteHub(U.admin, used, view.updatedAt)), "hub_in_use");
+    assert.ok(await hubRow(used), "still there");
+    assert.equal((await audit("hub.delete", used)).length, 0, "no audit for a refused delete");
+  });
+
+  it("an unknown hub is reported as not found", async () => {
+    const missing = "0197f1a0-0000-7000-8000-00000000dead";
+    assert.equal(await refusal(tax.updateHub(U.admin, missing, new Date(), base)), "taxonomy_not_found");
+    assert.equal(await refusal(tax.deleteHub(U.admin, missing, new Date())), "taxonomy_not_found");
+  });
+});
+
+describe("tags", () => {
+  it("lists with use counts, filters, and pages", async () => {
+    const used = await newTag(`${tag} Used`, "ai_tool");
+    const free = await newTag(`${tag} Free`);
+    await useIt(null, [used], true);
+    const all = await tax.listTags({ q: tag, unused: false, kind: null, after: null });
+    const usedRow = all.rows.find((t) => t.tagId === used)!;
+    assert.equal(usedRow.revisions, 1);
+    assert.equal(usedRow.publishedPrompts, 1);
+    assert.deepEqual((await tax.listTags({ q: tag, unused: true, kind: null, after: null })).rows.map((t) => t.tagId), [free]);
+    assert.deepEqual((await tax.listTags({ q: tag, unused: false, kind: "ai_tool", after: null })).rows.map((t) => t.tagId), [used]);
+    const second = await tax.listTags({ q: tag, unused: false, kind: null, after: { name: `${tag} Free`, id: free } });
+    assert.deepEqual(second.rows.map((t) => t.tagId), [used], "after the first by name");
+    assert.equal((await tax.listTags({ q: "100%_", unused: false, kind: null, after: null })).rows.length, 0, "wildcards are plain text");
+  });
+
+  it("renames keeping the slug and the kind, audited", async () => {
+    const id = await newTag(`${tag} javascript`, "ai_tool");
+    await tax.renameTag(U.admin, id, `${tag} JavaScript`, `${tag} javascript`);
+    const row = await tagRow(id);
+    assert.equal(row.name, `${tag} JavaScript`);
+    assert.equal(row.kind, "ai_tool");
+    const [entry] = await audit("tag.rename", id);
+    assert.equal(entry.data.before, `${tag} javascript`);
+    assert.equal(entry.data.after, `${tag} JavaScript`);
+  });
+
+  it("refuses a stale rename and a stale delete", async () => {
+    const id = await newTag(`${tag} stale`);
+    await tax.renameTag(U.admin, id, `${tag} Stale`, `${tag} stale`);
+    assert.equal(await refusal(tax.renameTag(U.admin, id, `${tag} STALE`, `${tag} stale`)), "taxonomy_changed");
+    assert.equal(await refusal(tax.deleteTag(U.admin, id, `${tag} stale`)), "taxonomy_changed");
+    assert.equal((await tagRow(id)).name, `${tag} Stale`);
+  });
+
+  it("refuses a name over 40 characters and a slug change at the database", async () => {
+    const id = await newTag(`${tag} long`);
+    assert.equal(await refusal(tax.renameTag(U.admin, id, "x".repeat(41), `${tag} long`)), "tag_name_length");
+    await assert.rejects(pool.query(`UPDATE "tag" SET "slug" = 'other' WHERE "id" = $1`, [id]), (e) => taxonomyErrorKey(e) === "slug_fixed");
+  });
+
+  it("deletes an unused tag, audited, and refuses a used one", async () => {
+    const free = await newTag(`${tag} gone`);
+    await tax.deleteTag(U.admin, free, `${tag} gone`);
+    assert.equal(await tagRow(free), undefined);
+    assert.equal((await audit("tag.delete", free))[0].data.before.name, `${tag} gone`);
+
+    const used = await newTag(`${tag} kept`);
+    await useIt(null, [used]);
+    assert.equal(await refusal(tax.deleteTag(U.admin, used, `${tag} kept`)), "tag_in_use");
+    assert.ok(await tagRow(used));
+    assert.equal((await audit("tag.delete", used)).length, 0);
+  });
+
+  it("an unknown tag is reported as not found", async () => {
+    const missing = "0197f1a0-0000-7000-8000-00000000dead";
+    assert.equal(await refusal(tax.renameTag(U.admin, missing, "x", "x")), "taxonomy_not_found");
+    assert.equal(await refusal(tax.deleteTag(U.admin, missing, "x")), "taxonomy_not_found");
+  });
+});
+
+describe("only an unbanned admin or superadmin may change anything", () => {
+  it("refuses a reviewer, a member, a banned admin and an unknown actor, on every function", async () => {
+    const hub = await tax.createHub(U.admin, `${tag}-guard`, { ...base, name: `${tag} Guard` });
+    const loaded = (await tax.getHub(hub))!;
+    const t = await newTag(`${tag} guard`);
+    for (const actor of [U.reviewer, U.plain, U.banned, `${tag}-nobody`]) {
+      const outcomes = [
+        await refusal(tax.createHub(actor, `${tag}-g-${actor.slice(-4)}`, { ...base, name: `${tag} G ${actor.slice(-4)}` })),
+        await refusal(tax.updateHub(actor, hub, loaded.updatedAt, { ...base, name: "Hacked" })),
+        await refusal(tax.deleteHub(actor, hub, loaded.updatedAt)),
+        await refusal(tax.renameTag(actor, t, `${tag} GUARD`, `${tag} guard`)),
+        await refusal(tax.deleteTag(actor, t, `${tag} guard`)),
+      ];
+      for (const outcome of outcomes) assert.ok(outcome !== "", `${actor} was allowed`);
+    }
+    assert.equal((await hubRow(hub)).name, `${tag} Guard`);
+    assert.equal((await tagRow(t)).name, `${tag} guard`);
+  });
+});
+
+describe("the hidden hub reaches the app and search", () => {
+  it("hiding a hub flips is_active, so the app's active-hub list drops it", async () => {
+    const id = await tax.createHub(U.admin, `${tag}-hide`, { ...base, name: `${tag} Hide` });
+    const active = async () => (await pool.query(`SELECT 1 FROM "hub" WHERE "is_active" AND "id" = $1`, [id])).rowCount;
+    assert.equal(await active(), 1);
+    await tax.updateHub(U.admin, id, (await tax.getHub(id))!.updatedAt, { ...base, name: `${tag} Hide`, active: false });
+    assert.equal(await active(), 0);
+  });
+});

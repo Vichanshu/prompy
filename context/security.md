@@ -251,3 +251,17 @@ change avoids it. Keep doing that in plans.
   `BETTER_AUTH_URL` is the `https://www.prompy.tech` origin and the Google
   redirect URI is registered for `www`. Changing the env needs a fresh deploy
   (see `architecture.md`).
+
+- [ ] **Admin hubs and tags** (issue #49). The admin role still has read-only access
+      to `hub` and `tag`; changes go through four audited `SECURITY DEFINER`
+      functions (`prompy_admin_hub_upsert`, `_hub_delete`, `_tag_rename`,
+      `_tag_delete`) that check the actor (an unbanned admin or superadmin) in SQL,
+      lock the row, refuse a stale change (a hub by its `updated_at`, a tag by the
+      name that was loaded) and write the audit entry in the same transaction. Adding
+      and editing need `taxonomy.manage`; deleting also needs a fresh emailed code
+      (`taxonomy.delete`). Slugs never change (database trigger), a new hub's slug is
+      checked in SQL by the table rules, a tag rename must keep the same slug (rule
+      copied from the main app and compared with the app's own file in a test), tag
+      kind is never sent or changed, and a hub picture comes only from the four
+      shipped file names (the database pattern is the second wall). Refusals show
+      fixed messages, never raw database text.

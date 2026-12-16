@@ -14,6 +14,7 @@ const EXPECTED: Record<Permission, StaffRole[]> = {
   "test.record": ["reviewer", "admin", "superadmin"],
   "audit.own": ["reviewer", "admin", "superadmin"],
   "prompt.restore": ["admin", "superadmin"],
+  "taxonomy.delete": ["admin", "superadmin"],
   "user.view": ["admin", "superadmin"],
   "user.view_network": ["admin", "superadmin"],
   "user.ban": ["admin", "superadmin"],

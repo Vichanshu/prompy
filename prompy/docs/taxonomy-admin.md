@@ -76,8 +76,8 @@ The admin website connects with its own Postgres role, `prompy_admin_site`,
 never with the owner connection string. The role, its grants and the steps to
 give it a password are in [admin-database.md](admin-database.md) (issue #41).
 It gets **read-only** access to `hub` and `tag`; it has no direct write on them.
-Hub and tag changes will go through audited `SECURITY DEFINER` functions added
-with the hubs and tags screens (issue #49), which write the `audit_log` row
+Hub and tag changes go through audited `SECURITY DEFINER` functions added
+with the hubs and tags screens (issue #49, migration `20261216040000_admin_hubs_tags`), which write the `audit_log` row
 described above in the same transaction. Schema changes stay in this
 repository's `prisma/migrations`, so the two sites never disagree about the
 tables.
