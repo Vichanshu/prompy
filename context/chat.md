@@ -359,6 +359,15 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   by PUBLIC, search path pinned; no email, password, token or hash column in the
   new views; no secret table readable; the role still writes only `admin_*`.
 
+## 2026-12-16 (issue #46, member actions)
+
+- #45 merged and its migration applied to production after a backup (the
+  oldest backup, `backup-before-star-rules-2026-12-14`, was deleted for room).
+- Owner approved the #46 plan with the recommended answers. Built on
+  `admin-user-actions`: ban, unban, sign out everywhere and the official mark on
+  the user page, with confirm pages that state the consequences; migration
+  `20261216010000_admin_user_actions` and tests (unit, database, and a main-app
+  sign-in test for the ban message and expiry). Not applied to production yet.
 ## 2026-12-15: Paid prompt access control (issue #14)
 
 - Audit found the paid lock already enforced at the data boundary (#27, #38);
@@ -379,6 +388,31 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - Fixed the CodeRabbit comments: the preview-copy check runs only for paid drafts and skips an oversized body; one visibility reading decides both who may see a listing and which version they see; a revoked entitlement must carry a reason; an order's buyer may be cleared only when the account is deleted.
 - The #41 admin test fixture now pays an order through a captured payment, because the database refuses an order inserted as `paid`.
 - Owner approved the production migration. Neon's snapshot and branch limits were both full, so no backup branch was made; production had no orders, payments or entitlements, and the restore point is 2026-12-16 02:14 UTC (Neon point-in-time restore). `20261216000000_entitlement_rules` was applied with `prisma migrate deploy`; drift is empty.
+- With the owner's approval the #46 migration was applied to production on
+  2026-12-16 after the backup branch `backup-before-admin-user-actions-2026-12-16`.
+  Production already had the entitlement rules migration from #14, so `main` was
+  merged into the branch first to match the migration folder. Checked: no drift; the
+  four functions are runnable by the admin role, none open to PUBLIC, search paths
+  pinned; the internal helper is not runnable by the role; no secret table readable;
+  the role still writes only `admin_*`.
+
+## 2026-12-16 (issue #46, code review fixes)
+
+- CodeRabbit's three comments on #71 were checked against the code and all held:
+  the sign-out page promised immediate sign-in for a banned member; a staff
+  account's admin-site sessions survived a sign-out and a re-ban over an expired
+  ban (the existing trigger fires only on a change of role, banned or email); and an
+  old unban confirmation could clear a ban another admin had replaced. Fixed with a
+  new migration `20261216030000_admin_user_actions_review_fixes` and tests. The new
+  migration is not applied to production yet.
+- With the owner's approval the #46 review-fix migration
+  `20261216030000_admin_user_actions_review_fixes` was applied to production on
+  2026-12-16 after the backup branch `backup-before-admin-user-actions-fixes-2026-12-16`.
+  Only that migration was pending (production also has #48's, which this branch's
+  folder lacks). Checked: no drift; the ban and sign-out functions delete admin-site
+  sessions; the admin role runs the bound unban and the ban-version function and no
+  longer the unbound unban; none open to PUBLIC; search paths pinned; no secret table
+  readable; the role still writes only `admin_*`.
 
 ## 2026-12-16 (issue #48, prompt directory)
 

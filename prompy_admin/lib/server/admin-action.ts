@@ -7,6 +7,7 @@ import type { z } from "zod";
 import type { Permission } from "../auth/permissions";
 import { LIMITS_WRITE, STEP_UP_SECONDS } from "../auth/policy";
 import { reviewErrorKey } from "../review/decision";
+import { userErrorKey } from "../users/actions";
 import { staffErrorKey, STAFF_ERRORS } from "./auth/staff-admin";
 import { withinLimit } from "./auth/rate-limit";
 import { getStaff } from "./auth/staff";
@@ -24,7 +25,7 @@ const realDeps: Deps = {
   },
   allowWrite: (adminUserId) => withinLimit("admin-write", adminUserId, LIMITS_WRITE),
   mapError(error) {
-    const key = reviewErrorKey(error) ?? staffErrorKey(error);
+    const key = reviewErrorKey(error) ?? userErrorKey(error) ?? staffErrorKey(error);
     return key === "failed" ? null : { code: key, message: STAFF_ERRORS[key] };
   },
   now: () => new Date(),

@@ -134,6 +134,20 @@ None has a password, token, session token or provider account id. The function
 `prompy_admin_audit_user_view(actor, user)` (admins only) writes the `user.view`
 audit entry when a user's page is opened.
 
+### Run: member actions (issue #46, migration `20261216010000_admin_user_actions`)
+
+`prompy_admin_ban_user(actor, target, reason, expires)`, `prompy_admin_unban_user(actor, target, note)`,
+`prompy_admin_sign_out_user(actor, target, reason)` and `prompy_admin_set_official(actor, target, flag)`.
+Each checks the actor is an unbanned admin or superadmin, locks the target's user row and writes its
+audit entry (`user.ban`, `user.unban`, `user.sign_out`, `user.set_official`) in the same transaction.
+Rules in SQL: not your own account; never the superadmin; staff accounts only by the superadmin;
+a ban needs a reason (500 characters) and an end within 366 days; stale changes are refused. A ban
+deletes the member's sessions, and for a staff account also its admin-site sessions (so does signing a
+staff account out; migration `20261216030000_admin_user_actions_review_fixes`). Unbanning goes through
+`prompy_admin_unban_bound(actor, target, note, expected)`, which refuses a ban replaced since the page
+loaded (`prompy_admin_ban_version` returns the version the confirm page carries); the unbound
+`prompy_admin_unban_user` is no longer runnable by the role. The helper `prompy_admin_check_user_target`
+is internal and not granted to the role.
 ### Read: the prompt directory (issue #48, migration `20261216020000_admin_prompt_directory`)
 
 `admin_prompt_revisions` (every version with its state and dates), `admin_prompt_decisions` (review
