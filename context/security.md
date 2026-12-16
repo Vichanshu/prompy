@@ -208,6 +208,48 @@ new work can avoid them up front.
       stored webhook payloads are trimmed summaries (no names, emails, phones or
       card or UPI details), and error text is a short code. The database triggers
       still refuse a paid order without a captured payment for the exact amount.
+- [ ] **Admin member actions** (issue #46). Ban, unban, sign out everywhere and
+      the official mark: admins only, each with a fresh emailed code, each through
+      `adminFormAction` and one audited database function
+      (`prompy_admin_ban_user`, `_unban_user`, `_sign_out_user`, `_set_official`)
+      that checks the actor in SQL and locks the user row. Rules enforced in SQL:
+      nobody acts on their own account; the superadmin account can never be banned
+      or signed out; staff accounts (reviewer, admin) can be banned or signed out
+      only by the superadmin; a ban needs a reason of at most 500 characters and an
+      end in the future within 366 days; stale changes are refused. A ban deletes
+      the member's sessions in the same transaction, and an existing trigger ends a
+      staff member's admin-site sessions. The member sees only the fixed
+      "suspended" message, never the staff reason (checked in a main-app test, which
+      also checks that an expired ban lifts at the next sign-in). Role changes are
+      not here: they stay on the superadmin-only Staff page. Review fixes (migration
+      `20261216030000_admin_user_actions_review_fixes`): banning or signing out a staff
+      account deletes their admin-site sessions explicitly (the trigger fires only when
+      role, banned or email change, so a sign-out and a re-ban over an expired ban
+      missed it), and an unban is bound to the ban the admin was shown (a hash of its
+      reason and end, compared under the target lock; the role runs only
+      `prompy_admin_unban_bound`, not the unbound `prompy_admin_unban_user`). Message lookups from
+      the address use own keys only (the Staff page had the same inherited-key bug
+      and is fixed too).
+- [ ] **Admin prompt directory** (issue #48). Reviewers, admins and the superadmin
+      (`prompt.view`). Data comes only from views (`admin_prompt_overview`,
+      `admin_prompt_revisions`, `admin_prompt_decisions`, `admin_prompt_reports`,
+      `search_index_status`, `admin_order_overview`): never prompt text (that stays
+      on the audited review page), never an email (people show by public handle),
+      and a reporter's free text is cut at 1,000 characters. Search is a bound
+      parameter with `%` `_` `\` escaped, 2 to 80 characters, never logged; filters
+      and the cursor are validated. Takedown (reviewer and above) and restore (admin
+      only) each need a fresh emailed code, go through `adminFormAction` and the
+      existing audited functions `prompy_moderation_archive` / `_restore`, which
+      check the actor and the rules in SQL (reason required and at most 500
+      characters, own prompts refused, stale changes refused). The page offers
+      restore only for staff takedowns, never an owner's own archive. A staff
+      takedown removes buyer access (only an owner's own archive keeps it). Review
+      fixes (migration `20261216050000_admin_prompt_directory_review_fixes`): a
+      takedown now takes only a *published* prompt, checked under the row lock (so a
+      stale form cannot turn an owner's archive into a staff takedown or overwrite an
+      earlier takedown's reason), and a restore is bound to the takedown the admin was
+      shown (a hash of its reason and time, compared under the lock; the role runs
+      only `prompy_admin_restore_bound`, not the unbound `prompy_moderation_restore`).
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern
@@ -244,3 +286,17 @@ change avoids it. Keep doing that in plans.
   `BETTER_AUTH_URL` is the `https://www.prompy.tech` origin and the Google
   redirect URI is registered for `www`. Changing the env needs a fresh deploy
   (see `architecture.md`).
+
+- [ ] **Admin hubs and tags** (issue #49). The admin role still has read-only access
+      to `hub` and `tag`; changes go through four audited `SECURITY DEFINER`
+      functions (`prompy_admin_hub_upsert`, `_hub_delete`, `_tag_rename`,
+      `_tag_delete`) that check the actor (an unbanned admin or superadmin) in SQL,
+      lock the row, refuse a stale change (a hub by its `updated_at`, a tag by the
+      name that was loaded) and write the audit entry in the same transaction. Adding
+      and editing need `taxonomy.manage`; deleting also needs a fresh emailed code
+      (`taxonomy.delete`). Slugs never change (database trigger), a new hub's slug is
+      checked in SQL by the table rules, a tag rename must keep the same slug (rule
+      copied from the main app and compared with the app's own file in a test), tag
+      kind is never sent or changed, and a hub picture comes only from the four
+      shipped file names (the database pattern is the second wall). Refusals show
+      fixed messages, never raw database text.

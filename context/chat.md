@@ -359,6 +359,15 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   by PUBLIC, search path pinned; no email, password, token or hash column in the
   new views; no secret table readable; the role still writes only `admin_*`.
 
+## 2026-12-16 (issue #46, member actions)
+
+- #45 merged and its migration applied to production after a backup (the
+  oldest backup, `backup-before-star-rules-2026-12-14`, was deleted for room).
+- Owner approved the #46 plan with the recommended answers. Built on
+  `admin-user-actions`: ban, unban, sign out everywhere and the official mark on
+  the user page, with confirm pages that state the consequences; migration
+  `20261216010000_admin_user_actions` and tests (unit, database, and a main-app
+  sign-in test for the ban message and expiry). Not applied to production yet.
 ## 2026-12-15: Paid prompt access control (issue #14)
 
 - Audit found the paid lock already enforced at the data boundary (#27, #38);
@@ -387,3 +396,82 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - Checked: typecheck, unit tests, payments and full database tests on the test branch, build, drift. A sandbox end-to-end run needs the owner's Cashfree sandbox keys in `prompy/.env.local` (never in chat).
 - Sandbox run done: a ₹600 test purchase paid, fee split 20/80 recorded, one access grant; a failed ₹900 attempt stayed locked. Cashfree needs a customer id and phone, fixed in code. Owner approved applying the migration to the main Neon branch.
 - Open (older note, mostly resolved): confirm the signature scheme, phone requirement, failed-payment error path and dispute status names in the sandbox; payouts of creator earnings are undecided.
+- With the owner's approval the #46 migration was applied to production on
+  2026-12-16 after the backup branch `backup-before-admin-user-actions-2026-12-16`.
+  Production already had the entitlement rules migration from #14, so `main` was
+  merged into the branch first to match the migration folder. Checked: no drift; the
+  four functions are runnable by the admin role, none open to PUBLIC, search paths
+  pinned; the internal helper is not runnable by the role; no secret table readable;
+  the role still writes only `admin_*`.
+
+## 2026-12-16 (issue #46, code review fixes)
+
+- CodeRabbit's three comments on #71 were checked against the code and all held:
+  the sign-out page promised immediate sign-in for a banned member; a staff
+  account's admin-site sessions survived a sign-out and a re-ban over an expired
+  ban (the existing trigger fires only on a change of role, banned or email); and an
+  old unban confirmation could clear a ban another admin had replaced. Fixed with a
+  new migration `20261216030000_admin_user_actions_review_fixes` and tests. The new
+  migration is not applied to production yet.
+- With the owner's approval the #46 review-fix migration
+  `20261216030000_admin_user_actions_review_fixes` was applied to production on
+  2026-12-16 after the backup branch `backup-before-admin-user-actions-fixes-2026-12-16`.
+  Only that migration was pending (production also has #48's, which this branch's
+  folder lacks). Checked: no drift; the ban and sign-out functions delete admin-site
+  sessions; the admin role runs the bound unban and the ban-version function and no
+  longer the unbound unban; none open to PUBLIC; search paths pinned; no secret table
+  readable; the role still writes only `admin_*`.
+
+## 2026-12-16 (issue #48, prompt directory)
+
+- #46 (member actions) was applied to production after a backup; `main` was
+  merged into its branch because production already had the entitlement rules
+  migration from #14. Neon's old backups had cleared by themselves, so no branch
+  was deleted for room.
+- Owner approved the #48 plan with the recommended answers. Built on
+  `admin-prompt-directory` (from `main`): `/prompts`, `/prompts/<id>` and the
+  takedown and restore confirm pages, migration
+  `20261216020000_admin_prompt_directory` and tests. The takedown and restore
+  functions already existed. Not applied to production yet.
+- With the owner's approval the #48 migration was applied to production on
+  2026-12-16 after the backup branch `backup-before-admin-prompt-directory-2026-12-16`.
+  Production already had #46's migration, which this branch's folder does not
+  have yet; only the #48 migration was pending. Checked: no drift; the three views
+  are readable and not writable by the admin role; no email, password, token, hash
+  or body column in them; no secret table (including the report and review decision
+  tables) readable; the role still writes only `admin_*`.
+
+## 2026-12-16 (issue #48, code review fixes)
+
+- CodeRabbit's three comments on #72 were checked against the code and all held:
+  a takedown accepted an archived prompt (so a stale form could turn an owner's
+  archive into a staff takedown or replace the first reason); a restore could clear
+  a takedown applied after the page loaded; and the test fixture URL was not checked
+  against the production endpoint. Fixed with migration
+  `20261216050000_admin_prompt_directory_review_fixes` (not applied to production
+  yet), tests, and the guard applied to every integration test.
+- With the owner's approval the #48 review-fix migration
+  `20261216050000_admin_prompt_directory_review_fixes` was applied to production on
+  2026-12-16 after the backup branch `backup-before-prompt-directory-fixes-2026-12-16`.
+  Checked: no drift; takedown requires a published prompt; the admin role runs the
+  takedown-version and bound-restore functions and no longer the unbound restore;
+  none open to PUBLIC; search paths pinned; no secret table readable; the role still
+  writes only `admin_*`.
+## 2026-12-16 (issue #49, hubs and tags)
+
+- Planned #49 with the owner and got approval with the recommended answers:
+  delete needs a fresh code; admins cannot create tags or change a tag's kind;
+  hub pictures are a fixed list of the four shipped files (uploads would need a
+  main-app change and a new upload path, left for later); the same-address rule for
+  tag renames is copied from the main app and tested against its own file.
+- Built the hubs and tags pages, the usage views and four audited functions
+  (migration `20261216040000_admin_hubs_tags`). Tested on the Neon test branch; not
+  applied to production yet.
+- With the owner's approval the #49 migration `20261216040000_admin_hubs_tags` was
+  applied to production on 2026-12-16 after the backup branch
+  `backup-before-admin-hubs-tags-2026-12-16` (the owner chose to delete the old
+  `backup-before-admin-user-directory-2026-12-16` branch to stay under Neon's
+  10-branch limit). Checked: no drift; the four functions are SECURITY DEFINER with a
+  pinned search path, runnable by the admin role and not by PUBLIC; the two usage
+  views are readable and not writable (8 hubs, 34 tags); the role has no direct write
+  on `hub` or `tag`, still writes only `admin_*`, and reads no secret table.

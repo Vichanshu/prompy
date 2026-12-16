@@ -73,7 +73,8 @@ The commerce views return no rows until payments are connected (issue #15).
 | --- | --- | --- |
 | `review_queue`, `review_history` | issue #11, `docs/review-admin.md` | review queue and decisions |
 | `search_index_status`, `search_embedding_jobs`, `search_embedding_log` | issue #9, `docs/search.md` | embedding status, jobs and logs per prompt |
-| `hub`, `tag` | issue #6 | public taxonomy data; changes go through functions added in #49, not table grants |
+| `hub`, `tag` | issue #6 | public taxonomy data; changes go through the #49 functions below, not table grants |
+| `admin_hub_usage`, `admin_tag_usage` | issue #49 | hubs and tags with how many versions and published prompts use them |
 
 ### Read and write: the staff login tables (issue #42, migration `20261215030000_admin_staff_sign_in`)
 
@@ -134,12 +135,39 @@ None has a password, token, session token or provider account id. The function
 `prompy_admin_audit_user_view(actor, user)` (admins only) writes the `user.view`
 audit entry when a user's page is opened.
 
+### Run: member actions (issue #46, migration `20261216010000_admin_user_actions`)
+
+`prompy_admin_ban_user(actor, target, reason, expires)`, `prompy_admin_unban_user(actor, target, note)`,
+`prompy_admin_sign_out_user(actor, target, reason)` and `prompy_admin_set_official(actor, target, flag)`.
+Each checks the actor is an unbanned admin or superadmin, locks the target's user row and writes its
+audit entry (`user.ban`, `user.unban`, `user.sign_out`, `user.set_official`) in the same transaction.
+Rules in SQL: not your own account; never the superadmin; staff accounts only by the superadmin;
+a ban needs a reason (500 characters) and an end within 366 days; stale changes are refused. A ban
+deletes the member's sessions, and for a staff account also its admin-site sessions (so does signing a
+staff account out; migration `20261216030000_admin_user_actions_review_fixes`). Unbanning goes through
+`prompy_admin_unban_bound(actor, target, note, expected)`, which refuses a ban replaced since the page
+loaded (`prompy_admin_ban_version` returns the version the confirm page carries); the unbound
+`prompy_admin_unban_user` is no longer runnable by the role. The helper `prompy_admin_check_user_target`
+is internal and not granted to the role.
+### Read: the prompt directory (issue #48, migration `20261216020000_admin_prompt_directory`)
+
+`admin_prompt_revisions` (every version with its state and dates), `admin_prompt_decisions` (review
+decisions with the reviewer's public handle and the notes) and `admin_prompt_reports` (reports with the
+reporter's handle; free text cut at 1,000 characters) join the existing `admin_prompt_overview`. None has
+prompt text or an email. Takedown and restore use the existing `prompy_moderation_archive` and
+`prompy_moderation_restore`.
+
 ### Run: audited functions (all `SECURITY DEFINER`, `search_path = public, pg_temp`, EXECUTE revoked from PUBLIC)
 
 | Function | Does |
 | --- | --- |
+| `prompy_admin_hub_upsert(actor, id, slug, name, description, image_key, sort_order, is_active, expected)` | Adds a hub (id NULL) or edits one; an edit never touches the slug and is refused if `updated_at` is not `expected`; audits `hub.create` or `hub.update` (#49) |
+| `prompy_admin_hub_delete(actor, id, expected)` | Deletes a hub; the foreign key refuses a used one; audits `hub.delete` (#49) |
+| `prompy_admin_tag_rename(actor, id, name, expected)` | Changes a tag's display name, refused if the name is not `expected`; the slug trigger keeps the address; audits `tag.rename` (#49) |
+| `prompy_admin_tag_delete(actor, id, expected)` | Deletes an unused tag; audits `tag.delete` (#49) |
 | `prompy_admin_review_approve(uuid, text, text, timestamptz)`, `prompy_admin_review_request_changes(uuid, text, text, text, timestamptz)`, `prompy_admin_review_reject(uuid, text, text, text, timestamptz)` | review decisions bound to the submission time the reviewer saw; a version submitted again since is refused as stale. They call the unbound `prompy_review_*` functions (`docs/review-admin.md`), which the role can no longer run |
-| `prompy_moderation_archive(uuid, text, text)`, `prompy_moderation_restore(uuid, text)` | staff takedown and restore |
+| `prompy_moderation_archive(uuid, text, text)` | staff takedown; only a published prompt (stale otherwise) |
+| `prompy_admin_takedown_version(actor, uuid)`, `prompy_admin_restore_bound(actor, uuid, expected)` | the restore the role runs: bound to the takedown the confirm page showed (stale otherwise); it calls `prompy_moderation_restore`, which the role cannot run directly |
 | `prompy_admin_search_reindex(actor, uuid[], boolean)`, `prompy_admin_search_retry_failed(actor)` | queue embeddings. Wrappers that check the actor is an unbanned `admin` (reviewers are refused), call the search functions and write the `audit_log` row (`search.reindex`, `search.retry_failed`) in the same transaction. The role cannot run the underlying `prompy_search_admin_*` functions directly |
 | `prompy_admin_read_revision_body(uuid, text)` | the only way to read prompt text: checks the actor is an unbanned `admin` or `reviewer`, returns the main text and each variant's text, and writes an `audit_log` row (`revision.body_view`) in the same transaction |
 

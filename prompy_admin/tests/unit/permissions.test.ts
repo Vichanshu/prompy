@@ -8,12 +8,14 @@ import { STAFF_ROLES, type StaffRole } from "@/lib/auth/roles";
 const EXPECTED: Record<Permission, StaffRole[]> = {
   "overview.view": ["reviewer", "admin", "superadmin"],
   "review.decide": ["reviewer", "admin", "superadmin"],
+  "prompt.view": ["reviewer", "admin", "superadmin"],
   "prompt.read_text": ["reviewer", "admin", "superadmin"],
   "prompt.takedown": ["reviewer", "admin", "superadmin"],
   "report.resolve": ["reviewer", "admin", "superadmin"],
   "test.record": ["reviewer", "admin", "superadmin"],
   "audit.own": ["reviewer", "admin", "superadmin"],
   "prompt.restore": ["admin", "superadmin"],
+  "taxonomy.delete": ["admin", "superadmin"],
   "user.view": ["admin", "superadmin"],
   "user.view_network": ["admin", "superadmin"],
   "user.ban": ["admin", "superadmin"],
@@ -85,7 +87,7 @@ describe("permission matrix", () => {
   });
 
   it("lists what each role can do", () => {
-    assert.equal(permissionsFor("reviewer").length, 7);
+    assert.equal(permissionsFor("reviewer").length, 8);
     assert.ok(permissionsFor("superadmin").length === ALL_PERMISSIONS.length);
   });
 });

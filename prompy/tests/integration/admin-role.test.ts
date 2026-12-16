@@ -40,9 +40,14 @@ const AUTH_WRITES: Record<string, string[]> = {
 const READABLE = [
   ...Object.keys(AUTH_WRITES),
   "admin_creator_summary",
+  "admin_hub_usage",
+  "admin_tag_usage",
   "admin_review_detail",
   "admin_review_duplicates",
   "admin_review_examples",
+  "admin_prompt_decisions",
+  "admin_prompt_reports",
+  "admin_prompt_revisions",
   "admin_review_variants",
   "admin_user_activity",
   "admin_user_follows",
@@ -69,6 +74,8 @@ const READABLE = [
 const RUNNABLE = [
   "prompy_admin_audit_actions",
   "prompy_admin_audit_user_view",
+  "prompy_admin_ban_user",
+  "prompy_admin_ban_version",
   "prompy_admin_audit_export",
   "prompy_admin_audit_page",
   "prompy_admin_auth_events_page",
@@ -80,9 +87,17 @@ const RUNNABLE = [
   "prompy_admin_search_reindex",
   "prompy_admin_search_retry_failed",
   "prompy_admin_set_login_disabled",
+  "prompy_admin_set_official",
   "prompy_admin_set_staff_role",
+  "prompy_admin_sign_out_user",
+  "prompy_admin_unban_bound",
+  "prompy_admin_hub_upsert",
+  "prompy_admin_hub_delete",
+  "prompy_admin_tag_rename",
+  "prompy_admin_tag_delete",
   "prompy_moderation_archive",
-  "prompy_moderation_restore",
+  "prompy_admin_takedown_version",
+  "prompy_admin_restore_bound",
   "prompy_admin_review_approve",
   "prompy_admin_review_reject",
   "prompy_admin_review_request_changes",
@@ -292,6 +307,9 @@ describe("the admin role", () => {
     await assertDenied(`SELECT "prompy_review_lock"(gen_random_uuid())`);
     await assertDenied(`SELECT "prompy_admin_check_staff"('someone')`);
     await assertDenied(`SELECT "prompy_admin_check_admin"('someone')`);
+    await assertDenied(`SELECT "prompy_admin_check_user_target"('someone', 'other')`);
+    // The unbound unban: the role must go through the wrapper bound to the ban it was shown.
+    await assertDenied(`SELECT "prompy_admin_unban_user"('someone', 'other', NULL)`);
     // The unbound review decisions and the bind helper: the role must go through the bound wrappers.
     await assertDenied(`SELECT "prompy_review_approve"(gen_random_uuid(), 'someone', NULL)`);
     await assertDenied(`SELECT "prompy_review_reject"(gen_random_uuid(), 'someone', 'x', NULL)`);

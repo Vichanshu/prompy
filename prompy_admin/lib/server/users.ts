@@ -113,3 +113,30 @@ export async function getUserParts(userId: string): Promise<UserParts> {
     reportsFiled: activity[0]?.reports_filed ?? 0, reportsAgainst: activity[0]?.reports_against ?? 0, activeEntitlements: activity[0]?.active_entitlements ?? 0,
   };
 }
+
+/** The member actions: one audited database function each, which checks the actor and every rule again in SQL. */
+export async function banUser(input: { actorId: string; targetId: string; reason: string; expires: Date | null }): Promise<number> {
+  const rows = await db.$queryRaw<{ n: number }[]>`
+    SELECT "prompy_admin_ban_user"(${input.actorId}, ${input.targetId}, ${input.reason}, ${input.expires}::timestamptz) AS "n"`;
+  return rows[0]?.n ?? 0;
+}
+
+/** The version of a person's current ban (null when not banned), carried through the unban confirm page. */
+export async function getBanVersion(actorId: string, targetId: string): Promise<string | null> {
+  const rows = await db.$queryRaw<{ v: string | null }[]>`SELECT "prompy_admin_ban_version"(${actorId}, ${targetId}) AS "v"`;
+  return rows[0]?.v ?? null;
+}
+
+/** Unbans only the ban the admin was shown (`banVersion`); a replaced ban is refused as stale. */
+export async function unbanUser(input: { actorId: string; targetId: string; note: string | null; banVersion: string }): Promise<void> {
+  await db.$executeRaw`SELECT "prompy_admin_unban_bound"(${input.actorId}, ${input.targetId}, ${input.note}, ${input.banVersion})`;
+}
+
+export async function signOutUser(input: { actorId: string; targetId: string; reason: string | null }): Promise<number> {
+  const rows = await db.$queryRaw<{ n: number }[]>`SELECT "prompy_admin_sign_out_user"(${input.actorId}, ${input.targetId}, ${input.reason}) AS "n"`;
+  return rows[0]?.n ?? 0;
+}
+
+export async function setOfficial(input: { actorId: string; targetId: string; official: boolean }): Promise<void> {
+  await db.$executeRaw`SELECT "prompy_admin_set_official"(${input.actorId}, ${input.targetId}, ${input.official})`;
+}

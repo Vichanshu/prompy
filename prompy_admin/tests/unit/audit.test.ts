@@ -39,7 +39,7 @@ describe("audit filters", () => {
 
 describe("labels", () => {
   it("names every action the system writes, and shows unknown ones as they are", () => {
-    for (const action of ["review.approve", "review.request_changes", "review.reject", "moderation.archive", "moderation.restore", "revision.body_view", "search.reindex", "search.retry_failed", "staff.invite", "staff.set_role", "staff.remove", "staff.disable", "staff.enable", "staff.revoke_sessions", "staff.reissue_invite", "staff.bootstrap", "audit.export", "user.view"]) {
+    for (const action of ["review.approve", "review.request_changes", "review.reject", "moderation.archive", "moderation.restore", "revision.body_view", "search.reindex", "search.retry_failed", "staff.invite", "staff.set_role", "staff.remove", "staff.disable", "staff.enable", "staff.revoke_sessions", "staff.reissue_invite", "staff.bootstrap", "audit.export", "user.view", "user.ban", "user.unban", "user.sign_out", "user.set_official"]) {
       assert.ok(KNOWN_ACTIONS.includes(action), action);
       assert.notEqual(actionLabel(action), action);
     }

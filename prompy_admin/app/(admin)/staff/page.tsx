@@ -6,7 +6,8 @@ import { can } from "@/lib/auth/permissions";
 
 import { INVITABLE_ROLES, ROLE_LABELS } from "@/lib/auth/roles";
 import { hasFreshCode, requireStaff } from "@/lib/server/auth/staff";
-import { listStaff, STAFF_ERRORS, type StaffErrorKey } from "@/lib/server/auth/staff-admin";
+import { messageFor } from "@/lib/review/decision";
+import { listStaff, STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { changeRoleAction, inviteStaffAction, removeStaffAction, reissueInviteAction, revokeSessionsAction, setLoginDisabledAction } from "./actions";
 
 export const metadata: Metadata = { title: "Staff" };
@@ -29,9 +30,8 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const members = await listStaff();
   const fresh = hasFreshCode(staff);
-  const notice = typeof params.notice === "string" ? NOTICES[params.notice] : undefined;
-  const errorKey = typeof params.error === "string" ? (params.error as StaffErrorKey) : undefined;
-  const error = errorKey && errorKey in STAFF_ERRORS ? STAFF_ERRORS[errorKey] : undefined;
+  const notice = messageFor(params.notice, NOTICES);
+  const error = messageFor(params.error, STAFF_ERRORS);
 
   return (
     <section className="page">

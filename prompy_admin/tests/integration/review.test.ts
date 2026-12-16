@@ -12,7 +12,7 @@ process.env.ADMIN_URL = "http://localhost:3100";
 process.env.ADMIN_DB_ENVIRONMENT = "test";
 
 const url = process.env.DATABASE_URL;
-if (!url || /ep-curly-mode/.test(url)) throw new Error("Set DATABASE_URL to a Neon TEST branch.");
+if (!url || /ep-curly-mode/.test(url) || /ep-curly-mode/.test(process.env.FIXTURE_DATABASE_URL ?? "")) throw new Error("Set DATABASE_URL to a Neon TEST branch.");
 
 const { db } = await import("@/lib/db");
 const review = await import("@/lib/server/review");
