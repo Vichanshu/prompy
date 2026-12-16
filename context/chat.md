@@ -480,3 +480,15 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   views and the Cron and jobs page (migration `20261216070000_cron_run_log`). Tested on
   the Neon test branch; not applied to production yet. This will also show whether
   Vercel's daily cron actually fires.
+- With the owner's approval the #51 migration `20261216070000_cron_run_log` was
+  applied to production on 2026-12-16 after the backup branch
+  `backup-before-cron-run-log-2026-12-16` (the owner chose to delete the older
+  `backup-before-admin-user-actions-2026-12-16` branch to stay under Neon's 10-branch
+  limit). Checked: the three cron functions are SECURITY DEFINER with a pinned search
+  path and are runnable by nobody but the owner (not the admin role, not PUBLIC); the
+  admin role has no direct access to `cron_run` or `job_outbox`; the two views are
+  readable and not writable (the queue view shows kind, state, counts and times only);
+  all seven CHECKs exist; the role still writes only `admin_*` and reads no secret
+  table. The first drift check hit a transient connection error and was rerun: the only
+  difference is the payment gateway migration's `purchase_order` index, which is on
+  production but not in this branch's folder.
