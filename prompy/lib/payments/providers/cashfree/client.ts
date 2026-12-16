@@ -106,6 +106,32 @@ export async function createCashfreeOrder(config: CashfreeConfig, input: Cashfre
   }
 }
 
+/**
+ * Terminates our order at Cashfree so its payment session can no longer be
+ * used. If Cashfree refuses (a payment is in progress or done), read the order
+ * back: PAID means leave it alone, EXPIRED or TERMINATED or unknown means it
+ * cannot be paid any more, anything else is an unknown state and fails.
+ */
+export async function closeCashfreeOrder(config: CashfreeConfig, orderId: string): Promise<"closed" | "paid"> {
+  const sdk = sdkFor(config);
+  try {
+    const response = await sdk.PGTerminateOrder(orderId, { order_status: "TERMINATED" }, orderId, undefined, REQUEST);
+    if (response.data.order_status === "TERMINATED") return "closed";
+  } catch (error) {
+    if (statusOf(error) === 404) return "closed";
+  }
+  try {
+    const existing = await sdk.PGFetchOrder(orderId, orderId, undefined, REQUEST);
+    const status = existing.data.order_status;
+    if (status === "PAID") return "paid";
+    if (status === "EXPIRED" || status === "TERMINATED") return "closed";
+  } catch (error) {
+    if (statusOf(error) === 404) return "closed";
+    throw toProviderError("close order", error);
+  }
+  throw new ProviderError("cashfree order could not be closed", true);
+}
+
 /** The raw payment entities Cashfree holds for an order. */
 export async function fetchCashfreeOrderPayments(config: CashfreeConfig, orderId: string): Promise<unknown[]> {
   try {

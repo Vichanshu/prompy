@@ -72,60 +72,84 @@ export async function startCheckout(buyerId: string, promptId: unknown): Promise
   const revisionId = decision.revisionId;
   const split = splitFee(amountMinor, payments.feeBps);
 
-  // One transaction under a per-buyer-and-prompt lock, so two clicks cannot make two orders.
-  const order = await db.$transaction(async (tx): Promise<PreparedOrder> => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`checkout:${buyerId}:${promptId}`}))`;
+  // Runs under a per-buyer-and-prompt lock, so two clicks cannot make two orders. An open order
+  // that is out of date is replaced only after the provider has closed it (closedOrderId), so
+  // the buyer can never pay two live sessions for one prompt.
+  const prepare = (closedOrderId: string | null) =>
+    db.$transaction(async (tx): Promise<{ order: PreparedOrder } | { stale: string }> => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`checkout:${buyerId}:${promptId}`}))`;
 
-    // The price or version may have changed since we read it: use only what is true now.
-    const fresh = await tx.prompt.findUnique({
-      where: { id: promptId },
-      select: { priceMinor: true, currency: true, publishedRevisionId: true, status: true, visibility: true },
-    });
-    if (
-      !fresh ||
-      fresh.status !== "published" ||
-      fresh.visibility !== "public" ||
-      fresh.priceMinor !== amountMinor ||
-      fresh.currency !== currency ||
-      fresh.publishedRevisionId !== revisionId
-    ) {
-      throw new HttpError(409, "This prompt changed. Reload the page and try again.");
+      // The price or version may have changed since we read it: use only what is true now.
+      const fresh = await tx.prompt.findUnique({
+        where: { id: promptId },
+        select: { priceMinor: true, currency: true, publishedRevisionId: true, status: true, visibility: true },
+      });
+      if (
+        !fresh ||
+        fresh.status !== "published" ||
+        fresh.visibility !== "public" ||
+        fresh.priceMinor !== amountMinor ||
+        fresh.currency !== currency ||
+        fresh.publishedRevisionId !== revisionId
+      ) {
+        throw new HttpError(409, "This prompt changed. Reload the page and try again.");
+      }
+
+      const owned = await tx.entitlement.findFirst({ where: { buyerId, promptId, status: "active" }, select: { id: true } });
+      if (owned) throw new HttpError(409, "You already own this prompt.");
+
+      const open = await tx.purchaseOrder.findFirst({
+        where: { buyerId, promptId, status: { in: ["created", "attempted"] } },
+        select: { id: true, amountMinor: true, currency: true, revisionId: true, provider: true, createdAt: true, providerOrderId: true },
+      });
+      if (open) {
+        const stillFresh = Date.now() < open.createdAt.getTime() + paymentPolicy.orderTtlMinutes * 60_000 - SAFETY_MARGIN_MS;
+        const same =
+          open.provider === payments.provider.id &&
+          open.revisionId === revisionId &&
+          open.amountMinor === amountMinor &&
+          open.currency === currency;
+        if (same && stillFresh) return { order: open };
+        // Out of date or abandoned: it may be replaced only once the provider no longer accepts payment for it.
+        if (open.id !== closedOrderId) return { stale: open.id };
+        await tx.purchaseOrder.update({ where: { id: open.id }, data: { status: "cancelled" } });
+      }
+
+      return {
+        order: await tx.purchaseOrder.create({
+          data: {
+            buyerId,
+            promptId,
+            revisionId,
+            amountMinor,
+            currency,
+            provider: payments.provider.id,
+            feeBps: split.feeBps,
+            platformFeeMinor: split.platformFeeMinor,
+            creatorEarningsMinor: split.creatorEarningsMinor,
+          },
+          select: { id: true, amountMinor: true, currency: true, createdAt: true, providerOrderId: true },
+        }),
+      };
+    }, PAYMENT_TX);
+
+  let prepared = await prepare(null);
+  if ("stale" in prepared) {
+    const staleId = prepared.stale;
+    let closed: "closed" | "paid";
+    try {
+      closed = await payments.provider.closeOrder(staleId);
+    } catch (error) {
+      logServerError("checkout close error", error);
+      throw new HttpError(502, "Payments are unavailable right now. Try again in a moment.");
     }
-
-    const owned = await tx.entitlement.findFirst({ where: { buyerId, promptId, status: "active" }, select: { id: true } });
-    if (owned) throw new HttpError(409, "You already own this prompt.");
-
-    const open = await tx.purchaseOrder.findFirst({
-      where: { buyerId, promptId, status: { in: ["created", "attempted"] } },
-      select: { id: true, amountMinor: true, currency: true, revisionId: true, provider: true, createdAt: true, providerOrderId: true },
-    });
-    if (open) {
-      const stillFresh = Date.now() < open.createdAt.getTime() + paymentPolicy.orderTtlMinutes * 60_000 - SAFETY_MARGIN_MS;
-      const same =
-        open.provider === payments.provider.id &&
-        open.revisionId === revisionId &&
-        open.amountMinor === amountMinor &&
-        open.currency === currency;
-      if (same && stillFresh) return open;
-      // Out of date or abandoned: close it (a late payment for it is still honoured by the webhook).
-      await tx.purchaseOrder.update({ where: { id: open.id }, data: { status: "cancelled" } });
+    if (closed === "paid") {
+      throw new HttpError(409, "A payment for your earlier attempt is being confirmed. Check your purchases in a minute.");
     }
-
-    return tx.purchaseOrder.create({
-      data: {
-        buyerId,
-        promptId,
-        revisionId,
-        amountMinor,
-        currency,
-        provider: payments.provider.id,
-        feeBps: split.feeBps,
-        platformFeeMinor: split.platformFeeMinor,
-        creatorEarningsMinor: split.creatorEarningsMinor,
-      },
-      select: { id: true, amountMinor: true, currency: true, createdAt: true, providerOrderId: true },
-    });
-  }, PAYMENT_TX);
+    prepared = await prepare(staleId);
+    if ("stale" in prepared) throw new HttpError(409, "Another checkout is in progress. Try again in a moment.");
+  }
+  const order = prepared.order;
 
   try {
     // The provider call is outside the transaction. It is idempotent per order id, so a retry returns the same order.

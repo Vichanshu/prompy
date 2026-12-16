@@ -58,6 +58,14 @@ export function OrderStatus({ initial }: { initial: OrderStatusViewData }) {
       </div>
     );
   }
+  if (order.status === "paid") {
+    // Paid, but access was withdrawn (for example after a lost dispute).
+    return (
+      <div role="status">
+        <p>{CHECKOUT_MESSAGES.paidLocked}</p>
+      </div>
+    );
+  }
   return (
     <div role="status">
       <p>This order is closed and no payment was confirmed for it.</p>

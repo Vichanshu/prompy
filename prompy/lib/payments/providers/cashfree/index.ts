@@ -1,7 +1,7 @@
 import "server-only";
 import { WebhookRejectedError, ProviderError, type CreateProviderOrderInput, type NormalizedPayment } from "../../types";
 import type { PaymentProvider } from "../../provider";
-import { createCashfreeOrder, fetchCashfreeOrderPayments } from "./client";
+import { closeCashfreeOrder, createCashfreeOrder, fetchCashfreeOrderPayments } from "./client";
 import type { CashfreeConfig } from "./config";
 import { normalizeCashfreePayment, parseCashfreeWebhook } from "./events";
 import { verifyCashfreeSignature } from "./signature";
@@ -13,6 +13,10 @@ export function createCashfreeProvider(config: CashfreeConfig): PaymentProvider 
 
     createOrder(input: CreateProviderOrderInput) {
       return createCashfreeOrder(config, input);
+    },
+
+    closeOrder(orderId) {
+      return closeCashfreeOrder(config, orderId);
     },
 
     verifyAndParseWebhook(headers, rawBody) {

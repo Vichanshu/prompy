@@ -18,13 +18,15 @@ import { EntitlementError, grantEntitlementForPaidOrder, type GrantResult } from
  *   currency equal the order's; the database trigger checks it again.
  * - A closed order (cancelled or expired) is still paid by a late capture,
  *   because Prompy does not refund.
+ * - An order whose dispute was already lost is recorded as paid but never
+ *   gets access.
  */
 
 type Tx = Prisma.TransactionClient;
 
 export type RecordOutcome =
   /** The order is now paid and the buyer holds an entitlement. */
-  | { outcome: "paid"; grant: GrantResult["outcome"] }
+  | { outcome: "paid"; grant: GrantResult["outcome"] | "blocked_dispute" }
   /** Nothing new: the payment or the paid order was already recorded. */
   | { outcome: "unchanged" }
   /** A failed attempt was recorded; the order stays open so the buyer can retry. */
@@ -51,11 +53,12 @@ type LockedOrder = {
   currency: string;
   buyer_id: string | null;
   prompt_id: string;
+  dispute_lost_at: Date | null;
 };
 
 async function lockOrder(tx: Tx, orderId: string): Promise<LockedOrder | null> {
   const rows = await tx.$queryRaw<LockedOrder[]>`
-    SELECT "id", "provider", "status"::text AS "status", "amount_minor", "currency", "buyer_id", "prompt_id"
+    SELECT "id", "provider", "status"::text AS "status", "amount_minor", "currency", "buyer_id", "prompt_id", "dispute_lost_at"
       FROM "purchase_order" WHERE "id" = ${orderId}::uuid FOR UPDATE`;
   return rows[0] ?? null;
 }
@@ -139,6 +142,11 @@ export async function recordPayment(tx: Tx, providerId: string, payment: Normali
   if (!["created", "attempted", "cancelled", "expired"].includes(order.status)) return refused("order_not_payable");
 
   await tx.purchaseOrder.update({ where: { id: order.id }, data: { status: "paid", paidAt: new Date() } });
+  if (order.dispute_lost_at) {
+    // The dispute for this order was already lost (it reached us before the payment did): no access, staff are told.
+    await audit(tx, "payment.captured_after_dispute", order.id, { provider: providerId, paymentId: payment.providerPaymentId });
+    return { outcome: "paid", grant: "blocked_dispute" };
+  }
   try {
     const grant = await grantEntitlementForPaidOrder(tx, { orderId: order.id });
     await audit(tx, "payment.captured", order.id, { provider: providerId, paymentId: payment.providerPaymentId });

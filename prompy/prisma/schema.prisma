@@ -623,6 +623,8 @@ model PurchaseOrder {
   /// The payment gateway adapter that made this order (for example "cashfree"); never defaulted.
   provider        String
   providerOrderId String?     @map("provider_order_id")
+  /// Set when a dispute for this order was finally lost: no access is ever granted for it afterwards.
+  disputeLostAt   DateTime?   @map("dispute_lost_at") @db.Timestamptz(3)
   /// Platform fee rate, fee and creator share, frozen when the order is made (fee + earnings = amount).
   feeBps               Int    @map("fee_bps")
   platformFeeMinor     Int    @map("platform_fee_minor")

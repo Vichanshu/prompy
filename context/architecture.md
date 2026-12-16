@@ -240,6 +240,18 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
 - **Migration** `20261217000000_payment_gateway` (see `prompy/prisma/README.md`):
   per-provider uniqueness, the fee columns, payment guards. Applied to a Neon test
   branch; production is applied only with the owner's approval.
+- **Review follow-ups (PR 75).** Migration `20261217010000_order_dispute_lost` adds
+  `purchase_order.dispute_lost_at`: a lost dispute is kept on the order even when
+  it arrives before the payment, and a later capture is recorded as paid but never
+  grants access (audited as `payment.captured_after_dispute`). Checkout replaces an
+  out-of-date open order only after the provider confirms the old one is closed
+  (`PaymentProvider.closeOrder`; Cashfree terminate, then read back); if it cannot
+  be confirmed, nothing is replaced. The return page also asks the provider about
+  cancelled or expired orders, because a late payment is honoured.
+- **Environment cutover rule.** Orders store the provider name but not the Cashfree
+  environment. Before switching `CASHFREE_ENV` or the keys on a database that holds
+  open orders, let open orders finish or expire first: old sessions, callbacks and
+  disputes belong to the old environment and will not verify with the new secret.
 - **Dashboard.** `FEATURE_LIVE.purchases` is true; Purchases lists the buyer's
   active entitlements.
 - **Confirmed in the Cashfree sandbox (2026-12-16):** the signature scheme

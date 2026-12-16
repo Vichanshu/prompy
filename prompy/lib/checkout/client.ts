@@ -29,6 +29,7 @@ export const CHECKOUT_MESSAGES = {
   waiting: "Waiting for the payment to be confirmed. This can take a minute.",
   closed: "The payment window was closed. If you paid, the prompt unlocks as soon as the payment is confirmed.",
   unlocked: "Payment confirmed. The prompt is unlocked.",
+  paidLocked: "This order was paid, but access to the prompt is not available. Contact support if you think this is a mistake.",
   slow: "The payment has not been confirmed yet. If you paid, it will unlock automatically; you can leave this page.",
 } as const;
 

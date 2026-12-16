@@ -21,6 +21,15 @@ export interface PaymentProvider {
    */
   verifyAndParseWebhook(headers: Headers, rawBody: Uint8Array): VerifiedWebhook;
 
+  /**
+   * Makes sure our order can no longer be paid at the provider, before we
+   * replace it with a new one. Returns "closed" when it can no longer be paid
+   * (closed now, already expired, or never created there) and "paid" when a
+   * payment already went through (the caller must not replace it). Throws
+   * ProviderError when the answer is unknown, so nothing is replaced on a guess.
+   */
+  closeOrder(orderId: string): Promise<"closed" | "paid">;
+
   /** The payments the provider holds for our order, fetched with our own credentials. */
   listOrderPayments(orderId: string): Promise<NormalizedPayment[]>;
 }

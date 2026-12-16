@@ -67,6 +67,8 @@ async function dispatch(tx: Prisma.TransactionClient, provider: string, event: N
       if (!order || order.provider !== provider) {
         return { status: "failed", error: "unknown_order", result: { result: "refused", code: "unknown_order" } };
       }
+      // Keep the decision even when there is nothing to revoke yet: a capture recorded later must not grant access.
+      await tx.purchaseOrder.updateMany({ where: { id: event.orderId, disputeLostAt: null }, data: { disputeLostAt: new Date() } });
       try {
         await revokeEntitlementForOrder(tx, {
           orderId: event.orderId,
@@ -74,6 +76,10 @@ async function dispatch(tx: Prisma.TransactionClient, provider: string, event: N
           note: `dispute ${event.disputeId}`,
         });
       } catch (error) {
+        // No access exists yet (the payment is not recorded): the decision above is enough.
+        if (error instanceof EntitlementError && error.code === "no_entitlement") {
+          return { status: "processed", error: null, result: { result: "processed" } };
+        }
         if (error instanceof EntitlementError) {
           return { status: "failed", error: error.code, result: { result: "refused", code: error.code } };
         }

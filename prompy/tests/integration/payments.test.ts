@@ -287,13 +287,17 @@ describe("payment webhook processing", () => {
     assert.equal(await hasActiveEntitlement(users.buyer, paidPrompt.promptId), false);
   });
 
-  it("refuses a dispute for an order with no entitlement", async () => {
+  it("keeps a dispute that arrives before the payment and never grants for that order", async () => {
     await cleanOrders();
     const orderId = await newOrder();
-    assert.deepEqual(await processWebhook(fake, verified({ kind: "dispute_lost", orderId, disputeId: "d2" })), {
-      result: "refused",
-      code: "no_entitlement",
-    });
+    assert.deepEqual(await processWebhook(fake, verified({ kind: "dispute_lost", orderId, disputeId: "d2" })), { result: "processed" });
+    assert.ok((await db.purchaseOrder.findUniqueOrThrow({ where: { id: orderId } })).disputeLostAt);
+    // The capture is still recorded (the money was taken) but gives no access, by webhook or by confirm.
+    assert.deepEqual(await record(payment(orderId)), { outcome: "paid", grant: "blocked_dispute" });
+    assert.equal((await db.purchaseOrder.findUniqueOrThrow({ where: { id: orderId } })).status, "paid");
+    assert.equal(await db.entitlement.count({ where: { orderId } }), 0);
+    assert.equal(await hasActiveEntitlement(users.buyer, paidPrompt.promptId), false);
+    assert.equal(await db.auditLog.count({ where: { action: "payment.captured_after_dispute", targetId: orderId } }), 1);
   });
 });
 
@@ -388,14 +392,15 @@ describe("checkout", () => {
     assert.equal(order.revisionId, paidPrompt.revisionId);
   });
 
-  it("replaces an open order whose price is out of date and cancels the old one", async () => {
+  it("never replaces an out-of-date open order while the provider cannot confirm it is closed", async () => {
     await cleanOrders();
     const prompt = await makePaidPrompt(`pg-price-${run}`, 30000);
     assert.equal((await checkoutAttempt(users.buyer, prompt.promptId)).status, 502);
     await db.prompt.update({ where: { id: prompt.promptId }, data: { priceMinor: 40000 } });
+    // The old order is stale now, but the gateway cannot be reached to close it, so it stays the only open order.
     assert.equal((await checkoutAttempt(users.buyer, prompt.promptId)).status, 502);
-    const orders = await db.purchaseOrder.findMany({ where: { promptId: prompt.promptId }, orderBy: { createdAt: "asc" } });
-    assert.deepEqual(orders.map((o) => [o.amountMinor, o.status]), [[30000, "cancelled"], [40000, "created"]]);
+    const orders = await db.purchaseOrder.findMany({ where: { promptId: prompt.promptId } });
+    assert.deepEqual(orders.map((o) => [o.amountMinor, o.status]), [[30000, "created"]]);
   });
 
   it("refuses the owner, a buyer who already owns it, free and unknown prompts", async () => {

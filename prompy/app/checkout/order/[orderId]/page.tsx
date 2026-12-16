@@ -24,8 +24,8 @@ export default async function OrderPage({ params }: Props) {
   let order: OrderStatusView;
   try {
     order = await getOrderStatus(session.user.id, orderId);
-    if (!order.unlocked && (order.status === "created" || order.status === "attempted")) {
-      // Ask the provider now; if it cannot answer, the page keeps polling.
+    if (!order.unlocked && order.status !== "paid" && order.status !== "failed") {
+      // Ask the provider now, also for a closed order: it may have been paid after we closed it. If it cannot answer, the page keeps polling.
       order = await confirmOrder(session.user.id, orderId).catch(() => order);
     }
   } catch (error) {

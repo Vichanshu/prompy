@@ -208,6 +208,9 @@ new work can avoid them up front.
       stored webhook payloads are trimmed summaries (no names, emails, phones or
       card or UPI details), and error text is a short code. The database triggers
       still refuse a paid order without a captured payment for the exact amount.
+      A lost dispute is kept on the order even if it arrives before the payment, and
+      an out-of-date open order is replaced only after the provider confirms it is
+      closed, so two live payment sessions never exist for one prompt.
 - [ ] **Admin member actions** (issue #46). Ban, unban, sign out everywhere and
       the official mark: admins only, each with a fresh emailed code, each through
       `adminFormAction` and one audited database function
