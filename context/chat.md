@@ -467,3 +467,16 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   pinned search path, runnable by the admin role and not by PUBLIC; the two usage
   views are readable and not writable (8 hubs, 34 tags); the role has no direct write
   on `hub` or `tag`, still writes only `admin_*`, and reads no secret table.
+
+## 2026-12-16 (issue #51, cron and job run logs)
+
+- Planned #51 with the owner and got approval with the recommended answers: the
+  missed-run badge counts only scheduled runs and is neutral until the first one is
+  recorded; the page is admin-only and read-only with a new `jobs.view` permission;
+  apply the migration to production before merging (this one also changes the main
+  app's route; if the code merged first, logging would fail quietly and the cron would
+  still run); only the red badge for now, no alert emails.
+- Built the `cron_run` table and functions, the route and script instrumentation, the
+  views and the Cron and jobs page (migration `20261216070000_cron_run_log`). Tested on
+  the Neon test branch; not applied to production yet. This will also show whether
+  Vercel's daily cron actually fires.

@@ -304,7 +304,7 @@ Template: `prompy/.env.example`.
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Avatar uploads (PR #29); never `NEXT_PUBLIC_` |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` | Workers AI embeddings for hybrid search (issue #9, free plan); without both, search is keyword-only and says so |
 | `SEARCH_SEMANTIC` | Optional; `off` forces keyword-only search |
-| `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` (daily, `prompy/vercel.json`) |
+| `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` (daily, `prompy/vercel.json`). Each run of that route (and of `npm run search:index`) is recorded in `cron_run` (issue #51); recording never fails the run |
 | `SEARCH_ADMIN_SECRET` | Secret the admin website's server sends (POST) to the same route to run queued embeddings now; optional |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Actions secrets for the deploy workflow |
 | `VERCEL_ADMIN_PROJECT_ID`, `VERCEL_ADMIN_TOKEN` | GitHub Actions secrets: the admin website's Vercel project and its own Vercel token (issue #40). The admin job never uses `VERCEL_TOKEN`; `VERCEL_ORG_ID` is shared |

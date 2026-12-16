@@ -285,3 +285,15 @@ change avoids it. Keep doing that in plans.
       kind is never sent or changed, and a hub picture comes only from the four
       shipped file names (the database pattern is the second wall). Refusals show
       fixed messages, never raw database text.
+
+- [ ] **Cron run log** (issue #51). `cron_run` is written only through
+      `prompy_cron_run_start` / `_finish` / `_prune` (SECURITY DEFINER, EXECUTE revoked
+      from PUBLIC, not granted to the admin role), with CHECKs on the job name, trigger,
+      status, error length (200), counts shape and size, and finish order. Counts keep
+      whole numbers and flags only, and a failed run stores the error's class name,
+      never its message (which could hold a token or a URL). Recording is wrapped so a
+      logging failure writes one plain log line and never fails the cron or "Run now".
+      The admin role reads two views only (`admin_cron_runs`, `admin_job_overview`: no
+      payloads, no per-job errors); the Cron and jobs page is admin-only
+      (`jobs.view`) and read-only. The missed-run badge counts only finished scheduled
+      runs, so a manual run cannot hide a broken schedule.

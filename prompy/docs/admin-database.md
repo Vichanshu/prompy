@@ -73,6 +73,7 @@ The commerce views return no rows until payments are connected (issue #15).
 | --- | --- | --- |
 | `review_queue`, `review_history` | issue #11, `docs/review-admin.md` | review queue and decisions |
 | `search_index_status`, `search_embedding_jobs`, `search_embedding_log` | issue #9, `docs/search.md` | embedding status, jobs and logs per prompt |
+| `admin_cron_runs`, `admin_job_overview` | issue #51 | every cron run with a display state (a run left `running` past 3 minutes shows as `did_not_finish`), and the background queue counted by kind and state (no payloads, no per-job errors) |
 | `hub`, `tag` | issue #6 | public taxonomy data; changes go through the #49 functions below, not table grants |
 | `admin_hub_usage`, `admin_tag_usage` | issue #49 | hubs and tags with how many versions and published prompts use them |
 

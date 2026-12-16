@@ -61,7 +61,7 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 | 48 | Prompt directory with takedown and restore | B Users and content | P1 | PR open (directory with search and filters, prompt page, takedown and restore confirm pages). Migration `20261216020000_admin_prompt_directory` (three read-only views) applied to production 2026-12-16 after backup branch `backup-before-admin-prompt-directory-2026-12-16` (drift empty, grants checked) |
 | 49 | Manage hubs and tags | B Users and content | P1 | PR open (hubs page with add, edit, hide and delete-if-unused; tags page with same-address rename and delete-if-unused; migration `20261216040000_admin_hubs_tags` with two usage views and four audited functions, tested on a Neon test branch, applied to production 2026-12-16). Needs #43. |
 | 50 | Embedding status, job queue and logs per prompt | C Search and jobs | P1 | #43 |
-| 51 | Cron and background job run logs | C Search and jobs | P1 | #43 |
+| 51 | Cron and background job run logs | C Search and jobs | P1 | PR open (new `cron_run` table with start, finish and prune functions; the search-index route and `npm run search:index` record every run; Cron and jobs page with a missed-run badge, run history, run detail and queue overview; migration `20261216070000_cron_run_log`, tested on a Neon test branch, NOT yet applied to production). Changes the main app's route, so apply the migration before merging. Needs #43. |
 | 52 | Overview dashboard from real data | C Search and jobs | P1 | #45, #47, #50, #51 |
 | 53 | Reports moderation queue | D Trust | P1 | #17 |
 | 54 | Record prompt tests for Reviewed and Tested labels | D Trust | P2 | #18 |

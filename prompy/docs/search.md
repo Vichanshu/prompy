@@ -121,6 +121,8 @@ counts jobs another server is running. Keep `SEARCH_ADMIN_SECRET` on the admin
 website's server only; it is separate from `CRON_SECRET`, so either can be rotated
 alone. Without the right secret the route answers 404.
 
+**Run log (issue #51):** every run of the search-index route (the daily cron, Run now) and of `npm run search:index` is recorded in `cron_run` through `prompy_cron_run_start` / `_finish` (migration `20261216070000_cron_run_log`): who started it (`vercel-cron`, `admin`, `script`), when, the status (`ok`, `partial` when the budget ran out or jobs gave up, `failed` when it threw) and counts, with a short reason only (the error's class name, never its text). Recording never fails a run. The daily run deletes runs older than 180 days. The admin website's Cron and jobs page reads `admin_cron_runs` and `admin_job_overview` and shows a red badge when no scheduled run has finished in 26 hours.
+
 **Grants:** migration `20261215010000_admin_database_role` creates the role
 `prompy_admin_site` and grants it `SELECT` on `search_index_status`,
 `search_embedding_jobs` and `search_embedding_log`, and `EXECUTE` on the audited wrappers
