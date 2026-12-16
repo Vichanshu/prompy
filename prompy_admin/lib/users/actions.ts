@@ -26,7 +26,8 @@ export const banSchema = z.strictObject({
   until: z.string().max(10).optional().default(""),
   confirm: z.literal("yes"),
 });
-export const unbanSchema = z.strictObject({ target, note: optionalNote });
+/** `banVersion` is the ban the confirm page showed; a ban replaced since is refused as stale. */
+export const unbanSchema = z.strictObject({ target, note: optionalNote, banVersion: z.string().regex(/^[0-9a-f]{32}$/) });
 export const signOutSchema = z.strictObject({ target, reason: optionalNote, confirm: z.literal("yes") });
 export const officialSchema = z.strictObject({ target, official: z.enum(["true", "false"]) });
 
@@ -80,6 +81,7 @@ export const USER_ERRORS = {
   user_staff_target: "Only the superadmin can do this to a staff account.",
   user_already_banned: "This account is already banned. The page has been reloaded.",
   user_not_banned: "This account is not banned. The page has been reloaded.",
+  user_ban_changed: "The ban was changed by someone else since you opened this page. It has been reloaded, so check it and try again.",
   user_reason_required: "A reason is required.",
   user_reason_too_long: `Reasons and notes can be at most ${REASON_MAX} characters.`,
   user_bad_expiry: "Choose an end date in the future, within a year, or a permanent ban.",
@@ -94,6 +96,7 @@ const CODES: [string, UserErrorKey][] = [
   ["prompy_user_staff_target", "user_staff_target"],
   ["prompy_user_already_banned", "user_already_banned"],
   ["prompy_user_not_banned", "user_not_banned"],
+  ["prompy_user_ban_changed", "user_ban_changed"],
   ["prompy_user_reason_required", "user_reason_required"],
   ["prompy_user_reason_too_long", "user_reason_too_long"],
   ["prompy_user_bad_expiry", "user_bad_expiry"],

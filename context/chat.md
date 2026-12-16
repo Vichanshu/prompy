@@ -395,3 +395,13 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   four functions are runnable by the admin role, none open to PUBLIC, search paths
   pinned; the internal helper is not runnable by the role; no secret table readable;
   the role still writes only `admin_*`.
+
+## 2026-12-16 (issue #46, code review fixes)
+
+- CodeRabbit's three comments on #71 were checked against the code and all held:
+  the sign-out page promised immediate sign-in for a banned member; a staff
+  account's admin-site sessions survived a sign-out and a re-ban over an expired
+  ban (the existing trigger fires only on a change of role, banned or email); and an
+  old unban confirmation could clear a ban another admin had replaced. Fixed with a
+  new migration `20261216030000_admin_user_actions_review_fixes` and tests. The new
+  migration is not applied to production yet.

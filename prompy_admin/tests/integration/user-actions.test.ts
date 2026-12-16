@@ -22,11 +22,15 @@ const pool = new pg.Pool({ connectionString: process.env.FIXTURE_DATABASE_URL ??
 const tag = `ua${Date.now().toString(36)}`;
 const U = {
   admin: `${tag}-adm`, admin2: `${tag}-adm2`, superadmin: `${tag}-sup`, superadmin2: `${tag}-sup2`, reviewer: `${tag}-rev`, plain: `${tag}-plain`,
-  bannedAdmin: `${tag}-badm`, m1: `${tag}-m1`, m2: `${tag}-m2`, m3: `${tag}-m3`, m4: `${tag}-m4`, noProfile: `${tag}-nop`,
+  bannedAdmin: `${tag}-badm`, m1: `${tag}-m1`, m2: `${tag}-m2`, m3: `${tag}-m3`, m4: `${tag}-m4`, noProfile: `${tag}-nop`, staff2: `${tag}-st2`, staff3: `${tag}-st3`, m5: `${tag}-m5`,
 };
-const roleOf: Record<string, string> = { [U.admin]: "admin", [U.admin2]: "admin", [U.superadmin]: "superadmin", [U.superadmin2]: "superadmin", [U.reviewer]: "reviewer", [U.bannedAdmin]: "admin" };
+const roleOf: Record<string, string> = { [U.admin]: "admin", [U.admin2]: "admin", [U.superadmin]: "superadmin", [U.superadmin2]: "superadmin", [U.reviewer]: "reviewer", [U.bannedAdmin]: "admin", [U.staff2]: "reviewer", [U.staff3]: "reviewer" };
 const DAY = 86_400_000;
 const future = (days: number) => new Date(Date.now() + days * DAY);
+
+/** Unban the way the confirm page does: with the version of the ban the admin was shown. */
+const unban = async (actorId: string, targetId: string, note: string | null) =>
+  users.unbanUser({ actorId, targetId, note, banVersion: (await users.getBanVersion(U.superadmin, targetId)) ?? "0".repeat(32) });
 
 const refusal = (promise: Promise<unknown>) => promise.then(() => "", (error: unknown) => userErrorKey(error) ?? String((error as Error).message));
 const row = async (id: string) =>
@@ -44,8 +48,9 @@ before(async () => {
   for (const id of Object.values(U)) {
     await pool.query(
       `INSERT INTO "user" ("id", "name", "email", "email_verified", "role", "banned", "created_at", "updated_at") VALUES ($1, $1, $2, true, $3, $4, now(), now())`,
-      [id, `${id}@actions-test.invalid`, roleOf[id] ?? "user", id === U.bannedAdmin],
+      [id, `${id}@actions-test.invalid`, roleOf[id] ?? "user", id === U.bannedAdmin || id === U.staff3],
     );
+    if (id === U.staff3) await pool.query(`UPDATE "user" SET "ban_reason" = 'old', "ban_expires" = now() - interval '1 day' WHERE "id" = $1`, [id]);
     if (id !== U.noProfile) await pool.query(`INSERT INTO "profile" ("user_id", "handle", "display_name", "updated_at") VALUES ($1, $2, $1, now())`, [id, `h${tag}${id.slice(-4)}`.replace(/[^a-z0-9]/gi, "").toLowerCase().slice(0, 20)]);
   }
 });
@@ -112,7 +117,7 @@ describe("who may act on whom", () => {
     for (const actor of [U.reviewer, U.plain, U.bannedAdmin, `${tag}-ghost`]) {
       assert.match(await refusal(users.banUser({ actorId: actor, targetId: U.plain, reason: "x", expires: null })), /prompy_admin_not_admin/, actor);
       assert.match(await refusal(users.signOutUser({ actorId: actor, targetId: U.plain, reason: null })), /prompy_admin_not_admin/, actor);
-      assert.match(await refusal(users.unbanUser({ actorId: actor, targetId: U.plain, note: null })), /prompy_admin_not_admin/, actor);
+      assert.match(await refusal(unban(actor, U.plain, null)), /prompy_admin_not_admin/, actor);
       assert.match(await refusal(users.setOfficial({ actorId: actor, targetId: U.plain, official: true })), /prompy_admin_not_admin/, actor);
     }
     assert.equal((await audit("user.ban", U.plain)).length, 0);
@@ -142,8 +147,8 @@ describe("who may act on whom", () => {
     }
     assert.equal(await refusal(users.banUser({ actorId: U.superadmin, targetId: U.reviewer, reason: "left the team", expires: null })), "");
     assert.equal((await row(U.reviewer)).banned, true);
-    assert.equal(await refusal(users.unbanUser({ actorId: U.admin, targetId: U.reviewer, note: null })), "user_staff_target", "an admin cannot unban staff either");
-    assert.equal(await refusal(users.unbanUser({ actorId: U.superadmin, targetId: U.reviewer, note: null })), "");
+    assert.equal(await refusal(unban(U.admin, U.reviewer, null)), "user_staff_target", "an admin cannot unban staff either");
+    assert.equal(await refusal(unban(U.superadmin, U.reviewer, null)), "");
   });
 
   it("banning a staff member also ends their admin-site sessions", async () => {
@@ -161,9 +166,66 @@ describe("who may act on whom", () => {
   });
 });
 
+/** A staff login with one live admin-site session, linked to the given member account. */
+async function adminSessionFor(memberId: string, label: string) {
+  const adminId = (await pool.query(
+    `INSERT INTO "admin_user" ("id", "name", "email", "prompy_user_id", "updated_at") VALUES ($1, 'Staff', $2, $3, now()) RETURNING "id"`,
+    [`${tag}-au-${label}`, `${tag}-au-${label}@actions-test.invalid`, memberId],
+  )).rows[0].id as string;
+  await pool.query(`INSERT INTO "admin_session" ("id", "expires_at", "token", "user_id", "updated_at") VALUES ($1, now() + interval '1 hour', $2, $3, now())`, [`${tag}-as-${label}`, `${tag}-atok-${label}`, adminId]);
+  return adminId;
+}
+const adminSessions = async (adminId: string) => (await pool.query(`SELECT count(*)::int n FROM "admin_session" WHERE "user_id" = $1`, [adminId])).rows[0].n as number;
+
+describe("admin-site sessions of staff accounts", () => {
+  it("signing a staff account out ends its admin-site session too", async () => {
+    const adminId = await adminSessionFor(U.staff2, "so");
+    assert.equal(await adminSessions(adminId), 1);
+    await addSessions(U.staff2, 1);
+    await users.signOutUser({ actorId: U.superadmin, targetId: U.staff2, reason: "test" });
+    assert.equal(await adminSessions(adminId), 0, "the retained admin cookie no longer has a session behind it");
+    assert.equal(await sessions(U.staff2), 0);
+    assert.equal((await audit("user.sign_out", U.staff2))[0].data.adminSessionsEnded, 1);
+  });
+
+  it("a new ban over an expired one also ends the admin-site session (the trigger would not fire)", async () => {
+    const adminId = await adminSessionFor(U.staff3, "reban");
+    assert.deepEqual([(await row(U.staff3)).banned, (await users.getUser(U.staff3))?.bannedNow], [true, false], "banned flag already true, ban expired");
+    await users.banUser({ actorId: U.superadmin, targetId: U.staff3, reason: "second ban", expires: null });
+    assert.equal(await adminSessions(adminId), 0);
+  });
+});
+
+describe("unban is bound to the ban that was shown", () => {
+  it("refuses a confirmation made for a ban that another admin replaced, and keeps the new ban", async () => {
+    await users.banUser({ actorId: U.admin, targetId: U.m5, reason: "first reason", expires: future(5) });
+    const shown = await users.getBanVersion(U.admin, U.m5);
+    assert.match(shown ?? "", /^[0-9a-f]{32}$/);
+    // Another admin lets it lapse and bans again with a different reason.
+    await pool.query(`UPDATE "user" SET "ban_expires" = now() - interval '1 minute' WHERE "id" = $1`, [U.m5]);
+    await users.banUser({ actorId: U.superadmin, targetId: U.m5, reason: "second reason", expires: null });
+    const now = await users.getBanVersion(U.admin, U.m5);
+    assert.notEqual(now, shown);
+
+    assert.equal(await refusal(users.unbanUser({ actorId: U.admin, targetId: U.m5, note: null, banVersion: shown! })), "user_ban_changed");
+    assert.equal((await row(U.m5)).ban_reason, "second reason", "the new ban is untouched");
+    assert.equal((await audit("user.unban", U.m5)).length, 0);
+    assert.equal(await refusal(users.unbanUser({ actorId: U.admin, targetId: U.m5, note: null, banVersion: now! })), "", "the current ban can be lifted");
+    assert.equal((await row(U.m5)).banned, false);
+    assert.equal(await users.getBanVersion(U.admin, U.m5), null, "no version once unbanned");
+  });
+
+  it("only admins can read a ban version or use the bound unban", async () => {
+    for (const who of [U.reviewer, U.plain]) {
+      assert.match(await refusal(users.getBanVersion(who, U.m1)), /prompy_admin_not_admin/);
+      assert.match(await refusal(users.unbanUser({ actorId: who, targetId: U.m1, note: null, banVersion: "0".repeat(32) })), /prompy_admin_not_admin/);
+    }
+  });
+});
+
 describe("unban", () => {
   it("clears the ban and records what it was", async () => {
-    await users.unbanUser({ actorId: U.admin, targetId: U.m1, note: "  Appeal accepted " });
+    await unban(U.admin, U.m1, "  Appeal accepted ");
     const after = await row(U.m1);
     assert.deepEqual([after.banned, after.ban_reason, after.ban_expires], [false, null, null]);
     const entries = await audit("user.unban", U.m1);
@@ -173,13 +235,13 @@ describe("unban", () => {
     assert.equal((await users.getUser(U.m1))?.bannedNow, false);
   });
   it("refuses unbanning someone who is not banned, and notes over 500 characters", async () => {
-    assert.equal(await refusal(users.unbanUser({ actorId: U.admin, targetId: U.m1, note: null })), "user_not_banned");
-    assert.equal(await refusal(users.unbanUser({ actorId: U.admin, targetId: U.m2, note: "x".repeat(501) })), "user_reason_too_long");
+    assert.equal(await refusal(unban(U.admin, U.m1, null)), "user_not_banned");
+    assert.equal(await refusal(unban(U.admin, U.m2, "x".repeat(501))), "user_reason_too_long");
     assert.equal((await row(U.m2)).banned, true);
   });
   it("can clear a ban that has already expired", async () => {
     await pool.query(`UPDATE "user" SET "ban_expires" = now() - interval '1 hour' WHERE "id" = $1`, [U.m4]);
-    assert.equal(await refusal(users.unbanUser({ actorId: U.admin, targetId: U.m4, note: null })), "");
+    assert.equal(await refusal(unban(U.admin, U.m4, null)), "");
     assert.equal((await row(U.m4)).banned, false);
   });
 });

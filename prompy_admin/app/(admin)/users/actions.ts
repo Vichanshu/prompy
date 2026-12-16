@@ -26,7 +26,7 @@ const ban = adminFormAction({
 const unban = adminFormAction({
   permission: "user.ban",
   schema: unbanSchema,
-  handler: async ({ target, note }, actor) => void (await unbanUser({ actorId: actor.prompyUserId, targetId: target, note: note || null })),
+  handler: async ({ target, note, banVersion }, actor) => void (await unbanUser({ actorId: actor.prompyUserId, targetId: target, note: note || null, banVersion })),
 });
 
 const signOut = adminFormAction({

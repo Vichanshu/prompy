@@ -34,8 +34,11 @@ describe("form schemas", () => {
     assert.equal(banSchema.safeParse({ ...ok, actor: "someone-else" }).success, false, "the actor is never taken from the form");
   });
   it("unban, sign-out and official are strict too", () => {
-    assert.ok(unbanSchema.safeParse({ target: "u1" }).success);
-    assert.equal(unbanSchema.safeParse({ target: "u1", note: "x".repeat(REASON_MAX + 1) }).success, false);
+    const version = "0123456789abcdef0123456789abcdef";
+    assert.ok(unbanSchema.safeParse({ target: "u1", banVersion: version }).success);
+    assert.equal(unbanSchema.safeParse({ target: "u1" }).success, false, "the ban that was shown is required");
+    assert.equal(unbanSchema.safeParse({ target: "u1", banVersion: "not-a-hash" }).success, false);
+    assert.equal(unbanSchema.safeParse({ target: "u1", banVersion: version, note: "x".repeat(REASON_MAX + 1) }).success, false);
     assert.equal(signOutSchema.safeParse({ target: "u1" }).success, false, "needs the confirmation");
     assert.ok(signOutSchema.safeParse({ target: "u1", confirm: "yes" }).success);
     assert.ok(officialSchema.safeParse({ target: "u1", official: "true" }).success);
@@ -76,7 +79,7 @@ describe("which buttons show", () => {
 
 describe("errors and notices", () => {
   it("maps every database error to a fixed key and a message", () => {
-    for (const [code, key] of [["prompy_user_self", "user_self"], ["prompy_user_superadmin_fixed", "user_superadmin_fixed"], ["prompy_user_staff_target", "user_staff_target"], ["prompy_user_already_banned", "user_already_banned"], ["prompy_user_not_banned", "user_not_banned"], ["prompy_user_reason_required", "user_reason_required"], ["prompy_user_reason_too_long", "user_reason_too_long"], ["prompy_user_bad_expiry", "user_bad_expiry"], ["prompy_user_no_profile", "user_no_profile"], ["prompy_user_unchanged", "user_unchanged"], ["prompy_admin_not_found", "account_not_found"]] as const) {
+    for (const [code, key] of [["prompy_user_self", "user_self"], ["prompy_user_superadmin_fixed", "user_superadmin_fixed"], ["prompy_user_staff_target", "user_staff_target"], ["prompy_user_already_banned", "user_already_banned"], ["prompy_user_not_banned", "user_not_banned"], ["prompy_user_ban_changed", "user_ban_changed"], ["prompy_user_reason_required", "user_reason_required"], ["prompy_user_reason_too_long", "user_reason_too_long"], ["prompy_user_bad_expiry", "user_bad_expiry"], ["prompy_user_no_profile", "user_no_profile"], ["prompy_user_unchanged", "user_unchanged"], ["prompy_admin_not_found", "account_not_found"]] as const) {
       assert.equal(userErrorKey(new Error(`ERROR: ${code}`)), key);
       assert.ok(USER_ERRORS[key].length > 5);
     }

@@ -6,7 +6,7 @@ import { can } from "@/lib/auth/permissions";
 import { messageFor } from "@/lib/review/decision";
 import { hasFreshCode, requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
-import { getUser } from "@/lib/server/users";
+import { getBanVersion, getUser } from "@/lib/server/users";
 import { availableActions, REASON_MAX } from "@/lib/users/actions";
 import { banLabel } from "@/lib/users/filters";
 import { banAction, signOutAction, unbanAction } from "../../actions";
@@ -36,6 +36,7 @@ export default async function ConfirmPage({
   const allowed = page === "ban" ? available.ban : page === "unban" ? available.unban : available.signOut;
   const error = messageFor((await searchParams).error, STAFF_ERRORS);
   const fresh = hasFreshCode(staff);
+  const banVersion = page === "unban" && allowed ? await getBanVersion(staff.prompyUserId, user.userId) : null;
   const here = `/users/${user.userId}/${page}`;
   const who = `${user.displayName ?? user.name}${user.handle ? ` (@${user.handle})` : ""}`;
 
@@ -99,6 +100,7 @@ export default async function ConfirmPage({
           </ul>
           <form action={unbanAction} className="form decision">
             <input type="hidden" name="target" value={user.userId} />
+            <input type="hidden" name="banVersion" value={banVersion ?? ""} />
             <label className="field">
               <span>Note (optional, up to {REASON_MAX} characters)</span>
               <textarea name="note" rows={3} maxLength={REASON_MAX} />
@@ -113,7 +115,11 @@ export default async function ConfirmPage({
           <h2>What happens</h2>
           <ul className="plain-list">
             <li>Their {user.activeSessions} active session{user.activeSessions === 1 ? "" : "s"} end now on every device.</li>
-            <li>They can sign in again straight away. Nothing else changes.</li>
+            {user.bannedNow ? (
+              <li>This account is banned, and signing it out does not lift the ban. They still cannot sign in until the ban ends or you unban them.</li>
+            ) : (
+              <li>They can sign in again straight away. Nothing else changes.</li>
+            )}
           </ul>
           <form action={signOutAction} className="form decision">
             <input type="hidden" name="target" value={user.userId} />

@@ -121,8 +121,15 @@ export async function banUser(input: { actorId: string; targetId: string; reason
   return rows[0]?.n ?? 0;
 }
 
-export async function unbanUser(input: { actorId: string; targetId: string; note: string | null }): Promise<void> {
-  await db.$executeRaw`SELECT "prompy_admin_unban_user"(${input.actorId}, ${input.targetId}, ${input.note})`;
+/** The version of a person's current ban (null when not banned), carried through the unban confirm page. */
+export async function getBanVersion(actorId: string, targetId: string): Promise<string | null> {
+  const rows = await db.$queryRaw<{ v: string | null }[]>`SELECT "prompy_admin_ban_version"(${actorId}, ${targetId}) AS "v"`;
+  return rows[0]?.v ?? null;
+}
+
+/** Unbans only the ban the admin was shown (`banVersion`); a replaced ban is refused as stale. */
+export async function unbanUser(input: { actorId: string; targetId: string; note: string | null; banVersion: string }): Promise<void> {
+  await db.$executeRaw`SELECT "prompy_admin_unban_bound"(${input.actorId}, ${input.targetId}, ${input.note}, ${input.banVersion})`;
 }
 
 export async function signOutUser(input: { actorId: string; targetId: string; reason: string | null }): Promise<number> {

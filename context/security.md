@@ -206,7 +206,13 @@ new work can avoid them up front.
       staff member's admin-site sessions. The member sees only the fixed
       "suspended" message, never the staff reason (checked in a main-app test, which
       also checks that an expired ban lifts at the next sign-in). Role changes are
-      not here: they stay on the superadmin-only Staff page. Message lookups from
+      not here: they stay on the superadmin-only Staff page. Review fixes (migration
+      `20261216030000_admin_user_actions_review_fixes`): banning or signing out a staff
+      account deletes their admin-site sessions explicitly (the trigger fires only when
+      role, banned or email change, so a sign-out and a re-ban over an expired ban
+      missed it), and an unban is bound to the ban the admin was shown (a hash of its
+      reason and end, compared under the target lock; the role runs only
+      `prompy_admin_unban_bound`, not the unbound `prompy_admin_unban_user`). Message lookups from
       the address use own keys only (the Staff page had the same inherited-key bug
       and is fixed too).
 - [ ] **Secrets stay server-side**, by name only in docs.
