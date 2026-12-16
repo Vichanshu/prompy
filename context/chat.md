@@ -405,3 +405,11 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   old unban confirmation could clear a ban another admin had replaced. Fixed with a
   new migration `20261216030000_admin_user_actions_review_fixes` and tests. The new
   migration is not applied to production yet.
+- With the owner's approval the #46 review-fix migration
+  `20261216030000_admin_user_actions_review_fixes` was applied to production on
+  2026-12-16 after the backup branch `backup-before-admin-user-actions-fixes-2026-12-16`.
+  Only that migration was pending (production also has #48's, which this branch's
+  folder lacks). Checked: no drift; the ban and sign-out functions delete admin-site
+  sessions; the admin role runs the bound unban and the ban-version function and no
+  longer the unbound unban; none open to PUBLIC; search paths pinned; no secret table
+  readable; the role still writes only `admin_*`.
