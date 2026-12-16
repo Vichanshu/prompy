@@ -193,6 +193,20 @@ new work can avoid them up front.
       read; the directory list is not audited. The page sends `no-referrer`, shows
       initials instead of loading an avatar from an outside host, and caps the
       follow lists at 50. Read-only: bans and role changes come in a later issue.
+- [ ] **Admin prompt directory** (issue #48). Reviewers, admins and the superadmin
+      (`prompt.view`). Data comes only from views (`admin_prompt_overview`,
+      `admin_prompt_revisions`, `admin_prompt_decisions`, `admin_prompt_reports`,
+      `search_index_status`, `admin_order_overview`): never prompt text (that stays
+      on the audited review page), never an email (people show by public handle),
+      and a reporter's free text is cut at 1,000 characters. Search is a bound
+      parameter with `%` `_` `\` escaped, 2 to 80 characters, never logged; filters
+      and the cursor are validated. Takedown (reviewer and above) and restore (admin
+      only) each need a fresh emailed code, go through `adminFormAction` and the
+      existing audited functions `prompy_moderation_archive` / `_restore`, which
+      check the actor and the rules in SQL (reason required and at most 500
+      characters, own prompts refused, stale changes refused). The page offers
+      restore only for staff takedowns, never an owner's own archive. A staff
+      takedown removes buyer access (only an owner's own archive keeps it).
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern

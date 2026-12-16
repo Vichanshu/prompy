@@ -134,6 +134,14 @@ None has a password, token, session token or provider account id. The function
 `prompy_admin_audit_user_view(actor, user)` (admins only) writes the `user.view`
 audit entry when a user's page is opened.
 
+### Read: the prompt directory (issue #48, migration `20261216020000_admin_prompt_directory`)
+
+`admin_prompt_revisions` (every version with its state and dates), `admin_prompt_decisions` (review
+decisions with the reviewer's public handle and the notes) and `admin_prompt_reports` (reports with the
+reporter's handle; free text cut at 1,000 characters) join the existing `admin_prompt_overview`. None has
+prompt text or an email. Takedown and restore use the existing `prompy_moderation_archive` and
+`prompy_moderation_restore`.
+
 ### Run: audited functions (all `SECURITY DEFINER`, `search_path = public, pg_temp`, EXECUTE revoked from PUBLIC)
 
 | Function | Does |
