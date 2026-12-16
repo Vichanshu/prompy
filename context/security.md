@@ -193,6 +193,21 @@ new work can avoid them up front.
       read; the directory list is not audited. The page sends `no-referrer`, shows
       initials instead of loading an avatar from an outside host, and caps the
       follow lists at 50. Read-only: bans and role changes come in a later issue.
+- [ ] **Payments (issue #15).** Access comes only from `recordPayment`, called
+      by a signature-verified webhook or a server-side fetch from the provider;
+      the browser result, return URL and query string are never trusted. The
+      webhook verifies the HMAC over the exact raw bytes in constant time before
+      parsing, caps the body at 256 KB, returns no bodies, and sits outside the
+      sign-in gate only for `/api/webhooks/`. Events are deduplicated by the hash
+      of the signed body; the payment amount and currency must equal the order's
+      exactly (otherwise nothing is granted and it is audited). The price, fee
+      and revision come from the database inside the checkout transaction, never
+      from the browser; checkout and confirm are rate limited and buyer-only
+      (another person's order is a 404). Provider keys are server-only, production
+      keys are refused outside a production deployment, the SDK's telemetry is off,
+      stored webhook payloads are trimmed summaries (no names, emails, phones or
+      card or UPI details), and error text is a short code. The database triggers
+      still refuse a paid order without a captured payment for the exact amount.
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern

@@ -657,3 +657,24 @@
 .website-notes {
   flex: none;
 }
+
+.pay-box {
+  display: grid;
+  gap: 12px;
+  margin: 30px 0;
+  justify-items: start;
+}
+.pay-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pay-error {
+  margin: 0;
+  color: #8a2b1d;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pay-error[hidden] {
+  display: none;
+}

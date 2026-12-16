@@ -24,7 +24,12 @@ from a specific conversation, `decisions.md` and `chat.md` give the date.
    template has a checklist for this, and the PR description must say which
    files were updated, or why none needed it. Never put secrets, tokens,
    connection strings or personal emails in `context/`.
-5. **Fix review comments.** Read every CodeRabbit comment, fix the valid ones,
+5. **Payment code stays behind the provider interface.** Gateway-specific code
+   lives only in `lib/payments/providers/<name>/` (and its browser launcher);
+   nothing else imports `cashfree-pg` or names a gateway (a unit test checks it).
+   Access is granted only from a verified webhook or a server-side fetch from the
+   provider, never from the browser.
+6. **Fix review comments.** Read every CodeRabbit comment, fix the valid ones,
    and say which were skipped and why.
 
 ## Commits, pull requests and issues

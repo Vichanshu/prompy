@@ -45,8 +45,8 @@ export function libraryRedirect(tab: unknown): string {
 }
 
 /**
- * Payments (issue 15) are not connected yet. While false, that section says
- * so instead of looking broken. Lists still read the database, so nothing is
- * ever invented. Starring is live (issue 10).
+ * Both sections read real rows (stars, active entitlements), so nothing is
+ * ever invented. Starring is live (issue 10) and so are purchases (issue 15).
+ * A flag turned back to false shows a notice instead of looking broken.
  */
-export const FEATURE_LIVE = { starring: true, purchases: false } as const;
+export const FEATURE_LIVE = { starring: true, purchases: true } as const;

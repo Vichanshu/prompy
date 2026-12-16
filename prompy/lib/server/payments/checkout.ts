@@ -1,0 +1,155 @@
+import "server-only";
+import { db } from "@/lib/db";
+import { checkPrice, paymentPolicy } from "@/lib/payments/policy";
+import { splitFee } from "@/lib/payments/fees";
+import { getActivePayments } from "@/lib/payments/registry";
+import { ProviderError, type CheckoutSession } from "@/lib/payments/types";
+import { listingSelect } from "@/lib/prompt-detail/serialize";
+import { HttpError } from "../http-error";
+import { serverEnv } from "../env";
+import { logServerError } from "../log";
+import { decidePromptAccess } from "../prompt-access";
+import { addToWindow } from "../rate-limit";
+import { PAYMENT_TX } from "./transaction";
+
+/**
+ * Starts a purchase: checks the buyer may buy, makes (or reuses) our order,
+ * has the payment provider create its side, and returns what the browser
+ * needs to open the payment window. It grants nothing: access comes only from
+ * a verified payment (see record.ts).
+ *
+ * The buyer sends only a prompt id. Price, version, currency and fee all come
+ * from the database.
+ */
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SAFETY_MARGIN_MS = 60_000;
+
+export type CheckoutStart = {
+  orderId: string;
+  amountMinor: number;
+  currency: string;
+  checkout: CheckoutSession;
+};
+
+async function enforceLimits(buyerId: string) {
+  const { checkoutPerMinute, checkoutPerDay } = paymentPolicy.limits;
+  if ((await addToWindow(`checkout:m:${buyerId}`, 60)) > checkoutPerMinute) {
+    throw new HttpError(429, "Too many attempts. Wait a minute and try again.");
+  }
+  if ((await addToWindow(`checkout:d:${buyerId}`, 86_400)) > checkoutPerDay) {
+    throw new HttpError(429, "Too many purchase attempts today. Try again tomorrow.");
+  }
+}
+
+type PreparedOrder = {
+  id: string;
+  amountMinor: number;
+  currency: string;
+  createdAt: Date;
+  providerOrderId: string | null;
+};
+
+export async function startCheckout(buyerId: string, promptId: unknown): Promise<CheckoutStart> {
+  const payments = getActivePayments();
+  if (!payments) throw new HttpError(503, "Purchases are not open yet.");
+  if (typeof promptId !== "string" || !UUID.test(promptId)) throw new HttpError(404, "That prompt is not available.");
+  const origin = serverEnv.authUrl;
+  if (!origin) throw new HttpError(503, "Purchases are not open yet.");
+
+  await enforceLimits(buyerId);
+
+  const listing = await db.prompt.findUnique({ where: { id: promptId }, select: listingSelect });
+  const decision = listing ? await decidePromptAccess(listing, buyerId) : null;
+  if (!listing || !decision || !decision.listed) throw new HttpError(404, "That prompt is not available.");
+  if (listing.access !== "paid") throw new HttpError(409, "This prompt is free.");
+  if (decision.isOwner) throw new HttpError(409, "You cannot buy your own prompt.");
+  if (decision.entitled) throw new HttpError(409, "You already own this prompt.");
+  const price = checkPrice(listing.priceMinor, listing.currency);
+  if (!price.ok) throw new HttpError(409, "This prompt cannot be bought right now.");
+  const amountMinor = listing.priceMinor!;
+  const currency = listing.currency!;
+  const revisionId = decision.revisionId;
+  const split = splitFee(amountMinor, payments.feeBps);
+
+  // One transaction under a per-buyer-and-prompt lock, so two clicks cannot make two orders.
+  const order = await db.$transaction(async (tx): Promise<PreparedOrder> => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`checkout:${buyerId}:${promptId}`}))`;
+
+    // The price or version may have changed since we read it: use only what is true now.
+    const fresh = await tx.prompt.findUnique({
+      where: { id: promptId },
+      select: { priceMinor: true, currency: true, publishedRevisionId: true, status: true, visibility: true },
+    });
+    if (
+      !fresh ||
+      fresh.status !== "published" ||
+      fresh.visibility !== "public" ||
+      fresh.priceMinor !== amountMinor ||
+      fresh.currency !== currency ||
+      fresh.publishedRevisionId !== revisionId
+    ) {
+      throw new HttpError(409, "This prompt changed. Reload the page and try again.");
+    }
+
+    const owned = await tx.entitlement.findFirst({ where: { buyerId, promptId, status: "active" }, select: { id: true } });
+    if (owned) throw new HttpError(409, "You already own this prompt.");
+
+    const open = await tx.purchaseOrder.findFirst({
+      where: { buyerId, promptId, status: { in: ["created", "attempted"] } },
+      select: { id: true, amountMinor: true, currency: true, revisionId: true, provider: true, createdAt: true, providerOrderId: true },
+    });
+    if (open) {
+      const stillFresh = Date.now() < open.createdAt.getTime() + paymentPolicy.orderTtlMinutes * 60_000 - SAFETY_MARGIN_MS;
+      const same =
+        open.provider === payments.provider.id &&
+        open.revisionId === revisionId &&
+        open.amountMinor === amountMinor &&
+        open.currency === currency;
+      if (same && stillFresh) return open;
+      // Out of date or abandoned: close it (a late payment for it is still honoured by the webhook).
+      await tx.purchaseOrder.update({ where: { id: open.id }, data: { status: "cancelled" } });
+    }
+
+    return tx.purchaseOrder.create({
+      data: {
+        buyerId,
+        promptId,
+        revisionId,
+        amountMinor,
+        currency,
+        provider: payments.provider.id,
+        feeBps: split.feeBps,
+        platformFeeMinor: split.platformFeeMinor,
+        creatorEarningsMinor: split.creatorEarningsMinor,
+      },
+      select: { id: true, amountMinor: true, currency: true, createdAt: true, providerOrderId: true },
+    });
+  }, PAYMENT_TX);
+
+  try {
+    // The provider call is outside the transaction. It is idempotent per order id, so a retry returns the same order.
+    const providerOrder = await payments.provider.createOrder({
+      orderId: order.id,
+      amountMinor: order.amountMinor,
+      currency: order.currency,
+      buyerId,
+      returnUrl: `${origin}/checkout/order/${order.id}`,
+      notifyUrl: origin.startsWith("https://") ? `${origin}/api/webhooks/${payments.provider.id}` : null,
+      expiresAt: new Date(order.createdAt.getTime() + paymentPolicy.orderTtlMinutes * 60_000),
+    });
+    if (order.providerOrderId === null) {
+      await db.purchaseOrder.updateMany({
+        where: { id: order.id, providerOrderId: null },
+        data: { providerOrderId: providerOrder.providerOrderId },
+      });
+    }
+    return { orderId: order.id, amountMinor: order.amountMinor, currency: order.currency, checkout: providerOrder.checkout };
+  } catch (error) {
+    logServerError("checkout provider error", error);
+    if (error instanceof ProviderError && !error.retryable) {
+      throw new HttpError(502, "Payments could not be started for this prompt. Please contact support.");
+    }
+    throw new HttpError(502, "Payments are unavailable right now. Try again in a moment.");
+  }
+}

@@ -101,6 +101,18 @@ Prisma does not read CHECK constraints or triggers, so later diffs leave them al
   functions `prompy_search_admin_reindex` and `prompy_search_admin_retry_failed`
   have EXECUTE revoked from PUBLIC. See `docs/search.md`.
 
+- Payment gateway (issue #15, migration `20261217000000_payment_gateway`): orders
+  and payments record their `provider`; provider order and payment ids are unique
+  per provider (not globally). An order freezes its fee split (`fee_bps`,
+  `platform_fee_minor`, `creator_earnings_minor`; CHECK `purchase_order_fee_split`:
+  the two parts add up to the amount). Provider, fee and `provider_order_id` are
+  fixed once set. A `cancelled` or `expired` order may still become `paid`, only
+  with a captured payment for the exact amount and currency (a late payment is
+  honoured). Payments: CHECK `payment_captured_at_state` (`captured_at` is set
+  exactly when captured), and trigger `prompy_payment_moves` (identity fixed,
+  status only moves forward, provider and currency must match the order).
+  Webhook event errors are at most 200 characters.
+
 - Admin database role (issue #41): `prompy_admin_site` (created `NOLOGIN`, no
   password in git) can read only named admin views and run a short list of
   audited functions; it has no table writes and cannot read `account`,

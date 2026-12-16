@@ -37,6 +37,9 @@ where they change this picture.
    │  ├─ prompt-detail/   access rules, serializer, output kinds (pure, unit tested)
    │  ├─ dashboard/       dashboard sections, links, feature flags (pure, unit tested)
    │  ├─ library/         owner list scopes, stages, cursors, readiness (pure)
+   │  ├─ payments/        provider-neutral payments: types, `PaymentProvider` interface, policy,
+   │  │                   fees, config, registry; `providers/<name>/` holds one gateway (pure + tested)
+   │  ├─ checkout/        browser-side checkout helpers (no gateway names)
    │  ├─ catalog.ts       legacy sample catalog (still used by a few pages; seed source)
    │  └─ db.ts            lazy server-only Prisma client
    ├─ prisma/             schema.prisma, migrations/, README.md
@@ -210,6 +213,45 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
 - `/checkout/:slug` reads the database (public fields only), sends owners and
   buyers back to the prompt, and still collects no payment until issue 15.
 
+## Payments (issue #15)
+
+- **Layers.** `lib/payments/` is pure and provider-neutral (types, policy, fees,
+  config, IP allowlist, registry). `lib/payments/providers/cashfree/` is the only
+  place that knows Cashfree: `client.ts` (the only import of `cashfree-pg`),
+  `signature.ts`, `events.ts`, `money.ts`, `config.ts`, `index.ts`. Services live in
+  `lib/server/payments/` (`checkout`, `record`, `webhook`, `confirm`,
+  `transaction`). Browser side: `components/checkout/` with one launcher file per
+  gateway under `launchers/`. To change gateway: add a provider folder, one
+  registry line, one launcher, set `PAYMENT_PROVIDER`.
+- **Routes.** `POST /api/me/checkout` (body `{promptId}`), `GET
+  /api/me/checkout/:orderId`, `POST /api/me/checkout/:orderId/confirm` (signed-in
+  buyer, own order only), `POST /api/webhooks/:provider` (no sign-in; the
+  signature is the gate; `proxy.ts` exempts `/api/webhooks/`). Pages:
+  `/checkout/:slug` (pay button when payments are configured, otherwise the honest
+  notice) and `/checkout/order/:orderId` (return page; asks the server, never
+  trusts the URL).
+- **Flow.** Checkout creates a `purchase_order` (fee split frozen), then the
+  provider order, and the browser opens the provider's payment window. Access comes
+  only from `recordPayment` (called by the verified webhook or by confirm, which
+  fetches the payment from the provider): it locks the order, checks provider,
+  currency and exact amount, writes the `payment`, marks the order paid and calls
+  `grantEntitlementForPaidOrder`. Webhook events are stored once
+  (`payment_webhook_event`, unique per provider and event id) and handled once.
+- **Migration** `20261217000000_payment_gateway` (see `prompy/prisma/README.md`):
+  per-provider uniqueness, the fee columns, payment guards. Applied to a Neon test
+  branch; production is applied only with the owner's approval.
+- **Dashboard.** `FEATURE_LIVE.purchases` is true; Purchases lists the buyer's
+  active entitlements.
+- **Confirmed in the Cashfree sandbox (2026-12-16):** the signature scheme
+  (timestamp + body, no separator); order creation requires `customer_details`
+  with a customer id and phone, so we send our buyer id and a placeholder phone
+  and no email or name; a real payment recorded a paid order, one grant and the
+  20% fee split; a failed payment left the prompt locked. **Still open:** the
+  dispute status names (no dispute seen yet) and whether production needs a real
+  phone number.
+- **Migration status:** `20261217000000_payment_gateway` is applied to the main
+  Neon branch (owner approved 2026-12-16; no real orders existed).
+
 ## Admin website (separate)
 
 Admin and moderation tools are a separate website with its own login. It writes
@@ -305,6 +347,11 @@ Template: `prompy/.env.example`.
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` | Workers AI embeddings for hybrid search (issue #9, free plan); without both, search is keyword-only and says so |
 | `SEARCH_SEMANTIC` | Optional; `off` forces keyword-only search |
 | `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` (daily, `prompy/vercel.json`) |
+| `PAYMENT_PROVIDER` | Gateway folder name (`cashfree`); unset keeps purchases closed |
+| `PLATFORM_FEE_BPS` | Platform fee in basis points, 0 to 5000 (default 2000); a bad value turns payments off |
+| `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` | Cashfree keys; server only, never `NEXT_PUBLIC_`; sandbox keys outside production |
+| `CASHFREE_ENV` | `sandbox` (default) or `production`; production only on a production deployment |
+| `PAYMENT_WEBHOOK_ALLOWED_IPS` | Optional comma-separated IP allowlist for the webhook route |
 | `SEARCH_ADMIN_SECRET` | Secret the admin website's server sends (POST) to the same route to run queued embeddings now; optional |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Actions secrets for the deploy workflow |
 | `VERCEL_ADMIN_PROJECT_ID`, `VERCEL_ADMIN_TOKEN` | GitHub Actions secrets: the admin website's Vercel project and its own Vercel token (issue #40). The admin job never uses `VERCEL_TOKEN`; `VERCEL_ORG_ID` is shared |

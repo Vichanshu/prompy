@@ -620,8 +620,13 @@ model PurchaseOrder {
   amountMinor     Int         @map("amount_minor")
   currency        String      @db.Char(3)
   status          OrderStatus @default(created)
-  provider        String      @default("razorpay")
-  providerOrderId String?     @unique @map("provider_order_id")
+  /// The payment gateway adapter that made this order (for example "cashfree"); never defaulted.
+  provider        String
+  providerOrderId String?     @map("provider_order_id")
+  /// Platform fee rate, fee and creator share, frozen when the order is made (fee + earnings = amount).
+  feeBps               Int    @map("fee_bps")
+  platformFeeMinor     Int    @map("platform_fee_minor")
+  creatorEarningsMinor Int    @map("creator_earnings_minor")
   paidAt          DateTime?   @map("paid_at") @db.Timestamptz(3)
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -632,6 +637,7 @@ model PurchaseOrder {
   payments    Payment[]
   entitlement Entitlement?
 
+  @@unique([provider, providerOrderId])
   @@unique([buyerId, promptId], map: "purchase_order_one_open_idx", where: raw("(status = ANY (ARRAY['created'::order_status, 'attempted'::order_status]))"))
   @@index([buyerId, createdAt(sort: Desc)])
   @@index([promptId])
@@ -641,7 +647,8 @@ model PurchaseOrder {
 model Payment {
   id                String        @id @default(uuid(7)) @db.Uuid
   orderId           String        @map("order_id") @db.Uuid
-  providerPaymentId String        @unique @map("provider_payment_id")
+  provider          String
+  providerPaymentId String        @map("provider_payment_id")
   status            PaymentStatus
   amountMinor       Int           @map("amount_minor")
   currency          String        @db.Char(3)
@@ -654,6 +661,7 @@ model Payment {
   order   PurchaseOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
   refunds Refund[]
 
+  @@unique([provider, providerPaymentId])
   @@index([orderId])
   @@map("payment")
 }
@@ -713,6 +721,7 @@ model PaymentWebhookEvent {
   processedAt DateTime?          @map("processed_at") @db.Timestamptz(3)
 
   @@unique([provider, eventId])
+  @@index([status, receivedAt])
   @@map("payment_webhook_event")
 }
 
