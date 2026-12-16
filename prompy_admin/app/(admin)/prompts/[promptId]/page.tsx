@@ -8,6 +8,7 @@ import { formatDateTime, formatMoney } from "@/lib/format";
 import { availablePromptActions, PROMPT_NOTICES } from "@/lib/prompts/actions";
 import { displayStatus, STATUS_LABEL } from "@/lib/prompts/filters";
 import { messageFor } from "@/lib/review/decision";
+import { SEARCH_NOTICES } from "@/lib/search/run";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { getPrompt, getPromptParts } from "@/lib/server/prompts";
@@ -36,7 +37,7 @@ export default async function PromptPage({
   const parts = await getPromptParts(promptId);
   const indexLog = can(staff.role, "search.operate") ? (await listLog(parseSearchFilters({}), promptId, 8)).rows : [];
   const query = await searchParams;
-  const notice = messageFor(query.notice, PROMPT_NOTICES);
+  const notice = messageFor(query.notice, { ...PROMPT_NOTICES, ...SEARCH_NOTICES });
   const error = messageFor(query.error, STAFF_ERRORS);
   const available = availablePromptActions(
     { userId: staff.prompyUserId, role: staff.role },
@@ -150,7 +151,6 @@ export default async function PromptPage({
           ) : null}
           <form action={reindexOneAction} className="actions-row">
             <input type="hidden" name="target" value={promptId} />
-            <input type="hidden" name="back" value={`/prompts/${promptId}`} />
             <button type="submit" className="button">Re-index this prompt</button>
             {can(staff.role, "search.force") ? <Link href={`/search/reindex?target=${promptId}`} className="link-button">Force re-index…</Link> : null}
             <Link href={`/search?tab=log&q=${encodeURIComponent(prompt.slug)}`} className="link-button">Full log</Link>

@@ -48,14 +48,10 @@ const run = adminFormAction({
 });
 
 const UUID = /^[0-9a-f-]{36}$/i;
-const back = (formData: FormData, fallback: string) => {
-  const to = formData.get("back");
-  return typeof to === "string" && /^\/(search|prompts\/[0-9a-f-]{36})(\?[\w=&.%-]*)?$/i.test(to) ? to : fallback;
-};
 
 export async function reindexOneAction(formData: FormData): Promise<void> {
   const target = formData.get("target");
-  const page = back(formData, typeof target === "string" && UUID.test(target) ? `/prompts/${target}` : "/search");
+  const page = typeof target === "string" && UUID.test(target) ? `/prompts/${target}` : "/search";
   finish(await reindexOne(formData), page, "reindexed");
 }
 export async function reindexBulkAction(formData: FormData): Promise<void> {

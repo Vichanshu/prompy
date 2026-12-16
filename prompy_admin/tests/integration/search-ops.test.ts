@@ -84,6 +84,9 @@ describe("status, jobs and log", () => {
     const log = await search.listLog(filters({ outcome: "failed" }));
     assert.equal(log.rows.length, 1);
     assert.deepEqual([log.rows[0].model, log.rows[0].error, log.rows[0].tokens, log.rows[0].runSource], ["bge-m3", "embedding http 429", 120, "admin"]);
+    const byTitle = await search.listLog(parseSearchFilters({ q: `${tag} alpha` }));
+    assert.deepEqual(byTitle.rows.map((r) => r.promptId), [promptA], "the log is found by title as well as by address");
+    assert.equal((await search.listLog(parseSearchFilters({ q: `${tag} beta` }))).rows.length, 0, "another prompt's title does not match");
     assert.equal((await search.listLog(filters({ outcome: "embedded" }))).rows.length, 0);
     assert.equal((await search.listLog(filters({ from: "2999-01-01" }))).rows.length, 0);
     assert.equal((await search.listLog(filters(), promptA, 1)).rows.length, 1);

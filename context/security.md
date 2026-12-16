@@ -300,3 +300,7 @@ change avoids it. Keep doing that in plans.
       sent only in the Authorization header of a server-to-server call (https, no
       redirects, 55 s timeout), never put in a result, error, log or page; the route's
       answer is accepted only as bounded whole numbers.
+      Review fixes: the redirect helper now merges the notice or error into an existing
+      query string (a shared `withParam`, tested), the prompt page's re-index form posts
+      only its target (the strict schema still refuses extra fields), and the log's
+      title search goes through the existing status view.

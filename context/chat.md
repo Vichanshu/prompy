@@ -491,3 +491,14 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   secret table. The drift check on this branch also listed a `purchase_order` index
   from the payment gateway migration (`20261217000000_payment_gateway`), which is on
   production but not in this branch's folder; it is not part of #50.
+
+## 2026-12-16 (issue #50, code review fixes)
+
+- CodeRabbit's four comments on PR 74 were checked against the code and all held:
+  the prompt page's re-index button posted an extra `back` field that the strict form
+  schema refused, so every click failed (my tests called the server code directly and
+  missed the form); `finish` added `?notice=` to addresses that already had a query
+  string, so several redirects lost their message; the prompt page did not know the
+  `reindexed` notice; and the log search matched the address only although it says
+  title or address. Fixed without a migration (the title match reads the existing
+  status view), with tests that build each form's fields the way the page does.

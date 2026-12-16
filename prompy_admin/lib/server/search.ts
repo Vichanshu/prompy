@@ -48,7 +48,11 @@ export async function listJobs(f: SearchFilters, promptId?: string): Promise<{ r
 export async function listLog(f: SearchFilters, promptId?: string, limit = SEARCH_PAGE_SIZE): Promise<{ rows: LogRow[]; more: boolean }> {
   const where: Prisma.Sql[] = [Prisma.sql`"created_at" > now() - make_interval(days => ${LOG_RETENTION_DAYS})`];
   if (promptId) where.push(Prisma.sql`"prompt_id" = ${promptId}::uuid`);
-  if (f.q) where.push(Prisma.sql`"slug" ILIKE ${likePattern(f.q)} ESCAPE '\\'`);
+  // "Title or address": the log view carries the address only, so titles are matched through the status view (which the role can read).
+  if (f.q) {
+    const like = likePattern(f.q);
+    where.push(Prisma.sql`("slug" ILIKE ${like} ESCAPE '\\' OR "prompt_id" IN (SELECT "prompt_id" FROM "search_index_status" WHERE "title" ILIKE ${like} ESCAPE '\\'))`);
+  }
   if (f.model) where.push(Prisma.sql`"model" = ${f.model}`);
   if (f.outcome) where.push(Prisma.sql`"outcome"::text = ${f.outcome}`);
   if (f.from) where.push(Prisma.sql`"created_at" >= ${f.from}`);
