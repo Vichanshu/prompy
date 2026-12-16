@@ -6,6 +6,7 @@ import { INVITE_TTL_HOURS } from "../../auth/policy";
 import { ROLE_LABELS, staffRoleOf, type InvitableRole, type StaffRole } from "../../auth/roles";
 import { PROMPT_ERRORS } from "../../prompts/actions";
 import { REVIEW_ERRORS } from "../../review/decision";
+import { SEARCH_ERRORS } from "../../search/run";
 import { TAXONOMY_ERRORS } from "../../taxonomy/rules";
 import { USER_ERRORS } from "../../users/actions";
 import { newToken, sha256 } from "./hash";
@@ -65,6 +66,7 @@ export const STAFF_ERRORS = {
   failed: "That did not work. Try again.",
   ...REVIEW_ERRORS,
   ...TAXONOMY_ERRORS,
+  ...SEARCH_ERRORS,
   ...USER_ERRORS,
   ...PROMPT_ERRORS,
 } as const;

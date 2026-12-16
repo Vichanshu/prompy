@@ -121,6 +121,8 @@ counts jobs another server is running. Keep `SEARCH_ADMIN_SECRET` on the admin
 website's server only; it is separate from `CRON_SECRET`, so either can be rotated
 alone. Without the right secret the route answers 404.
 
+**Admin pages (issue #50):** the admin website's Search index page shows these views, today's budget (view `admin_search_budget`, one row) as a usage bar, and offers re-index, retry failed and Run now. Run now writes `search.run_now` through `prompy_admin_search_log_run`.
+
 **Grants:** migration `20261215010000_admin_database_role` creates the role
 `prompy_admin_site` and grants it `SELECT` on `search_index_status`,
 `search_embedding_jobs` and `search_embedding_log`, and `EXECUTE` on the audited wrappers

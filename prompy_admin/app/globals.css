@@ -62,3 +62,13 @@ a {
   margin: 20vh auto 0;
   padding: 0 24px;
 }
+
+/* Usage bar (search budget): fills with use and shifts from green to deepening reds. */
+.usage { border: 1px solid var(--line); border-radius: 12px; background: var(--light); padding: 14px 16px; margin: 16px 0; max-width: 720px; }
+.usage-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+.usage-track { height: 12px; border-radius: 999px; background: #e4e5da; overflow: hidden; margin: 10px 0 8px; }
+.usage-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease, background-color 0.4s ease; min-width: 0; }
+.usage-text { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.usage-warning { margin: 8px 0 0; font-weight: 600; color: #991b1b; }
+.usage-warm .usage-warning { color: #92400e; }
+@media (prefers-reduced-motion: reduce) { .usage-fill { transition: none; } }

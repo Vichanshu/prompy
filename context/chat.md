@@ -467,3 +467,15 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   pinned search path, runnable by the admin role and not by PUBLIC; the two usage
   views are readable and not writable (8 hubs, 34 tags); the role has no direct write
   on `hub` or `tag`, still writes only `admin_*`, and reads no secret table.
+
+## 2026-12-16 (issue #50, search operations)
+
+- Planned #50 with the owner and got approval, with one addition from the owner: the
+  daily embedding budget is shown as a usage bar like AI apps use, filling with use
+  and shifting from green through amber into deepening reds as it nears full.
+- Built the Search index page (Status, Jobs and Log tabs, filters, usage bar), the
+  re-index, retry failed and Run now actions, and the per-prompt log and re-index on
+  the prompt page (migration `20261216060000_admin_search_ops`). Tested on the Neon test
+  branch; not applied to production yet. Run now needs `SEARCH_ADMIN_SECRET` and
+  `PROMPY_APP_URL` set on the admin site by the owner; it is switched off, with a note,
+  until then.
