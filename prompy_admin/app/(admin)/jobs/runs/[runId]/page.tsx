@@ -4,19 +4,18 @@ import { notFound } from "next/navigation";
 
 import { can } from "@/lib/auth/permissions";
 import { formatDateTime } from "@/lib/format";
-import { countLines, STATE_LABEL, TRIGGER_LABEL } from "@/lib/jobs/rules";
+import { countLines, isRunId, STATE_LABEL, TRIGGER_LABEL } from "@/lib/jobs/rules";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { getRun } from "@/lib/server/jobs";
 
 export const metadata: Metadata = { title: "Run", referrer: "no-referrer" };
 
-const UUID = /^[0-9a-f-]{36}$/i;
 
 export default async function RunPage({ params }: { params: Promise<{ runId: string }> }) {
   const staff = await requireStaff();
   if (!can(staff.role, "jobs.view")) notFound();
   const { runId } = await params;
-  if (!UUID.test(runId)) notFound();
+  if (!isRunId(runId)) notFound();
   const run = await getRun(runId);
   if (!run) notFound();
   const state = Object.hasOwn(STATE_LABEL, run.state) ? STATE_LABEL[run.state as keyof typeof STATE_LABEL] : run.state;

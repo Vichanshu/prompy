@@ -28,6 +28,7 @@ try {
     let claimed = 0;
     let budgetReached = false;
     const runId = await startCronRun(SEARCH_INDEX_JOB, "script");
+    let backlog: Awaited<ReturnType<typeof searchIndexBacklog>>;
     try {
       for (;;) {
         const run = await runSearchIndexJobs(64, "script");
@@ -42,12 +43,12 @@ try {
         }
         if (run.claimed === 0) break;
       }
+      backlog = await searchIndexBacklog();
+      await finishCronRun(runId, { claimed, done, retried, failed: gaveUp, budgetReached }, undefined, { pending: backlog.pending });
     } catch (error) {
       await finishCronRun(runId, null, error);
       throw error;
     }
-    const backlog = await searchIndexBacklog();
-    await finishCronRun(runId, { claimed, done, retried, failed: gaveUp, budgetReached }, undefined, { pending: backlog.pending });
     console.log(
       `Indexed ${done} prompts. ${retried} will be retried later; ${gaveUp} gave up in this run. ` +
         `Now waiting: ${backlog.pending}, given up in total: ${backlog.failed}.`,

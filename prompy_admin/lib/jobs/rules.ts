@@ -78,3 +78,6 @@ export function jobQuery(filters: Omit<JobFilters, "offset" | "from" | "to">, of
   const text = query.toString();
   return text ? `?${text}` : "";
 }
+
+/** True only for a canonical 8-4-4-4-12 hex id, so a malformed address is a 404 and never reaches the database cast. */
+export const isRunId = (value: string): boolean => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);

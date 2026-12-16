@@ -12,14 +12,25 @@ import { cronRunCounts, cronRunReason, cronRunStatus, type CronRunTotals, type C
  */
 const warn = (what: string, error: unknown) => console.warn(`[cron-run] ${what}: ${error instanceof Error ? error.name : "unknown"}`);
 
-/** Starts a run; returns its id, or null when it could not be recorded. */
+/** Longest the start write may hold the job up. The host stops the function at 60 seconds, so logging gets a few. */
+export const START_TIMEOUT_MS = 5000;
+
+/** Starts a run; returns its id, or null when it could not be recorded (including when the write took too long). */
 export async function startCronRun(job: string, trigger: CronTrigger): Promise<string | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const rows = await db.$queryRaw<{ id: string }[]>`SELECT "prompy_cron_run_start"(${job}, ${trigger})::text AS "id"`;
+    const write = db.$queryRaw<{ id: string }[]>`SELECT "prompy_cron_run_start"(${job}, ${trigger})::text AS "id"`;
+    write.catch(() => undefined); // if the timer wins, a late failure must not become an unhandled rejection
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("timeout")), START_TIMEOUT_MS);
+    });
+    const rows = await Promise.race([write, timeout]);
     return rows[0]?.id ?? null;
   } catch (error) {
     warn("could not record the start", error);
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

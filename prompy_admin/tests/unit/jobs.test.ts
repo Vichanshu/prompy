@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { countLines, jobQuery, MISSED_AFTER_HOURS, missedState, parseJobFilters } from "@/lib/jobs/rules";
+import { countLines, isRunId, jobQuery, MISSED_AFTER_HOURS, missedState, parseJobFilters } from "@/lib/jobs/rules";
 import { messageFor } from "@/lib/review/decision";
 import { CRON_RETENTION_DAYS, cronRunCounts, SEARCH_INDEX_JOB } from "../../../prompy/lib/cron-run.ts";
 
@@ -60,4 +60,17 @@ describe("copies of the main app's rules", () => {
     assert.deepEqual(cronRunCounts({ claimed: 1, bad: -1 }), { claimed: 1 });
   });
   it("messages are found by own key only", () => assert.ok(!messageFor("__proto__", { a: "b" })));
+});
+
+describe("isRunId", () => {
+  it("accepts a canonical uuid in either case", () => {
+    assert.equal(isRunId("0193a5b2-7c3d-7e11-8a42-5b1f0c9d2e77"), true);
+    assert.equal(isRunId("0193A5B2-7C3D-7E11-8A42-5B1F0C9D2E77"), true);
+  });
+  it("rejects look-alikes that would fail the database cast", () => {
+    assert.equal(isRunId("-".repeat(36)), false);
+    assert.equal(isRunId("0193a5b27c3d7e118a425b1f0c9d2e77"), false);
+    assert.equal(isRunId("0193a5b2-7c3d-7e11-8a42-5b1f0c9d2e7z"), false);
+    assert.equal(isRunId(""), false);
+  });
 });
