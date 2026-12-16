@@ -19,6 +19,7 @@ export const PERMISSIONS = {
   "overview.view": rule("reviewer", false, "See the overview"),
   "review.decide": rule("reviewer", false, "Approve, request changes or reject a submission"),
   "prompt.read_text": rule("reviewer", false, "Read the full text of a submitted or reported prompt"),
+  "prompt.view": rule("reviewer", false, "Prompt directory and prompt details"),
   "prompt.takedown": rule("reviewer", true, "Take a published prompt down, with a reason"),
   "report.resolve": rule("reviewer", false, "Dismiss or action a report"),
   "test.record": rule("reviewer", false, "Record a test run (Reviewed and Tested labels)"),

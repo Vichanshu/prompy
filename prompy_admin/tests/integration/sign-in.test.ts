@@ -30,7 +30,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 }) as typeof fetch;
 
 const url = process.env.DATABASE_URL;
-if (!url || /ep-curly-mode/.test(url)) throw new Error("Set DATABASE_URL to a Neon TEST branch.");
+if (!url || /ep-curly-mode/.test(url) || /ep-curly-mode/.test(process.env.FIXTURE_DATABASE_URL ?? "")) throw new Error("Set DATABASE_URL to a Neon TEST branch.");
 
 const { db } = await import("@/lib/db");
 const flows = await import("@/lib/server/auth/flows");

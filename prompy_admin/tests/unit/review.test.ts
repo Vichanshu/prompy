@@ -146,7 +146,7 @@ describe("review fixes from the code review", () => {
       assert.equal(messageFor(key), undefined, String(key));
       assert.equal(messageFor(key, DECISION_NOTICES), undefined, String(key));
     }
-    assert.equal(messageFor("review_stale")?.startsWith("This version was already decided"), true);
+    assert.equal(messageFor("review_stale")?.startsWith("This was already decided"), true);
     assert.equal(messageFor("approved", DECISION_NOTICES), DECISION_NOTICES.approved);
   });
 

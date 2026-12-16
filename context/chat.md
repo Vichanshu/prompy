@@ -414,6 +414,41 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   longer the unbound unban; none open to PUBLIC; search paths pinned; no secret table
   readable; the role still writes only `admin_*`.
 
+## 2026-12-16 (issue #48, prompt directory)
+
+- #46 (member actions) was applied to production after a backup; `main` was
+  merged into its branch because production already had the entitlement rules
+  migration from #14. Neon's old backups had cleared by themselves, so no branch
+  was deleted for room.
+- Owner approved the #48 plan with the recommended answers. Built on
+  `admin-prompt-directory` (from `main`): `/prompts`, `/prompts/<id>` and the
+  takedown and restore confirm pages, migration
+  `20261216020000_admin_prompt_directory` and tests. The takedown and restore
+  functions already existed. Not applied to production yet.
+- With the owner's approval the #48 migration was applied to production on
+  2026-12-16 after the backup branch `backup-before-admin-prompt-directory-2026-12-16`.
+  Production already had #46's migration, which this branch's folder does not
+  have yet; only the #48 migration was pending. Checked: no drift; the three views
+  are readable and not writable by the admin role; no email, password, token, hash
+  or body column in them; no secret table (including the report and review decision
+  tables) readable; the role still writes only `admin_*`.
+
+## 2026-12-16 (issue #48, code review fixes)
+
+- CodeRabbit's three comments on #72 were checked against the code and all held:
+  a takedown accepted an archived prompt (so a stale form could turn an owner's
+  archive into a staff takedown or replace the first reason); a restore could clear
+  a takedown applied after the page loaded; and the test fixture URL was not checked
+  against the production endpoint. Fixed with migration
+  `20261216050000_admin_prompt_directory_review_fixes` (not applied to production
+  yet), tests, and the guard applied to every integration test.
+- With the owner's approval the #48 review-fix migration
+  `20261216050000_admin_prompt_directory_review_fixes` was applied to production on
+  2026-12-16 after the backup branch `backup-before-prompt-directory-fixes-2026-12-16`.
+  Checked: no drift; takedown requires a published prompt; the admin role runs the
+  takedown-version and bound-restore functions and no longer the unbound restore;
+  none open to PUBLIC; search paths pinned; no secret table readable; the role still
+  writes only `admin_*`.
 ## 2026-12-16 (issue #49, hubs and tags)
 
 - Planned #49 with the owner and got approval with the recommended answers:

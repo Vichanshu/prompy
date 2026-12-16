@@ -215,6 +215,26 @@ new work can avoid them up front.
       `prompy_admin_unban_bound`, not the unbound `prompy_admin_unban_user`). Message lookups from
       the address use own keys only (the Staff page had the same inherited-key bug
       and is fixed too).
+- [ ] **Admin prompt directory** (issue #48). Reviewers, admins and the superadmin
+      (`prompt.view`). Data comes only from views (`admin_prompt_overview`,
+      `admin_prompt_revisions`, `admin_prompt_decisions`, `admin_prompt_reports`,
+      `search_index_status`, `admin_order_overview`): never prompt text (that stays
+      on the audited review page), never an email (people show by public handle),
+      and a reporter's free text is cut at 1,000 characters. Search is a bound
+      parameter with `%` `_` `\` escaped, 2 to 80 characters, never logged; filters
+      and the cursor are validated. Takedown (reviewer and above) and restore (admin
+      only) each need a fresh emailed code, go through `adminFormAction` and the
+      existing audited functions `prompy_moderation_archive` / `_restore`, which
+      check the actor and the rules in SQL (reason required and at most 500
+      characters, own prompts refused, stale changes refused). The page offers
+      restore only for staff takedowns, never an owner's own archive. A staff
+      takedown removes buyer access (only an owner's own archive keeps it). Review
+      fixes (migration `20261216050000_admin_prompt_directory_review_fixes`): a
+      takedown now takes only a *published* prompt, checked under the row lock (so a
+      stale form cannot turn an owner's archive into a staff takedown or overwrite an
+      earlier takedown's reason), and a restore is bound to the takedown the admin was
+      shown (a hash of its reason and time, compared under the lock; the role runs
+      only `prompy_admin_restore_bound`, not the unbound `prompy_moderation_restore`).
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern
