@@ -442,3 +442,10 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   against the production endpoint. Fixed with migration
   `20261216050000_admin_prompt_directory_review_fixes` (not applied to production
   yet), tests, and the guard applied to every integration test.
+- With the owner's approval the #48 review-fix migration
+  `20261216050000_admin_prompt_directory_review_fixes` was applied to production on
+  2026-12-16 after the backup branch `backup-before-prompt-directory-fixes-2026-12-16`.
+  Checked: no drift; takedown requires a published prompt; the admin role runs the
+  takedown-version and bound-restore functions and no longer the unbound restore;
+  none open to PUBLIC; search paths pinned; no secret table readable; the role still
+  writes only `admin_*`.
