@@ -468,6 +468,40 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   views are readable and not writable (8 hubs, 34 tags); the role has no direct write
   on `hub` or `tag`, still writes only `admin_*`, and reads no secret table.
 
+## 2026-12-16 (issue #50, search operations)
+
+- Planned #50 with the owner and got approval, with one addition from the owner: the
+  daily embedding budget is shown as a usage bar like AI apps use, filling with use
+  and shifting from green through amber into deepening reds as it nears full.
+- Built the Search index page (Status, Jobs and Log tabs, filters, usage bar), the
+  re-index, retry failed and Run now actions, and the per-prompt log and re-index on
+  the prompt page (migration `20261216060000_admin_search_ops`). Tested on the Neon test
+  branch; not applied to production yet. Run now needs `SEARCH_ADMIN_SECRET` and
+  `PROMPY_APP_URL` set on the admin site by the owner; it is switched off, with a note,
+  until then.
+- With the owner's approval the #50 migration `20261216060000_admin_search_ops` was
+  applied to production on 2026-12-16 after the backup branch
+  `backup-before-admin-search-ops-2026-12-16` (the owner chose to delete the old
+  `backup-after-entitlement-rules-2026-12-16` branch to stay under Neon's 10-branch
+  limit). Checked: the log-run function is SECURITY DEFINER with a pinned search path,
+  runnable by the admin role and not by PUBLIC; the budget view is readable, not
+  writable, and shows only the count and day start; the role still cannot read
+  `api_rate_limit` directly; the existing re-index and retry wrappers still run and
+  the underlying search functions do not; the role writes only `admin_*` and reads no
+  secret table. The drift check on this branch also listed a `purchase_order` index
+  from the payment gateway migration (`20261217000000_payment_gateway`), which is on
+  production but not in this branch's folder; it is not part of #50.
+
+## 2026-12-16 (issue #50, code review fixes)
+
+- CodeRabbit's four comments on PR 74 were checked against the code and all held:
+  the prompt page's re-index button posted an extra `back` field that the strict form
+  schema refused, so every click failed (my tests called the server code directly and
+  missed the form); `finish` added `?notice=` to addresses that already had a query
+  string, so several redirects lost their message; the prompt page did not know the
+  `reindexed` notice; and the log search matched the address only although it says
+  title or address. Fixed without a migration (the title match reads the existing
+  status view), with tests that build each form's fields the way the page does.
 ## 2026-12-16 (issue #51, cron and job run logs)
 
 - Planned #51 with the owner and got approval with the recommended answers: the

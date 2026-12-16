@@ -56,6 +56,8 @@ export const LIMITS = {
 
 /** Writes one staff member may make per minute through adminAction. */
 export const LIMITS_WRITE: Limit = { max: 30, windowSeconds: 60 };
+/** "Run now" asks the main app to spend up to about 45 seconds of work, so it is limited to one a minute. */
+export const LIMITS_RUN_NOW: Limit = { max: 1, windowSeconds: 60 };
 
 export type SessionState = "ok" | "idle" | "expired";
 

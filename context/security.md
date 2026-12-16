@@ -286,6 +286,24 @@ change avoids it. Keep doing that in plans.
       shipped file names (the database pattern is the second wall). Refusals show
       fixed messages, never raw database text.
 
+- [ ] **Admin search operations** (issue #50). The Search index page reads only the
+      existing status, job and log views (short reasons and counts, never vectors,
+      embedded text, provider responses or emails) and a new `admin_search_budget`
+      view that shows only today's token count. Re-indexing one prompt, retrying
+      failed jobs and Run now need the admin role; re-indexing everything or dropping
+      and re-embedding (`search.force`) also needs a fresh emailed code, because it can
+      spend the daily budget. Re-index and retry are the audited wrappers from #41;
+      Run now writes `search.run_now` (counts only, bounded) through
+      `prompy_admin_search_log_run`, which takes integers and a flag and cannot write
+      free text. Run now is limited to one a minute per admin. Its secret
+      (`SEARCH_ADMIN_SECRET`) and the app's address are read on the admin server only,
+      sent only in the Authorization header of a server-to-server call (https, no
+      redirects, 55 s timeout), never put in a result, error, log or page; the route's
+      answer is accepted only as bounded whole numbers.
+      Review fixes: the redirect helper now merges the notice or error into an existing
+      query string (a shared `withParam`, tested), the prompt page's re-index form posts
+      only its target (the strict schema still refuses extra fields), and the log's
+      title search goes through the existing status view.
 - [ ] **Cron run log** (issue #51). `cron_run` is written only through
       `prompy_cron_run_start` / `_finish` / `_prune` (SECURITY DEFINER, EXECUTE revoked
       from PUBLIC, not granted to the admin role), with CHECKs on the job name, trigger,

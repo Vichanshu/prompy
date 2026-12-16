@@ -6,6 +6,7 @@ import type { z } from "zod";
 
 import type { Permission } from "../auth/permissions";
 import { LIMITS_WRITE, STEP_UP_SECONDS } from "../auth/policy";
+import { withParam } from "../redirect";
 import { reviewErrorKey } from "../review/decision";
 import { taxonomyErrorKey } from "../taxonomy/rules";
 import { userErrorKey } from "../users/actions";
@@ -58,10 +59,10 @@ export function adminFormAction<S extends z.ZodType, T>(spec: Spec<S, T>) {
  * an error key in the query string (fixed keys only, never raw text).
  */
 export function finish(result: ActionResult<unknown>, page: string, notice: string): never {
-  if (result.ok) redirect(`${page}?notice=${notice}`);
+  if (result.ok) redirect(withParam(page, "notice", notice));
   if (result.code === "signed_out") redirect("/sign-in");
   if (result.code === "step_up_required") redirect(`/step-up?next=${encodeURIComponent(page)}`);
-  redirect(`${page}?error=${errorKey(result.code)}`);
+  redirect(withParam(page, "error", errorKey(result.code)));
 }
 
 const KNOWN = new Set<string>([...Object.keys(STAFF_ERRORS), "forbidden", "wrong_origin", "invalid_input", "rate_limited"]);

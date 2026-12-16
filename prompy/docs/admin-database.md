@@ -73,6 +73,7 @@ The commerce views return no rows until payments are connected (issue #15).
 | --- | --- | --- |
 | `review_queue`, `review_history` | issue #11, `docs/review-admin.md` | review queue and decisions |
 | `search_index_status`, `search_embedding_jobs`, `search_embedding_log` | issue #9, `docs/search.md` | embedding status, jobs and logs per prompt |
+| `admin_search_budget` | issue #50 | today's embedding token use (one row; the cap is in app code) |
 | `admin_cron_runs`, `admin_job_overview` | issue #51 | every cron run with a display state (a run left `running` past 3 minutes shows as `did_not_finish`), and the background queue counted by kind and state (no payloads, no per-job errors) |
 | `hub`, `tag` | issue #6 | public taxonomy data; changes go through the #49 functions below, not table grants |
 | `admin_hub_usage`, `admin_tag_usage` | issue #49 | hubs and tags with how many versions and published prompts use them |
@@ -162,6 +163,7 @@ prompt text or an email. Takedown and restore use the existing `prompy_moderatio
 
 | Function | Does |
 | --- | --- |
+| `prompy_admin_search_log_run(actor, claimed, done, retried, failed, budget_reached)` | records a Run now with counts only (bounded); checks the actor is an unbanned `admin`; writes `search.run_now` (#50) |
 | `prompy_admin_hub_upsert(actor, id, slug, name, description, image_key, sort_order, is_active, expected)` | Adds a hub (id NULL) or edits one; an edit never touches the slug and is refused if `updated_at` is not `expected`; audits `hub.create` or `hub.update` (#49) |
 | `prompy_admin_hub_delete(actor, id, expected)` | Deletes a hub; the foreign key refuses a used one; audits `hub.delete` (#49) |
 | `prompy_admin_tag_rename(actor, id, name, expected)` | Changes a tag's display name, refused if the name is not `expected`; the slug trigger keeps the address; audits `tag.rename` (#49) |

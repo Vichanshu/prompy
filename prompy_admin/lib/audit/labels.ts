@@ -8,6 +8,7 @@ const ACTIONS: Record<string, string> = {
   "revision.body_view": "Opened a prompt's full text",
   "search.reindex": "Re-indexed search",
   "search.retry_failed": "Retried failed search jobs",
+  "search.run_now": "Ran the search index queue now",
   "staff.invite": "Invited someone to the staff",
   "staff.reissue_invite": "Sent a new staff invite",
   "staff.set_role": "Changed a staff role",
