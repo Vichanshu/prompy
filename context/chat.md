@@ -432,3 +432,13 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   are readable and not writable by the admin role; no email, password, token, hash
   or body column in them; no secret table (including the report and review decision
   tables) readable; the role still writes only `admin_*`.
+
+## 2026-12-16 (issue #48, code review fixes)
+
+- CodeRabbit's three comments on #72 were checked against the code and all held:
+  a takedown accepted an archived prompt (so a stale form could turn an owner's
+  archive into a staff takedown or replace the first reason); a restore could clear
+  a takedown applied after the page loaded; and the test fixture URL was not checked
+  against the production endpoint. Fixed with migration
+  `20261216050000_admin_prompt_directory_review_fixes` (not applied to production
+  yet), tests, and the guard applied to every integration test.

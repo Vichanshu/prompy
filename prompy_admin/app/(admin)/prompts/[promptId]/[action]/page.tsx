@@ -8,7 +8,7 @@ import { displayStatus, STATUS_LABEL } from "@/lib/prompts/filters";
 import { messageFor } from "@/lib/review/decision";
 import { hasFreshCode, requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
-import { getPrompt } from "@/lib/server/prompts";
+import { getPrompt, getTakedownVersion } from "@/lib/server/prompts";
 import { restoreAction, takedownAction } from "../../actions";
 
 export const metadata: Metadata = { title: "Confirm", referrer: "no-referrer" };
@@ -36,6 +36,7 @@ export default async function ConfirmPage({
   const allowed = action === "takedown" ? available.takedown : available.restore;
   const error = messageFor((await searchParams).error, STAFF_ERRORS);
   const fresh = hasFreshCode(staff);
+  const takedownVersion = action === "restore" && allowed ? await getTakedownVersion(staff.prompyUserId, promptId) : null;
   const here = `/prompts/${promptId}/${action}`;
 
   return (
@@ -84,6 +85,7 @@ export default async function ConfirmPage({
           </ul>
           <form action={restoreAction} className="form decision">
             <input type="hidden" name="target" value={promptId} />
+            <input type="hidden" name="takedownVersion" value={takedownVersion ?? ""} />
             <label className="check">
               <input type="checkbox" name="confirm" value="yes" required /> List this prompt again.
             </label>

@@ -73,8 +73,11 @@ describe("takedown and restore", () => {
     assert.equal(takedownSchema.safeParse({ ...ok, confirm: "no" }).success, false);
     assert.equal(takedownSchema.safeParse({ ...ok, target: "not-a-uuid" }).success, false);
     assert.equal(takedownSchema.safeParse({ ...ok, actor: "someone" }).success, false);
-    assert.ok(restoreSchema.safeParse({ target: ID, confirm: "yes" }).success);
-    assert.equal(restoreSchema.safeParse({ target: ID }).success, false);
+    const version = "0123456789abcdef0123456789abcdef";
+    assert.ok(restoreSchema.safeParse({ target: ID, takedownVersion: version, confirm: "yes" }).success);
+    assert.equal(restoreSchema.safeParse({ target: ID, confirm: "yes" }).success, false, "needs the takedown version");
+    assert.equal(restoreSchema.safeParse({ target: ID, takedownVersion: "short", confirm: "yes" }).success, false);
+    assert.equal(restoreSchema.safeParse({ target: ID, takedownVersion: version }).success, false);
   });
   it("notices are looked up by their own keys only", () => {
     assert.equal(messageFor("__proto__", PROMPT_NOTICES), undefined);

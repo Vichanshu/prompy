@@ -25,7 +25,7 @@ const takedown = adminFormAction({
 const restore = adminFormAction({
   permission: "prompt.restore",
   schema: restoreSchema,
-  handler: ({ target }, actor) => restorePrompt({ promptId: target, actorId: actor.prompyUserId }),
+  handler: ({ target, takedownVersion }, actor) => restorePrompt({ promptId: target, actorId: actor.prompyUserId, takedownVersion }),
 });
 
 const idOf = (formData: FormData) => {

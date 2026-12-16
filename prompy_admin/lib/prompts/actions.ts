@@ -13,7 +13,8 @@ const target = z.uuid();
 
 /** The reason is shown to the creator, so it is required. */
 export const takedownSchema = z.strictObject({ target, reason: z.string().trim().min(1).max(REASON_MAX), confirm: z.literal("yes") });
-export const restoreSchema = z.strictObject({ target, confirm: z.literal("yes") });
+/** `takedownVersion` is the version of the takedown the admin was shown; the restore is refused if it changed. */
+export const restoreSchema = z.strictObject({ target, takedownVersion: z.string().regex(/^[0-9a-f]{32}$/), confirm: z.literal("yes") });
 
 export type PromptView = { promptId: string; ownerId: string | null; status: string; staffTakedown: boolean; visibility: string; hasLiveVersion: boolean };
 export type Available = { takedown: boolean; restore: boolean };

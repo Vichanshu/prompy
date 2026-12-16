@@ -104,10 +104,16 @@ export async function getPromptParts(promptId: string): Promise<PromptParts> {
   };
 }
 
-/** Takedown and restore: the existing audited database functions, which check the actor and the rules in SQL. */
+/** Takedown and restore: audited database functions that check the actor and the rules in SQL. A takedown takes only a published prompt; a restore is bound to the takedown shown. */
 export async function takedownPrompt(input: { promptId: string; actorId: string; reason: string }): Promise<void> {
   await db.$executeRaw`SELECT "prompy_moderation_archive"(${input.promptId}::uuid, ${input.actorId}, ${input.reason})`;
 }
-export async function restorePrompt(input: { promptId: string; actorId: string }): Promise<void> {
-  await db.$executeRaw`SELECT "prompy_moderation_restore"(${input.promptId}::uuid, ${input.actorId})`;
+/** The version of the staff takedown now in force (what the restore page shows), or null. Admins only. */
+export async function getTakedownVersion(actorId: string, promptId: string): Promise<string | null> {
+  const rows = await db.$queryRaw<{ v: string | null }[]>`SELECT "prompy_admin_takedown_version"(${actorId}, ${promptId}::uuid) AS "v"`;
+  return rows[0]?.v ?? null;
+}
+/** Restores only the takedown the admin was shown; a takedown applied or replaced since is refused as stale. */
+export async function restorePrompt(input: { promptId: string; actorId: string; takedownVersion: string }): Promise<void> {
+  await db.$executeRaw`SELECT "prompy_admin_restore_bound"(${input.actorId}, ${input.promptId}::uuid, ${input.takedownVersion})`;
 }

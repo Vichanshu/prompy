@@ -228,7 +228,13 @@ new work can avoid them up front.
       check the actor and the rules in SQL (reason required and at most 500
       characters, own prompts refused, stale changes refused). The page offers
       restore only for staff takedowns, never an owner's own archive. A staff
-      takedown removes buyer access (only an owner's own archive keeps it).
+      takedown removes buyer access (only an owner's own archive keeps it). Review
+      fixes (migration `20261216050000_admin_prompt_directory_review_fixes`): a
+      takedown now takes only a *published* prompt, checked under the row lock (so a
+      stale form cannot turn an owner's archive into a staff takedown or overwrite an
+      earlier takedown's reason), and a restore is bound to the takedown the admin was
+      shown (a hash of its reason and time, compared under the lock; the role runs
+      only `prompy_admin_restore_bound`, not the unbound `prompy_moderation_restore`).
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern
