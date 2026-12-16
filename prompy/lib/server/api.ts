@@ -3,6 +3,7 @@ import { auth, type AuthSession } from "@/lib/auth/server";
 import { hasPermission, type Permission } from "@/lib/auth/roles";
 import { serverEnv } from "./env";
 import { HttpError } from "./http-error";
+import { logServerError } from "./log";
 import { readJson } from "./read-json";
 
 const PRIVATE_HEADERS = {
@@ -70,7 +71,7 @@ export function withAuth<C>(
       return await handler({ request, session, context });
     } catch (error) {
       if (error instanceof HttpError) return apiError(error.status, error.message);
-      console.error("[prompy] API error:", error);
+      logServerError("API error", error);
       return apiError(500, "Something went wrong. Try again.");
     }
   };

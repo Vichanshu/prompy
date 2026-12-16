@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
+import { PREVIEW_COPY_MESSAGE, previewRepeatsPrompt } from "@/lib/drafts/preview";
 import { missingForReady } from "@/lib/library/readiness";
 import type { MissingField } from "@/lib/library/types";
 import { SUBMIT_LIMITS } from "@/lib/publishing/rules";
@@ -61,7 +62,20 @@ async function loadLocked(tx: Tx, ownerId: string, promptId: string) {
   return { prompt, open: prompt.revisions[0] ?? null };
 }
 
-type SubmitResult = { ok: true } | { ok: false; missing: MissingField[] };
+/**
+ * The public preview is shown to everyone and indexed, so it may not repeat
+ * the prompt or any of its model versions. Checked again at submission for
+ * drafts saved before the editor checked it.
+ */
+async function previewCopiesBody(tx: Tx, revisionId: string, preview: string): Promise<boolean> {
+  const [main, variants] = await Promise.all([
+    tx.promptRevisionBody.findUnique({ where: { revisionId }, select: { body: true } }),
+    tx.promptVariantBody.findMany({ where: { variant: { revisionId } }, select: { body: true } }),
+  ]);
+  return [main, ...variants].some((row) => row !== null && previewRepeatsPrompt(preview, row.body));
+}
+
+type SubmitResult ={ ok: true } | { ok: false; missing: MissingField[] };
 
 /**
  * Submits the open version for review: a first version (draft or changes
@@ -82,15 +96,20 @@ export async function submitForReview(ownerId: string, promptId: string, revisio
       throw new HttpError(409, "This prompt was taken down, so it can't be updated.");
     }
 
+    const paid = (open.proposedAccess ?? prompt.access) === "paid";
     const missing = missingForReady({
       summary: open.summary,
       hasBody: open.body !== null,
       hasActiveHub: Boolean(open.hub?.isActive),
-      paid: (open.proposedAccess ?? prompt.access) === "paid",
+      paid,
       preview: open.lockedPreview,
     });
     // An incomplete submission is refused before anything is counted.
     if (missing.length) return { ok: false as const, missing };
+    // Only a paid prompt shows its preview; a free draft may keep a hidden one.
+    if (paid && open.lockedPreview && (await previewCopiesBody(tx, open.id, open.lockedPreview))) {
+      throw new HttpError(422, PREVIEW_COPY_MESSAGE);
+    }
 
     // Under the owner lock nobody else can submit for this owner's prompt, but
     // two of their prompts can be submitted at once: the advisory lock keeps

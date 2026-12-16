@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LockKeyhole } from "lucide-react";
 import { formatPrice } from "@/lib/config";
 
@@ -15,10 +16,12 @@ const FILLER = [
 ];
 
 export function LockedPrompt({
+  slug,
   preview,
   priceMinor,
   currency,
 }: {
+  slug: string;
   preview: string | null;
   priceMinor: number | null;
   currency: string | null;
@@ -37,6 +40,9 @@ export function LockedPrompt({
         {priceMinor !== null && (
           <strong>{formatPrice(priceMinor, currency ?? undefined)}</strong>
         )}
+        <Link href={`/checkout/${slug}`} className="button button-dark lock-unlock">
+          Unlock prompt
+        </Link>
         <p className="lock-note">
           Purchases are not open yet. Buyers will unlock the full prompt for every model listed.
         </p>

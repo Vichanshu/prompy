@@ -483,6 +483,9 @@
   max-height: 620px;
   overflow: auto;
 }
+.lock-unlock {
+  margin-bottom: 12px;
+}
 .lock-note {
   margin-top: 0 !important;
   font-size: 11px !important;

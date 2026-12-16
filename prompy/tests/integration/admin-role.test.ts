@@ -480,16 +480,19 @@ describe("admin views", () => {
            VALUES (uuidv7(), $1, 1, 'Paid title', now()) RETURNING "id"`,
           [prompt.id],
         );
+        // The database only lets an order become paid after a captured payment (issue #14).
         const [order] = await query(
           `INSERT INTO "purchase_order" ("id", "buyer_id", "prompt_id", "revision_id", "amount_minor", "currency", "status", "updated_at")
-           VALUES (uuidv7(), $1, $2, $3, 10000, 'INR', 'paid', now()) RETURNING "id"`,
+           VALUES (uuidv7(), $1, $2, $3, 10000, 'INR', 'created', now()) RETURNING "id"`,
           [buyer, prompt.id, revision.id],
         );
         const [payment] = await query(
           `INSERT INTO "payment" ("id", "order_id", "provider_payment_id", "status", "amount_minor", "currency", "updated_at")
-           VALUES (uuidv7(), $1, $2, 'partially_refunded', 10000, 'INR', now()) RETURNING "id"`,
+           VALUES (uuidv7(), $1, $2, 'captured', 10000, 'INR', now()) RETURNING "id"`,
           [order.id, `pay_${unique()}`],
         );
+        await query(`UPDATE "purchase_order" SET "status" = 'paid', "paid_at" = now() WHERE "id" = $1`, [order.id]);
+        await query(`UPDATE "payment" SET "status" = 'partially_refunded' WHERE "id" = $1`, [payment.id]);
         paymentId = payment.id as string;
         for (const [amount, status] of [
           [1000, "processed"],

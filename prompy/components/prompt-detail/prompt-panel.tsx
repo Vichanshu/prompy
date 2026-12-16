@@ -39,6 +39,7 @@ export function PromptPanel({
         <p className="panel-helper">The prompt text for this version is not available.</p>
       ) : version.locked ? (
         <LockedPrompt
+          slug={detail.slug}
           preview={detail.lockedPreview}
           priceMinor={detail.priceMinor}
           currency={detail.currency}

@@ -7,13 +7,28 @@ new work can avoid them up front.
 ## Non-negotiable rules
 
 - [ ] **Paid lock on the server.** Decide access before reading any prompt body
-      (`lib/prompt-detail/access.ts`). For a locked prompt, do not query
+      (`lib/server/prompt-access.ts`, rules in `lib/prompt-detail/access.ts`);
+      only that module and the owner's own draft and publishing code touch the
+      body tables (a unit test enforces the list). For a locked prompt, do not query
       `prompt_revision_body` or `prompt_variant_body` at all. Locked text must not
       reach HTML, JSON, metadata, search indexes, exports, logs or caches. CSS
       blur covers filler lines, never real text.
 - [ ] **Unlock only from verified state.** Free prompt, the owner, or an active
       entitlement created from a verified paid order. A browser redirect never
-      grants access. A revoked entitlement locks again.
+      grants access. A revoked entitlement locks again on the next read. The
+      database lets an order become paid only with a captured payment for its
+      exact amount, and a revoked entitlement never returns to active. Grants
+      and revocations only through `lib/server/entitlements.ts`, called by the
+      payment webhook; no route grants access. No refunds (owner decision).
+- [ ] **Staff read prompt text only through the admin site's audited
+      database function** (`prompy_admin_read_revision_body`, issue #41). No
+      app-side admin bypass, no SELECT on body tables for the admin role.
+- [ ] **Public preview is its own text.** The draft validator and submission
+      refuse a paid prompt's preview that shares 60 characters in a row with
+      the prompt.
+- [ ] **Logs carry no content.** Log unexpected errors with `logServerError`
+      (class, Prisma code, target, stack frame), never the error message, which
+      can echo query arguments.
 - [ ] **Owner-only private data.** Drafts and private prompts are read and written
       only after checking the session owner; a missing or someone else's record
       is a 404 (do not confirm it exists).

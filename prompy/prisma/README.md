@@ -56,6 +56,17 @@ Prisma does not read CHECK constraints or triggers, so later diffs leave them al
   `audit_log` and `review_decision` are append-only; `profile.follower_count` and
   `following_count` follow real `follow` rows, a follow can never be edited, and
   nobody can follow themselves.
+- Paid access (issue #14, migration `20261216000000_entitlement_rules`):
+  `purchase_order_moves` starts every order as `created`, allows only payment
+  lifecycle moves (created to attempted, paid, failed, cancelled or expired; attempted
+  to paid, failed, cancelled or expired), lets an order become `paid` only when a
+  `captured` payment for its exact amount and currency exists, and fixes its buyer,
+  prompt, version, amount and currency (the buyer may only be cleared by account
+  deletion); `paid_at` is set exactly when paid. `entitlement_moves` lets an
+  entitlement only start active and move once to `revoked`, never back, with its links
+  fixed; `entitlement_revoked_state` requires `revoked_at` and a reason of
+  `chargeback`, `fraud` or `staff` (no refunds). Staff read prompt text only through
+  `prompy_admin_read_revision_body` (issue #41).
 - Publishing workflow (issue #11): `prompt_status_guard` and
   `prompt_revision_state_guard` allow only the workflow's moves; reviewer moves need
   the transaction-local `prompy.actor = staff` setting, which only the review

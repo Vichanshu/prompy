@@ -368,3 +368,23 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   the user page, with confirm pages that state the consequences; migration
   `20261216010000_admin_user_actions` and tests (unit, database, and a main-app
   sign-in test for the ban message and expiry). Not applied to production yet.
+## 2026-12-15: Paid prompt access control (issue #14)
+
+- Audit found the paid lock already enforced at the data boundary (#27, #38);
+  gaps were around it: no single access service, nothing stopping an order being
+  marked paid without a payment, no grant/revoke interface for the webhook, no
+  audited staff path, error logs that could echo prompt text, a preview that could
+  copy the prompt, and a checkout page reading the sample catalog.
+- Owner approved the plan with one change: no refunds at all, so there is no
+  `refunded` state; revocation only for chargeback, fraud or staff. Staff may read
+  paid text through an audited database function. Unlock links to an honest
+  checkout page. No separate text endpoint. App DB role is a later follow-up.
+- Owner asked that the work happen in the local folder itself, not a separate
+  worktree; it moved to branch `paid-prompt-access` there.
+
+## 2026-12-16: PR 64 review fixes (issue #14)
+
+- Merged the admin site work from main into PR 64 and resolved the `context/` conflicts.
+- Fixed the CodeRabbit comments: the preview-copy check runs only for paid drafts and skips an oversized body; one visibility reading decides both who may see a listing and which version they see; a revoked entitlement must carry a reason; an order's buyer may be cleared only when the account is deleted.
+- The #41 admin test fixture now pays an order through a captured payment, because the database refuses an order inserted as `paid`.
+- Owner approved the production migration. Neon's snapshot and branch limits were both full, so no backup branch was made; production had no orders, payments or entitlements, and the restore point is 2026-12-16 02:14 UTC (Neon point-in-time restore). `20261216000000_entitlement_rules` was applied with `prisma migrate deploy`; drift is empty.

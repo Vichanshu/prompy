@@ -1,5 +1,6 @@
 import type { Access } from "@/lib/domain";
 import { LIMITS } from "./limits";
+import { PREVIEW_COPY_MESSAGE, previewRepeatsPrompt } from "./preview";
 import { normaliseTags, rupeesToMinor } from "./text";
 import { EMPTY_DRAFT, type DraftFields } from "./types";
 
@@ -104,6 +105,11 @@ export function parseDraft(input: unknown): ParseResult {
     if (priceMinor === null) {
       errors.price = `Enter a whole-rupee price from 1 to ${LIMITS.priceRupeesMax.toLocaleString("en-IN")}.`;
     }
+  }
+
+  // Only a paid prompt shows its preview. Skip the scan for a body already over its limit.
+  if (access === "paid" && !errors.body && !errors.preview && previewRepeatsPrompt(preview, body)) {
+    errors.preview = PREVIEW_COPY_MESSAGE;
   }
 
   if (Object.keys(errors).length) return { ok: false, errors };

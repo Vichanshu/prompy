@@ -247,9 +247,9 @@ Each is its own migration inside the issue that needs it:
 6. **Bans:** temporary or permanent, reason required, user is signed out at
    once, the user sees the reason on sign-in. Banned creators' prompts are
    already unlisted everywhere.
-7. **Refunds:** issued from the admin site only after #15 picks a provider; the
-   admin site calls an app route with its own secret, never the provider
-   directly.
+7. **Refunds:** none. The owner decided on 2026-12-15 (issue #14) that Prompy
+   does not issue refunds; admins can only revoke an entitlement for a
+   chargeback, fraud or a staff decision.
 8. **Data retention:** keep `audit_log` forever, `admin_auth_event` and
    `cron_run` for 180 days.
 

@@ -11,6 +11,8 @@ config({ quiet: true });
 const { db } = await import("@/lib/db");
 const { publishForTest } = await import("../support/workflow");
 const { getPromptDetail } = await import("@/lib/server/prompt-detail");
+const { revokeEntitlementForOrder } = await import("@/lib/server/entitlements");
+const { buyForTest, deletePurchasesForTest } = await import("../support/purchases");
 
 const run = randomUUID().slice(0, 8);
 const SECRET = `paid-body-${run}`;
@@ -18,6 +20,7 @@ const VARIANT_SECRET = `paid-variant-body-${run}`;
 const users = { owner: `owner-${run}`, buyer: `buyer-${run}`, visitor: `visitor-${run}` };
 const slugs = { free: `free-${run}`, paid: `paid-${run}`, draft: `draft-${run}` };
 const promptIds: string[] = [];
+let paidOrderId = "";
 
 async function makeUser(id: string) {
   await db.user.create({
@@ -96,26 +99,12 @@ before(async () => {
   });
   await makePrompt({ slug: slugs.draft, access: "free", body: `draft-body-${run}`, publish: false });
 
-  // A real paid order and entitlement for the buyer (the trigger requires both).
-  const order = await db.purchaseOrder.create({
-    data: {
-      buyerId: users.buyer,
-      promptId: paid.promptId,
-      revisionId: paid.revisionId,
-      amountMinor: 49900,
-      currency: "INR",
-      status: "paid",
-      paidAt: new Date(),
-    },
-  });
-  await db.entitlement.create({
-    data: { buyerId: users.buyer, promptId: paid.promptId, revisionId: paid.revisionId, orderId: order.id },
-  });
+  // A verified purchase for the buyer, through the same path the payment webhook takes.
+  paidOrderId = (await buyForTest(db, { buyerId: users.buyer, ...paid })).orderId;
 });
 
 after(async () => {
-  await db.entitlement.deleteMany({ where: { promptId: { in: promptIds } } });
-  await db.purchaseOrder.deleteMany({ where: { promptId: { in: promptIds } } });
+  await deletePurchasesForTest(db, promptIds);
   await db.prompt.deleteMany({ where: { id: { in: promptIds } } });
   await db.user.deleteMany({ where: { id: { in: Object.values(users) } } });
   await db.$disconnect();
@@ -172,10 +161,7 @@ describe("prompt details against the database", () => {
   });
 
   it("locks the prompt again once the entitlement is revoked", async () => {
-    await db.entitlement.updateMany({
-      where: { buyerId: users.buyer },
-      data: { status: "revoked", revokedAt: new Date(), revokeReason: "test refund" },
-    });
+    await db.$transaction((tx) => revokeEntitlementForOrder(tx, { orderId: paidOrderId, reason: "chargeback" }));
     const detail = await getPromptDetail(slugs.paid, users.buyer);
     assert.equal(detail?.locked, true);
     assert.ok(!JSON.stringify(detail).includes(SECRET));

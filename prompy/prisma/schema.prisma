@@ -685,7 +685,9 @@ model Entitlement {
   status       EntitlementStatus @default(active)
   grantedAt    DateTime          @default(now()) @map("granted_at") @db.Timestamptz(3)
   revokedAt    DateTime?         @map("revoked_at") @db.Timestamptz(3)
+  /// chargeback, fraud or staff (CHECK). Prompy does not issue refunds.
   revokeReason String?           @map("revoke_reason")
+  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   buyer    User           @relation(fields: [buyerId], references: [id], onDelete: Cascade)
   prompt   Prompt         @relation(fields: [promptId], references: [id], onDelete: Restrict)
