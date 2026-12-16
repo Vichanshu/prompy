@@ -391,3 +391,10 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   takedown and restore confirm pages, migration
   `20261216020000_admin_prompt_directory` and tests. The takedown and restore
   functions already existed. Not applied to production yet.
+- With the owner's approval the #48 migration was applied to production on
+  2026-12-16 after the backup branch `backup-before-admin-prompt-directory-2026-12-16`.
+  Production already had #46's migration, which this branch's folder does not
+  have yet; only the #48 migration was pending. Checked: no drift; the three views
+  are readable and not writable by the admin role; no email, password, token, hash
+  or body column in them; no secret table (including the report and review decision
+  tables) readable; the role still writes only `admin_*`.
