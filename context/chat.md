@@ -526,3 +526,14 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   table. The first drift check hit a transient connection error and was rerun: the only
   difference is the payment gateway migration's `purchase_order` index, which is on
   production but not in this branch's folder.
+
+## 2026-12-17 (issue #52, overview dashboard)
+
+- PR 76 (#51) had a merge conflict with `main` after #50 merged; resolved by keeping both
+  sides (sidebar, permissions, docs), checked on the test branch, and answered four
+  CodeRabbit comments (badge rule wording, strict run id, 5-second limit on the start
+  write, failure scope in the script). Owner then merged PR 76.
+- Planned #52 and got approval with the recommended answers: samples left out with a
+  switch, reviewers see content and reports, UTC day windows, commerce as "not
+  connected yet", no caching. Built it with no migration; tiles link to the lists behind
+  them; every number is tested against a direct SQL count on the Neon test branch.

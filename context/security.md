@@ -315,3 +315,13 @@ change avoids it. Keep doing that in plans.
       payloads, no per-job errors); the Cron and jobs page is admin-only
       (`jobs.view`) and read-only. The missed-run badge counts only finished scheduled
       runs, so a manual run cannot hide a broken schedule.
+- [ ] **Overview dashboard** (issue #52). Read-only, no migration and no new grant:
+      it reads only views the admin role already had (`admin_user_overview`,
+      `admin_user_login_methods`, `admin_prompt_overview`, `review_queue`,
+      `admin_prompt_reports`, `search_embedding_jobs`, `admin_search_budget`,
+      `admin_cron_runs`). Sections follow the existing permissions (reviewers get the
+      content and reports tiles only; user, search, jobs and commerce tiles need
+      `user.view`, `search.operate`, `jobs.view` and `commerce.view`), and a section a
+      role cannot see is not queried at all. Only counts, dates and fixed labels reach
+      the page: no emails, names, prompt text or error text. The samples switch is a
+      plain `?samples=1` flag read as on/off only.
