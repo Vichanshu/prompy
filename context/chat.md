@@ -424,3 +424,11 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - Built the hubs and tags pages, the usage views and four audited functions
   (migration `20261216040000_admin_hubs_tags`). Tested on the Neon test branch; not
   applied to production yet.
+- With the owner's approval the #49 migration `20261216040000_admin_hubs_tags` was
+  applied to production on 2026-12-16 after the backup branch
+  `backup-before-admin-hubs-tags-2026-12-16` (the owner chose to delete the old
+  `backup-before-admin-user-directory-2026-12-16` branch to stay under Neon's
+  10-branch limit). Checked: no drift; the four functions are SECURITY DEFINER with a
+  pinned search path, runnable by the admin role and not by PUBLIC; the two usage
+  views are readable and not writable (8 hubs, 34 tags); the role has no direct write
+  on `hub` or `tag`, still writes only `admin_*`, and reads no secret table.
