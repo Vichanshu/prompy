@@ -545,3 +545,12 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   for the same model takes "Tested" back) because records are never edited. The app
   shows the labels with #18. Migration `20261217020000_admin_test_records` is on the test
   branch only.
+- With the owner'"'"'s approval the #54 migration `20261217020000_admin_test_records` was applied to
+  production on 2026-12-17 after the backup branch `backup-before-admin-test-records-2026-12-17`
+  (the owner chose to delete the older `backup-before-admin-user-actions-fixes-2026-12-16` branch
+  to stay under Neon'"'"'s 10-branch limit). Checked: `prompy_admin_record_test` is SECURITY DEFINER
+  with a pinned search path and runnable by the admin role but not PUBLIC; the two views are
+  select-only for the role; the role has no access to `revision_test`; the append-only trigger is
+  enabled; the two CHECKs exist (not validated against old rows, by design; the table holds no
+  rows yet); the role still writes only the eight `admin_*` login tables. The drift check showed
+  only the unrelated payment-gateway changes.
