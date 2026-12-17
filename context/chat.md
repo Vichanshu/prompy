@@ -590,3 +590,9 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   `report` table; it still writes only the eight `admin_*` login tables. `report` holds no rows
   yet (reports arrive with #17). The drift check showed only the unrelated payment-gateway
   index and default.
+- CodeRabbit review of PR 79 (six comments, all valid) was fixed: the report page now shows model
+  variant text, the bulk-dismiss notice says whether all, some or none were dismissed, the report
+  tests read every page of the queue, `architecture.md` lists the migrations, and two database
+  fixes went into a new migration `20261217040000_admin_reports_queue_fixes` (bulk dismiss skips
+  the acting admin's own prompts; possible copies list each prompt once). That migration is on the
+  test branch only; it needs the owner's approval before production.

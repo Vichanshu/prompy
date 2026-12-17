@@ -15,11 +15,11 @@ if (!url || /ep-curly-mode/.test(url) || /ep-curly-mode/.test(process.env.FIXTUR
 
 const { db } = await import("@/lib/db");
 const reports = await import("@/lib/server/reports");
-const { parseReportFilters, reportErrorKey } = await import("@/lib/reports/rules");
+const { parseReportFilters, reportErrorKey, REPORT_PAGE_SIZE } = await import("@/lib/reports/rules");
 
 const pool = new pg.Pool({ connectionString: process.env.FIXTURE_DATABASE_URL ?? url, max: 3 });
 const tag = `rq${Date.now().toString(36)}`;
-const U = { owner: `${tag}-owner`, reviewer: `${tag}-rev`, admin: `${tag}-adm`, r1: `${tag}-r1`, r2: `${tag}-r2`, plain: `${tag}-plain` };
+const U = { owner: `${tag}-owner`, reviewer: `${tag}-rev`, admin: `${tag}-adm`, r1: `${tag}-r1`, r2: `${tag}-r2`, r3: `${tag}-r3`, plain: `${tag}-plain` };
 const roleOf: Record<string, string> = { [U.reviewer]: "reviewer", [U.admin]: "admin" };
 const handle = (id: string) => `h${tag}${id.slice(-3)}`.replace(/[^a-z0-9]/gi, "").toLowerCase().slice(0, 20);
 const P: Record<string, string> = {};
@@ -27,12 +27,12 @@ const R: Record<string, string> = {};
 const found = (rows: { slug: string }[]) => rows.map((row) => row.slug.slice(tag.length + 1)).sort();
 const refusal = (promise: Promise<unknown>) => promise.then(() => "", (error: unknown) => reportErrorKey(error) ?? String((error as Error).message));
 
-async function prompt(label: string, owner = U.owner, hash?: string) {
+async function prompt(label: string, owner = U.owner, hash?: string, approver = U.admin) {
   const id = (await pool.query(`INSERT INTO "prompt" ("id", "slug", "owner_id", "updated_at") VALUES (uuidv7(), $1, $2, now()) RETURNING "id"`, [`${tag}-${label}`, owner])).rows[0].id as string;
   const rev = (await pool.query(`INSERT INTO "prompt_revision" ("id", "prompt_id", "version", "title", "summary", "content_hash", "updated_at") VALUES (uuidv7(), $1, 1, $2, 's', $3, now()) RETURNING "id"`, [id, label, hash ?? `${tag}-h-${label}`])).rows[0].id as string;
   await pool.query(`UPDATE "prompt" SET "status" = 'submitted', "visibility" = 'public' WHERE "id" = $1`, [id]);
   await pool.query(`UPDATE "prompt_revision" SET "state" = 'submitted', "submitted_at" = now() WHERE "id" = $1`, [rev]);
-  await pool.query(`SELECT "prompy_review_approve"($1, $2, NULL)`, [rev, U.admin]);
+  await pool.query(`SELECT "prompy_review_approve"($1, $2, NULL)`, [rev, approver]);
   P[label] = id;
   return id;
 }
@@ -46,8 +46,14 @@ async function report(label: string, promptLabel: string, reporter: string, reas
 const version = async (id: string) => (await pool.query(`SELECT "updated_at" FROM "report" WHERE "id" = $1`, [id])).rows[0].updated_at as Date;
 let viewer = `${tag}-nobody`; // who is looking; staff never see reports about their own prompts
 const list = async (status: "open" | "actioned" | "dismissed", reason: string | null = null) => {
-  const result = await reports.listQueue(parseReportFilters({ status, ...(reason ? { reason } : {}) }), viewer);
-  return result.rows.filter((row) => row.slug.startsWith(tag));
+  // The queue is paged, and a busy test branch can hold older groups: read every page, then keep this run's.
+  const groups: Awaited<ReturnType<typeof reports.listQueue>>["rows"] = [];
+  for (let offset = 0, guard = 0; guard < 400; guard += 1, offset += REPORT_PAGE_SIZE) {
+    const page = await reports.listQueue(parseReportFilters({ status, offset: String(offset), ...(reason ? { reason } : {}) }), viewer);
+    groups.push(...page.rows);
+    if (!page.more) break;
+  }
+  return groups.filter((row) => row.slug.startsWith(tag));
 };
 
 before(async () => {
@@ -214,5 +220,32 @@ describe("bulk dismiss", () => {
     const ids = open.reports.map((r) => r.reportId);
     assert.ok(ids.includes(R.mine1) && ids.includes(R.copy1r));
     assert.ok(!ids.includes(R.a1));
+  });
+});
+
+describe("review fixes", () => {
+  it("bulk dismiss leaves out reports about the acting admin's own prompts and dismisses the rest", async () => {
+    await prompt("adminp", U.admin, undefined, U.reviewer);
+    await report("r3adm", "adminp", U.r3, "spam", "3 hours");
+    await report("r3e", "e", U.r3, "spam", "2 hours");
+    const count = await reports.bulkDismiss({ actorId: U.admin, reporterId: U.r3, note: "Spam run.", ids: [R.r3adm, R.r3e] });
+    assert.equal(count, 1);
+    assert.equal((await pool.query(`SELECT "status" FROM "report" WHERE "id" = $1`, [R.r3adm])).rows[0].status, "open");
+    assert.equal((await pool.query(`SELECT "status" FROM "report" WHERE "id" = $1`, [R.r3e])).rows[0].status, "dismissed");
+    assert.equal(await reports.bulkDismiss({ actorId: U.admin, reporterId: U.r3, note: "again", ids: [R.r3adm] }), 0);
+    assert.equal((await pool.query(`SELECT "status" FROM "report" WHERE "id" = $1`, [R.r3adm])).rows[0].status, "open");
+  });
+  it("the confirm list leaves out the viewer's own prompts too", async () => {
+    const open = await reports.reporterOpenReports(U.r3, U.admin);
+    assert.ok(!open.reports.some((r) => r.reportId === R.r3adm));
+    const other = await reports.reporterOpenReports(U.r3, U.reviewer);
+    assert.ok(other.reports.some((r) => r.reportId === R.r3adm));
+  });
+  it("possible copies lists each other prompt once, with its newest matching title", async () => {
+    // A second version of copy2 with the same body text but another title used to list copy2 twice.
+    await pool.query(`INSERT INTO "prompt_revision" ("id", "prompt_id", "version", "title", "summary", "content_hash", "updated_at") VALUES (uuidv7(), $1, 2, 'copy2 retitled', 's', $2, now())`, [P.copy2, `${tag}-same`]);
+    const copies = await reports.contentMatches(P.copy1);
+    assert.deepEqual(copies.map((m) => m.promptId), [P.copy2]);
+    assert.equal(copies[0].title, "copy2 retitled");
   });
 });

@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { can } from "@/lib/auth/permissions";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
-import { bulkDismissSchema, BULK_MAX, canResolve, isReportId, isReporterId, NOTE_MAX, parseReportFilters, reasonLabel, REPORT_ERRORS, reportErrorKey, reportQuery, resolveSchema } from "@/lib/reports/rules";
+import { bulkDismissSchema, bulkNotice, BULK_MAX, canResolve, isReportId, isReporterId, NOTE_MAX, parseReportFilters, reasonLabel, REPORT_ERRORS, reportErrorKey, reportQuery, resolveSchema } from "@/lib/reports/rules";
 
 const ID = "0193a5b2-7c3d-7e11-8a42-5b1f0c9d2e77";
 const WHEN = "2026-12-17T10:30:00.123Z";
@@ -95,5 +95,14 @@ describe("errors", () => {
   });
   it("every key is in the staff error table the pages read", () => {
     for (const key of Object.keys(REPORT_ERRORS)) assert.ok(Object.hasOwn(STAFF_ERRORS, key), key);
+  });
+});
+
+describe("bulk dismiss notice", () => {
+  it("says what really happened, not that every listed report was dismissed", () => {
+    assert.equal(bulkNotice(3, 3), "bulk_dismissed");
+    assert.equal(bulkNotice(3, 2), "bulk_partial");
+    assert.equal(bulkNotice(3, 0), "bulk_none");
+    assert.equal(bulkNotice(1, 1), "bulk_dismissed");
   });
 });

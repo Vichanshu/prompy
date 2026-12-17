@@ -223,6 +223,6 @@ rolls back everything it creates.
 | Function | Who | What it does |
 | --- | --- | --- |
 | `prompy_admin_resolve_report(actor, report, status, note, expected)` | reviewer or admin | Sets one open report to `actioned` or `dismissed` with a required note (1 to 2,000 characters). Refused as stale if the report is no longer open or its `updated_at` is not `expected`; refused when the actor owns the prompt. Writes the audit entry (status, prompt, reason, note length, never the note). |
-| `prompy_admin_bulk_dismiss_reporter(actor, reporter, note, ids)` | admin | Dismisses the listed reports that are still open and belong to that reporter (1 to 50 ids). Returns how many changed; one audit entry lists them. |
+| `prompy_admin_bulk_dismiss_reporter(actor, reporter, note, ids)` | admin | Dismisses the listed reports that are still open, belong to that reporter, and are not about the actor's own prompts (1 to 50 ids). Returns how many changed; one audit entry lists them. |
 
 The admin role has no write grant on `report`; both functions are `SECURITY DEFINER` with a pinned search path and `EXECUTE` revoked from `PUBLIC`.

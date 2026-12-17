@@ -97,7 +97,12 @@ export const REPORT_NOTICES = {
   actioned: "Marked as actioned. It now shows under Actioned.",
   dismissed: "Dismissed. It now shows under Dismissed.",
   bulk_dismissed: "Dismissed. Those reports now show under Dismissed.",
+  bulk_partial: "Some of those reports were already handled by someone else, so only the ones still open were dismissed. The rest were left as they were.",
+  bulk_none: "Nothing was dismissed: those reports were already handled by someone else.",
 } as const;
+
+/** Which notice a bulk dismiss earns, from how many were asked for and how many were still open and changed. */
+export const bulkNotice = (requested: number, changed: number): keyof typeof REPORT_NOTICES => (changed <= 0 ? "bulk_none" : changed < requested ? "bulk_partial" : "bulk_dismissed");
 
 /** What the report page offers: only an open report can be resolved, and never by the prompt's own owner. */
 export function canResolve(report: { status: string; ownerId: string | null }, actorUserId: string): boolean {

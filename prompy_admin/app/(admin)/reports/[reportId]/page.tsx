@@ -31,6 +31,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
     mayRead && report.revisionId ? readBodies(report.revisionId, staff.prompyUserId) : Promise.resolve([]),
   ]);
   const main = bodies.find((part) => part.kind === "main")?.body ?? "";
+  const variants = bodies.filter((part) => part.kind !== "main");
   const open = canResolve(report, staff.prompyUserId);
   const canTakeDown = can(staff.role, "prompt.takedown") && report.promptStatus === "published" && report.ownerId !== staff.prompyUserId;
 
@@ -53,6 +54,12 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
         {report.ownerId ? <> · by {report.ownerHandle ? `@${report.ownerHandle}` : "its owner"}{can(staff.role, "user.view") ? <> (<Link href={`/users/${report.ownerId}`}>member page</Link>)</> : null}</> : null}
       </p>
       {mayRead ? <pre className="prompt-text">{main || "(no main text)"}</pre> : <p className="muted">You cannot read prompt text.</p>}
+      {mayRead ? variants.map((part, index) => (
+        <div key={part.variantId ?? index} className="review-field">
+          <h3>{part.modelName ?? "Model variant"} text</h3>
+          <pre className="prompt-text">{part.body || "(empty)"}</pre>
+        </div>
+      )) : null}
 
       <h2>The creator&apos;s history</h2>
       <p>{report.ownerPrompts} prompt{report.ownerPrompts === 1 ? "" : "s"}, {report.ownerReports} report{report.ownerReports === 1 ? "" : "s"} in all, {report.ownerReportsActioned} actioned.</p>

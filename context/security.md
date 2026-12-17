@@ -351,4 +351,6 @@ change avoids it. Keep doing that in plans.
       duplicate check shows other prompts but never the content hash. A staff member never
       sees reports about their own prompts (queue, counts, report page, reporter list), so a
       reviewer who is also a creator cannot learn who reported them; the database also
-      refuses their resolving one.
+      refuses their resolving one, one by one or through bulk dismiss (migration
+      `20261217040000_admin_reports_queue_fixes` closed a hole where bulk dismiss compared the
+      actor only with the reporter).

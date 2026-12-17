@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 
-import { isReportId, isReporterId } from "@/lib/reports/rules";
+import { bulkNotice, isReportId, isReporterId } from "@/lib/reports/rules";
 import { bulkDismissSchema, resolveSchema } from "@/lib/reports/rules";
 import { adminFormAction, finish } from "@/lib/server/admin-action";
 import { bulkDismiss, resolveReport } from "@/lib/server/reports";
@@ -46,6 +46,9 @@ export async function bulkDismissAction(formData: FormData): Promise<void> {
   const reporter = field(formData, "reporter");
   if (!isReporterId(reporter)) redirect("/reports");
   const result = await bulk(formData);
-  if (result.ok) redirect("/reports?notice=bulk_dismissed");
+  if (result.ok) {
+    const requested = field(formData, "ids").split(",").filter(Boolean).length;
+    redirect(`/reports?notice=${bulkNotice(requested, result.data)}`);
+  }
   finish(result, `/reports/reporter/${reporter}`, "bulk_dismissed");
 }
