@@ -64,7 +64,7 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 | 51 | Cron and background job run logs | C Search and jobs | P1 | Done (PR 76 merged) (new `cron_run` table with start, finish and prune functions; the search-index route and `npm run search:index` record every run; Cron and jobs page with a missed-run badge, run history, run detail and queue overview; migration `20261216070000_cron_run_log`, tested on a Neon test branch, applied to production 2026-12-16). Changes the main app's route, so apply the migration before merging. Needs #43. |
 | 52 | Overview dashboard from real data | C Search and jobs | P1 | PR open (no migration: counts read the existing admin views; users, content, reports, search and jobs tiles, sign-in mix and status bars, a samples switch, role-based sections; every number tested against a direct SQL count) |
 | 53 | Reports moderation queue | D Trust | P1 | #17 |
-| 54 | Record prompt tests for Reviewed and Tested labels | D Trust | P2 | #18 |
+| 54 | Record prompt tests for Reviewed and Tested labels | D Trust | P2 | PR open (migration `20261217020000_admin_test_records` on the test branch only: append-only test records, label views and one audited function; the app shows the labels with #18) |
 | 55 | Orders, entitlements and purchase history | E Commerce | P1 | #15 (live data) |
 | 56 | Payment, refund and webhook logs | E Commerce | P1 | #15 |
 | 57 | Security signals and staff sign-in monitoring | F Security | P2 | #43 |

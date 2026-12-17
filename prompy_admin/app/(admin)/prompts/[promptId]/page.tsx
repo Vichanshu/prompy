@@ -7,12 +7,15 @@ import { can } from "@/lib/auth/permissions";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { availablePromptActions, PROMPT_NOTICES } from "@/lib/prompts/actions";
 import { displayStatus, STATUS_LABEL } from "@/lib/prompts/filters";
+import { TestRecords } from "@/components/test-records";
+import { canRecordTest, TEST_NOTICES } from "@/lib/labels/rules";
 import { messageFor } from "@/lib/review/decision";
 import { SEARCH_NOTICES } from "@/lib/search/run";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { getPrompt, getPromptParts } from "@/lib/server/prompts";
 import { listLog } from "@/lib/server/search";
+import { labelsForPrompt, testsForPrompt } from "@/lib/server/tests";
 import { parseSearchFilters } from "@/lib/search/filters";
 import { reindexOneAction } from "../../search/actions";
 
@@ -36,8 +39,9 @@ export default async function PromptPage({
   if (!prompt) notFound();
   const parts = await getPromptParts(promptId);
   const indexLog = can(staff.role, "search.operate") ? (await listLog(parseSearchFilters({}), promptId, 8)).rows : [];
+  const [labels, tests] = await Promise.all([labelsForPrompt(promptId), testsForPrompt(promptId)]);
   const query = await searchParams;
-  const notice = messageFor(query.notice, { ...PROMPT_NOTICES, ...SEARCH_NOTICES });
+  const notice = messageFor(query.notice, { ...PROMPT_NOTICES, ...SEARCH_NOTICES, ...TEST_NOTICES });
   const error = messageFor(query.error, STAFF_ERRORS);
   const available = availablePromptActions(
     { userId: staff.prompyUserId, role: staff.role },
@@ -117,6 +121,8 @@ export default async function PromptPage({
           ))}
         </ul>
       )}
+
+      <TestRecords promptId={promptId} back="prompt" labels={labels} tests={tests} canRecord={canRecordTest(can(staff.role, "test.record"), prompt.ownerId, staff.prompyUserId)} />
 
       <h2>Reports</h2>
       {parts.reports.length === 0 ? <p className="muted">No reports.</p> : (

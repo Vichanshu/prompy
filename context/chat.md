@@ -537,3 +537,11 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   switch, reviewers see content and reports, UTC day windows, commerce as "not
   connected yet", no caching. Built it with no migration; tiles link to the lists behind
   them; every number is tested against a direct SQL count on the Neon test branch.
+
+## 2026-12-17 (issue #54, test records for Reviewed and Tested labels)
+
+- Built #54 after #53 with the approved plan: records on the prompt and review pages,
+  append-only, one audited function, label views. Added the correction rule (a newer fail
+  for the same model takes "Tested" back) because records are never edited. The app
+  shows the labels with #18. Migration `20261217020000_admin_test_records` is on the test
+  branch only.

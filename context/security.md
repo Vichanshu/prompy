@@ -325,3 +325,10 @@ change avoids it. Keep doing that in plans.
       role cannot see is not queried at all. Only counts, dates and fixed labels reach
       the page: no emails, names, prompt text or error text. The samples switch is a
       plain `?samples=1` flag read as on/off only.
+- [ ] **Test records** (issue #54). `revision_test` is append-only (trigger; only the
+      tester can be cleared when an account is deleted) and the admin role has no write
+      grant on it; it reads two views and runs `prompy_admin_record_test`, which checks
+      the actor, the version's state, the day (UTC, not future, not before the version),
+      the model name (80), the notes (1,000, no control characters) and the outcome, and
+      audits the record. The tester is the function's actor, never a form field; `back`
+      and `promptId` on the form only choose where the person lands.

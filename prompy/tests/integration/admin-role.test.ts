@@ -40,6 +40,8 @@ const AUTH_WRITES: Record<string, string[]> = {
 const READABLE = [
   ...Object.keys(AUTH_WRITES),
   "admin_cron_runs",
+  "admin_revision_labels",
+  "admin_revision_tests",
   "admin_creator_summary",
   "admin_job_overview",
   "admin_hub_usage",
@@ -76,6 +78,7 @@ const READABLE = [
 // Every function the role may run.
 const RUNNABLE = [
   "prompy_admin_audit_actions",
+  "prompy_admin_record_test",
   "prompy_admin_audit_user_view",
   "prompy_admin_ban_user",
   "prompy_admin_ban_version",
