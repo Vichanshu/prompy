@@ -354,3 +354,15 @@ change avoids it. Keep doing that in plans.
       refuses their resolving one, one by one or through bulk dismiss (migration
       `20261217040000_admin_reports_queue_fixes` closed a hole where bulk dismiss compared the
       actor only with the reporter).
+- [ ] **Test records** (issue #54). `revision_test` is append-only (trigger; only the
+      tester can be cleared when an account is deleted) and the admin role has no write
+      grant on it; it reads two views and runs `prompy_admin_record_test`, which checks
+      the actor, the version's state, the day (UTC, not future, not before the version),
+      the model name (80), the notes (1,000, no control characters) and the outcome, and
+      audits the record. The tester is the function's actor, never a form field; `back`
+      and `promptId` on the form only choose where the person lands. A record is bound to
+      the version's submission (`submission_at`; migration
+      `20261217050000_admin_test_records_bound`): the form carries the `submitted_at` it was
+      opened with, the function refuses a stale one under a row lock, and labels count only
+      records for the current submission, so withdrawing, editing and resubmitting a version
+      starts it untested.

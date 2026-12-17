@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 
 import { INVITE_TTL_HOURS } from "../../auth/policy";
 import { ROLE_LABELS, staffRoleOf, type InvitableRole, type StaffRole } from "../../auth/roles";
+import { TEST_ERRORS } from "../../labels/rules";
 import { PROMPT_ERRORS } from "../../prompts/actions";
 import { REPORT_ERRORS } from "../../reports/rules";
 import { REVIEW_ERRORS } from "../../review/decision";
@@ -71,6 +72,7 @@ export const STAFF_ERRORS = {
   ...USER_ERRORS,
   ...PROMPT_ERRORS,
   ...REPORT_ERRORS,
+  ...TEST_ERRORS,
 } as const;
 export type StaffErrorKey = keyof typeof STAFF_ERRORS;
 

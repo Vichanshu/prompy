@@ -3,8 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { can } from "@/lib/auth/permissions";
+import { TestRecords } from "@/components/test-records";
+import { canRecordTest, TEST_NOTICES } from "@/lib/labels/rules";
+import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
+import { labelsForPrompt, testsForPrompt } from "@/lib/server/tests";
 import { changedFields, priceChanged, readPlaceholders } from "@/lib/review/changes";
-import { messageFor, NOTE_MAX } from "@/lib/review/decision";
+import { GENERIC_ERRORS, messageFor, NOTE_MAX } from "@/lib/review/decision";
 import { collapseDiff, diffLines, hasChanges } from "@/lib/review/diff";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { requireStaff } from "@/lib/server/auth/staff";
@@ -83,7 +87,9 @@ export default async function ReviewPage({
   const detail = await getDetail(revisionId);
   if (!detail) notFound();
   const query = await searchParams;
-  const error = messageFor(query.error);
+  const error = messageFor(query.error, { ...STAFF_ERRORS, ...GENERIC_ERRORS });
+  const notice = messageFor(query.notice, TEST_NOTICES);
+  const [labels, tests] = await Promise.all([labelsForPrompt(detail.promptId), testsForPrompt(detail.promptId)]);
 
   const context = await getReviewContext(detail);
   const mayRead = can(staff.role, "prompt.read_text");
@@ -115,6 +121,7 @@ export default async function ReviewPage({
         Version {detail.version} · {detail.slug} · submitted {formatDateTime(detail.submittedAt)}
         {!waiting ? ` · already ${detail.state}` : ""}
       </p>
+      {notice ? <p role="status" className="form-notice">{notice}</p> : null}
       {error ? (
         <p role="alert" className="form-error">
           {error}
@@ -224,6 +231,8 @@ export default async function ReviewPage({
           ) : null}
         </>
       ) : null}
+
+      <TestRecords promptId={detail.promptId} back="review" labels={labels} tests={tests} selectedRevisionId={detail.revisionId} canRecord={canRecordTest(can(staff.role, "test.record"), detail.ownerId, staff.prompyUserId)} />
 
       <h2>Possible duplicates</h2>
       {context.duplicates.length === 0 ? (

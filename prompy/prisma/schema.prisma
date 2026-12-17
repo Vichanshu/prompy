@@ -746,6 +746,8 @@ model RevisionTest {
   testedOn   DateTime    @map("tested_on") @db.Date
   outcome    TestOutcome
   notes      String?
+  /// The submission (prompt_revision.submitted_at) this record was made for; a version submitted again no longer counts it.
+  submissionAt DateTime? @map("submission_at") @db.Timestamptz(3)
   createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
 
   revision PromptRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)

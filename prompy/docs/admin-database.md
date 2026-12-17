@@ -76,6 +76,7 @@ The commerce views return no rows until payments are connected (issue #15).
 | `admin_search_budget` | issue #50 | today's embedding token use (one row; the cap is in app code) |
 | `admin_cron_runs`, `admin_job_overview` | issue #51 | every cron run with a display state (a run left `running` past 3 minutes shows as `did_not_finish`), and the background queue counted by kind and state (no payloads, no per-job errors) |
 | `admin_report_queue`, `admin_report_detail`, `admin_content_matches` | issue #53 | one row per report with the prompt and a handle for the reporter (staff only), one report with the creator and reporter history, and other prompts with a version of identical text (the hash is never shown) |
+| `admin_revision_tests`, `admin_revision_labels` | issue #54 | every test record with the tester's handle, and per version whether it is Reviewed (an approving decision) and Tested (the newest record for at least one model is a pass); the app's labels (issue #18) should read the same rule |
 | `hub`, `tag` | issue #6 | public taxonomy data; changes go through the #49 functions below, not table grants |
 | `admin_hub_usage`, `admin_tag_usage` | issue #49 | hubs and tags with how many versions and published prompts use them |
 
@@ -226,3 +227,21 @@ rolls back everything it creates.
 | `prompy_admin_bulk_dismiss_reporter(actor, reporter, note, ids)` | admin | Dismisses the listed reports that are still open, belong to that reporter, and are not about the actor's own prompts (1 to 50 ids). Returns how many changed; one audit entry lists them. |
 
 The admin role has no write grant on `report`; both functions are `SECURITY DEFINER` with a pinned search path and `EXECUTE` revoked from `PUBLIC`.
+### Test records (issue #54)
+
+| Function | Who | What it does |
+| --- | --- | --- |
+| `prompy_admin_record_test(actor, revision, submitted_at, model, tested_on, outcome, notes)` | reviewer or admin | Adds one append-only record to a submitted or approved version and returns its id. Refused for the actor's own prompt, a future day (UTC), a day before the version was created, a blank or over-80-character model name, notes over 1,000 characters, control characters, or an outcome other than `pass` or `fail`. Audited as `revision.test_record`. |
+
+`revision_test` rows cannot be edited (trigger `revision_test_append_only`; the only change allowed is clearing the tester when that account is deleted), and the admin role has no write grant on the table.
+
+**Bound to the submission (migration `20261217050000_admin_test_records_bound`).** A version keeps
+its id when its owner withdraws it, edits it and submits it again, so a record tied to the id
+alone could mark changed text as Tested. Each record now stores the submission it was made for
+(`submission_at`, copied from the version's `submitted_at`). The record form carries the
+`submitted_at` its page showed; the function locks the version row and refuses a different one
+(`prompy_test_stale`). `admin_revision_labels` counts only records for the version's current
+submission and reports the rest as `earlier_records`; `admin_revision_tests` marks each record
+`is_current`. Earlier records stay as history. Recording the same result again right after it
+(a double click) returns the existing record, but only when it is the newest record of the
+version, so pass, fail, pass stays three records.
