@@ -621,3 +621,10 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   enabled; the two CHECKs exist (not validated against old rows, by design; the table holds no
   rows yet); the role still writes only the eight `admin_*` login tables. The drift check showed
   only the unrelated payment-gateway changes.
+- CodeRabbit review of PR 80 (three comments) was checked against the code and fixed: a version
+  keeps its id when withdrawn, edited and submitted again, so a test record could mark changed
+  text as Tested. New migration `20261217050000_admin_test_records_bound` (test branch only, not
+  on production) binds each record to the submission it was made for, makes the record form
+  carry the submission time and refuses a stale one, counts only current records in the labels,
+  and merges a double submit into the newest identical record. The form button now disables
+  itself while sending. `main` was merged into the branch (PR 79's files), keeping both sides.

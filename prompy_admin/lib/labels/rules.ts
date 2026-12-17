@@ -38,6 +38,8 @@ const notes = z.string().max(NOTES_MAX + 200).transform((text) => text.trim()).p
  */
 export const recordTestSchema = z.strictObject({
   target: z.uuid(),
+  /** The submission time the page showed. A version withdrawn and submitted again since is refused as stale. */
+  submittedAt: z.iso.datetime(),
   model,
   testedOn: z.string().refine(isRealDay, "a real day"),
   outcome: z.enum(TEST_OUTCOMES),
@@ -49,6 +51,7 @@ export const recordTestSchema = z.strictObject({
 export const TEST_ERRORS = {
   test_not_found: "That version no longer exists.",
   test_state: "Only a version that is waiting for review or approved can be tested.",
+  test_stale: "This version was withdrawn and submitted again since you opened the page, so your result may be about different text. The page has been reloaded; check it and record again.",
   test_self: "This is your own prompt. Another reviewer has to record its tests.",
   test_model: `Give the model that was tested: 1 to ${MODEL_MAX} characters.`,
   test_outcome: "Choose Passed or Failed.",
@@ -61,6 +64,7 @@ export type TestErrorKey = keyof typeof TEST_ERRORS;
 const CODES: [string, TestErrorKey][] = [
   ["prompy_test_not_found", "test_not_found"],
   ["prompy_test_state", "test_state"],
+  ["prompy_test_stale", "test_stale"],
   ["prompy_test_self", "test_self"],
   ["prompy_test_model", "test_model"],
   ["prompy_test_outcome", "test_outcome"],
@@ -77,6 +81,9 @@ export function testErrorKey(error: unknown): TestErrorKey | null {
 }
 
 export const TEST_NOTICES = { test_recorded: "Test recorded. It cannot be edited; record another to correct it." } as const;
+
+/** A record counts only while the version is still the submission it was recorded for. */
+export const recordNote = (isCurrent: boolean): string => (isCurrent ? "" : " (an earlier submission, no longer counts)");
 
 /** Who sees the form: staff who may record, and never on their own prompt. */
 export const canRecordTest = (mayRecord: boolean, ownerId: string | null, actorUserId: string): boolean => mayRecord && !(ownerId !== null && ownerId === actorUserId);

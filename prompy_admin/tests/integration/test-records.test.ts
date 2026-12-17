@@ -26,8 +26,10 @@ const today = dayText(new Date());
 const P: Record<string, string> = {};
 const REV: Record<string, string> = {};
 const refusal = (promise: Promise<unknown>) => promise.then(() => "", (error: unknown) => testErrorKey(error) ?? String((error as Error).message));
-const record = (revision: string, model: string, outcome: "pass" | "fail", over: Partial<{ actorId: string; testedOn: string; notes: string }> = {}) =>
-  tests.recordTest({ actorId: over.actorId ?? U.reviewer, revisionId: revision, model, testedOn: over.testedOn ?? today, outcome, notes: over.notes ?? "" });
+/** The submission time a tester's page would carry for this version right now. */
+const tokenOf = async (revision: string) => (await pool.query(`SELECT "submitted_at" FROM "prompt_revision" WHERE "id" = $1`, [revision])).rows[0].submitted_at as Date;
+const record = async (revision: string, model: string, outcome: "pass" | "fail", over: Partial<{ actorId: string; testedOn: string; notes: string; submittedAt: Date }> = {}) =>
+  tests.recordTest({ actorId: over.actorId ?? U.reviewer, revisionId: revision, submittedAt: over.submittedAt ?? (await tokenOf(revision)), model, testedOn: over.testedOn ?? today, outcome, notes: over.notes ?? "" });
 const labels = async (label: string) => (await tests.labelsForPrompt(P[label])).find((l) => l.revisionId === REV[label])!;
 
 async function make(label: string, state: "editing" | "submitted" | "approved") {
@@ -45,7 +47,7 @@ before(async () => {
     await pool.query(`INSERT INTO "user" ("id", "name", "email", "email_verified", "role", "created_at", "updated_at") VALUES ($1, $1, $2, true, $3, now(), now())`, [id, `${id}@tests-test.invalid`, roleOf[id] ?? "user"]);
     await pool.query(`INSERT INTO "profile" ("user_id", "handle", "display_name", "updated_at") VALUES ($1, $2, $1, now())`, [id, handle(id)]);
   }
-  await make("approved", "approved"); await make("waiting", "submitted"); await make("draft", "editing"); await make("mine", "submitted"); await make("flip", "approved");
+  await make("approved", "approved"); await make("waiting", "submitted"); await make("draft", "editing"); await make("mine", "submitted"); await make("flip", "approved"); await make("again", "submitted"); await make("twice", "submitted");
 });
 
 after(async () => {
@@ -124,11 +126,69 @@ describe("refusals", () => {
     assert.match(await refusal(record(REV.waiting, "GPT", "pass", { actorId: U.plain })), /prompy_admin_not_staff/);
     assert.equal(await refusal(record(REV.mine, "GPT", "pass")), "test_self");
     assert.equal(await refusal(record(REV.draft, "GPT", "pass")), "test_state");
-    assert.equal(await refusal(record("00000000-0000-7000-8000-000000000000", "GPT", "pass")), "test_not_found");
+    assert.equal(await refusal(tests.recordTest({ actorId: U.reviewer, revisionId: "00000000-0000-7000-8000-000000000000", submittedAt: new Date(), model: "GPT", testedOn: today, outcome: "pass", notes: "" })), "test_not_found");
   });
   it("leaves nothing behind when refused", async () => {
     assert.equal((await tests.testsForPrompt(P.draft)).length, 0);
     assert.equal((await tests.testsForPrompt(P.mine)).length, 0);
     assert.equal((await tests.testsForPrompt(P.waiting)).length, 1);
+  });
+});
+
+describe("bound to the submission", () => {
+  it("refuses a result recorded against a submission the page did not show", async () => {
+    const before = await tokenOf(REV.again);
+    const old = new Date(before.getTime() - 60_000);
+    assert.equal(await refusal(record(REV.again, "GPT", "pass", { submittedAt: old })), "test_stale");
+    assert.equal((await tests.testsForPrompt(P.again)).length, 0);
+    assert.equal((await labels("again")).tested, false);
+  });
+  it("a version withdrawn, edited and submitted again starts untested, and an earlier pass does not count", async () => {
+    const first = await tokenOf(REV.again);
+    await record(REV.again, "Claude", "pass");
+    assert.equal((await labels("again")).tested, true);
+
+    // The owner withdraws it, changes the text and submits it again: same id, new submission time.
+    await pool.query(`UPDATE "prompt_revision" SET "state" = 'editing', "submitted_at" = NULL WHERE "id" = $1`, [REV.again]);
+    await pool.query(`UPDATE "prompt_revision" SET "content_hash" = $2 WHERE "id" = $1`, [REV.again, `${tag}-changed`]);
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    await pool.query(`UPDATE "prompt_revision" SET "state" = 'submitted', "submitted_at" = now() WHERE "id" = $1`, [REV.again]);
+
+    const l = await labels("again");
+    assert.deepEqual({ tested: l.tested, passes: l.passes, earlier: l.earlierRecords }, { tested: false, passes: 0, earlier: 1 });
+    const list = await tests.testsForPrompt(P.again);
+    assert.deepEqual(list.map((t) => t.isCurrent), [false]);
+
+    // A form opened before the resubmission is refused; one opened after it works and makes the label.
+    assert.equal(await refusal(record(REV.again, "Claude", "pass", { submittedAt: first })), "test_stale");
+    await record(REV.again, "Claude", "pass");
+    const after = await labels("again");
+    assert.deepEqual({ tested: after.tested, passes: after.passes, earlier: after.earlierRecords }, { tested: true, passes: 1, earlier: 1 });
+    assert.deepEqual((await tests.testsForPrompt(P.again)).map((t) => t.isCurrent).sort(), [false, true]);
+  });
+  it("a version that is not submitted has no token to record against", async () => {
+    assert.equal(await refusal(tests.recordTest({ actorId: U.reviewer, revisionId: REV.draft, submittedAt: new Date(), model: "GPT", testedOn: today, outcome: "pass", notes: "" })), "test_state");
+  });
+});
+
+describe("a double submit", () => {
+  it("adds one record and one audit entry, and returns the same id", async () => {
+    const [a, b] = await Promise.all([record(REV.twice, "GPT", "pass", { notes: "Same." }), record(REV.twice, "gpt", "pass", { notes: "Same." })]);
+    assert.equal(a, b);
+    assert.equal((await tests.testsForPrompt(P.twice)).length, 1);
+    assert.equal((await pool.query(`SELECT count(*)::int AS n FROM "audit_log" WHERE "action" = 'revision.test_record' AND "target_id" = $1`, [REV.twice])).rows[0].n, 1);
+  });
+  it("only the newest record is merged: pass, fail, pass is three records and ends Tested", async () => {
+    await record(REV.twice, "Llama", "pass");
+    await record(REV.twice, "Llama", "fail");
+    await record(REV.twice, "Llama", "pass");
+    const llama = (await tests.testsForPrompt(P.twice)).filter((t) => t.model === "Llama");
+    assert.deepEqual(llama.map((t) => t.outcome).sort(), ["fail", "pass", "pass"]);
+    assert.equal((await labels("twice")).tested, true);
+  });
+  it("a different result on the same version is a new record", async () => {
+    const before = (await tests.testsForPrompt(P.twice)).length;
+    await record(REV.twice, "GPT", "fail", { notes: "Same." });
+    assert.equal((await tests.testsForPrompt(P.twice)).length, before + 1);
   });
 });

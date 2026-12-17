@@ -231,6 +231,17 @@ The admin role has no write grant on `report`; both functions are `SECURITY DEFI
 
 | Function | Who | What it does |
 | --- | --- | --- |
-| `prompy_admin_record_test(actor, revision, model, tested_on, outcome, notes)` | reviewer or admin | Adds one append-only record to a submitted or approved version and returns its id. Refused for the actor's own prompt, a future day (UTC), a day before the version was created, a blank or over-80-character model name, notes over 1,000 characters, control characters, or an outcome other than `pass` or `fail`. Audited as `revision.test_record`. |
+| `prompy_admin_record_test(actor, revision, submitted_at, model, tested_on, outcome, notes)` | reviewer or admin | Adds one append-only record to a submitted or approved version and returns its id. Refused for the actor's own prompt, a future day (UTC), a day before the version was created, a blank or over-80-character model name, notes over 1,000 characters, control characters, or an outcome other than `pass` or `fail`. Audited as `revision.test_record`. |
 
 `revision_test` rows cannot be edited (trigger `revision_test_append_only`; the only change allowed is clearing the tester when that account is deleted), and the admin role has no write grant on the table.
+
+**Bound to the submission (migration `20261217050000_admin_test_records_bound`).** A version keeps
+its id when its owner withdraws it, edits it and submits it again, so a record tied to the id
+alone could mark changed text as Tested. Each record now stores the submission it was made for
+(`submission_at`, copied from the version's `submitted_at`). The record form carries the
+`submitted_at` its page showed; the function locks the version row and refuses a different one
+(`prompy_test_stale`). `admin_revision_labels` counts only records for the version's current
+submission and reports the rest as `earlier_records`; `admin_revision_tests` marks each record
+`is_current`. Earlier records stay as history. Recording the same result again right after it
+(a double click) returns the existing record, but only when it is the newest record of the
+version, so pass, fail, pass stays three records.

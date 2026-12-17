@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { can } from "@/lib/auth/permissions";
-import { canRecordTest, dayText, isFutureDay, isRealDay, labelText, MODEL_MAX, NOTES_MAX, recordTestSchema, TEST_ERRORS, testableState, testErrorKey } from "@/lib/labels/rules";
+import { canRecordTest, dayText, isFutureDay, isRealDay, labelText, MODEL_MAX, NOTES_MAX, recordNote, recordTestSchema, TEST_ERRORS, testableState, testErrorKey } from "@/lib/labels/rules";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 
 const ID = "0193a5b2-7c3d-7e11-8a42-5b1f0c9d2e77";
-const good = { target: ID, model: "Claude Opus", testedOn: "2026-12-16", outcome: "pass", notes: "Worked.", back: "prompt", promptId: ID };
+const good = { target: ID, submittedAt: "2026-12-16T10:00:00.000Z", model: "Claude Opus", testedOn: "2026-12-16", outcome: "pass", notes: "Worked.", back: "prompt", promptId: ID };
 
 describe("days", () => {
   it("accepts real calendar days only", () => {
@@ -53,6 +53,11 @@ describe("record form", () => {
     assert.equal(recordTestSchema.safeParse({ ...good, testedBy: "someone" }).success, false);
     assert.equal(recordTestSchema.safeParse({ ...good, target: "nope" }).success, false);
   });
+  it("needs the submission time the page showed", () => {
+    const { submittedAt: _omit, ...without } = good;
+    assert.equal(recordTestSchema.safeParse(without).success, false);
+    assert.equal(recordTestSchema.safeParse({ ...good, submittedAt: "yesterday" }).success, false);
+  });
 });
 
 describe("who and what", () => {
@@ -72,10 +77,18 @@ describe("who and what", () => {
   });
 });
 
+describe("earlier submissions", () => {
+  it("are marked as no longer counting, and the current one is not marked", () => {
+    assert.equal(recordNote(true), "");
+    assert.match(recordNote(false), /no longer counts/);
+  });
+});
+
 describe("errors", () => {
   it("maps each database code to a fixed key the pages can show", () => {
     assert.equal(testErrorKey(new Error("ERROR: prompy_test_future")), "test_future");
     assert.equal(testErrorKey(new Error("ERROR: prompy_test_self")), "test_self");
+    assert.equal(testErrorKey(new Error("ERROR: prompy_test_stale")), "test_stale");
     assert.equal(testErrorKey(new Error("other")), null);
     for (const key of Object.keys(TEST_ERRORS)) assert.ok(Object.hasOwn(STAFF_ERRORS, key), key);
   });

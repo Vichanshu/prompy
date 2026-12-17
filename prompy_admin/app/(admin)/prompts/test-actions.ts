@@ -14,8 +14,8 @@ import { recordTest } from "@/lib/server/tests";
 const record = adminFormAction({
   permission: "test.record",
   schema: recordTestSchema,
-  handler: ({ target, model, testedOn, outcome, notes }, actor) =>
-    recordTest({ actorId: actor.prompyUserId, revisionId: target, model, testedOn, outcome, notes }),
+  handler: ({ target, submittedAt, model, testedOn, outcome, notes }, actor) =>
+    recordTest({ actorId: actor.prompyUserId, revisionId: target, submittedAt: new Date(submittedAt), model, testedOn, outcome, notes }),
 });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

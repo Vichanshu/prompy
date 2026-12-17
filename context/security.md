@@ -360,4 +360,9 @@ change avoids it. Keep doing that in plans.
       the actor, the version's state, the day (UTC, not future, not before the version),
       the model name (80), the notes (1,000, no control characters) and the outcome, and
       audits the record. The tester is the function's actor, never a form field; `back`
-      and `promptId` on the form only choose where the person lands.
+      and `promptId` on the form only choose where the person lands. A record is bound to
+      the version's submission (`submission_at`; migration
+      `20261217050000_admin_test_records_bound`): the form carries the `submitted_at` it was
+      opened with, the function refuses a stale one under a row lock, and labels count only
+      records for the current submission, so withdrawing, editing and resubmitting a version
+      starts it untested.
