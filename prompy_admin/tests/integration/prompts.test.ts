@@ -171,6 +171,9 @@ describe("prompt page data", () => {
     const text = JSON.stringify([live, await prompts.getPrompt(ids.published)]);
     assert.ok(!text.includes("prompts-test.invalid"), "no email");
     assert.equal(live.orders, 0);
+
+    const hidden = await prompts.getPromptParts(ids.published, { hideReports: true });
+    assert.deepEqual(hidden.reports, [], "reports are hidden when a staff member views their own prompt");
   });
 });
 

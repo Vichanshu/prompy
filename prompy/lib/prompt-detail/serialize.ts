@@ -101,6 +101,10 @@ export type ViewerAccess = {
   canStar?: boolean;
   /** The viewer has starred it. Defaults to false. */
   starred?: boolean;
+  /** Viewable non-owned prompt that can be reported. Defaults to false. */
+  canReport?: boolean;
+  /** The viewer already has an open report on this prompt. Defaults to false. */
+  hasOpenReport?: boolean;
 };
 
 function toExample(
@@ -227,6 +231,7 @@ export function toPromptDetail(
     currency: paid ? listing.currency : null,
     starCount: listing.starCount,
     revision: revision.version,
+    revisionId: revision.id,
     visibility: listing.visibility,
     status: listing.status,
     isSample: listing.isSeed,
@@ -253,6 +258,8 @@ export function toPromptDetail(
       entitled: access.entitled,
       canStar: access.canStar ?? false,
       starred: Boolean(access.canStar && access.starred),
+      canReport: access.canReport ?? false,
+      hasOpenReport: Boolean(access.canReport && access.hasOpenReport),
     },
     versions,
   };

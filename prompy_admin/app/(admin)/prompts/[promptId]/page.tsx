@@ -34,7 +34,8 @@ export default async function PromptPage({
   if (!UUID.test(promptId)) notFound();
   const prompt = await getPrompt(promptId);
   if (!prompt) notFound();
-  const parts = await getPromptParts(promptId);
+  const isOwnPrompt = prompt.ownerId !== null && prompt.ownerId === staff.prompyUserId;
+  const parts = await getPromptParts(promptId, { hideReports: isOwnPrompt });
   const indexLog = can(staff.role, "search.operate") ? (await listLog(parseSearchFilters({}), promptId, 8)).rows : [];
   const query = await searchParams;
   const notice = messageFor(query.notice, { ...PROMPT_NOTICES, ...SEARCH_NOTICES });
@@ -119,7 +120,9 @@ export default async function PromptPage({
       )}
 
       <h2>Reports</h2>
-      {parts.reports.length === 0 ? <p className="muted">No reports.</p> : (
+      {isOwnPrompt ? (
+        <p className="muted">Reports on your own prompt are hidden from you to protect reporters.</p>
+      ) : parts.reports.length === 0 ? <p className="muted">No reports.</p> : (
         <ul className="plain-list">
           {parts.reports.map((report, index) => (
             <li key={index} className="break">

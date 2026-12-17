@@ -1,21 +1,13 @@
 import type { LocalPrompt, PublicationStatus } from "./domain";
 
-export type LocalReport = {
-  id: string;
-  promptId: string;
-  reason: "inaccurate" | "copied" | "broken" | "other";
-  detail: string;
-  createdAt: string;
-  status: "open" | "resolved";
-};
-
 const prefix = "prompy:demo:v1:";
 export const storageKeys = {
   account: `${prefix}account`,
   /** Old browser-only stars; only ever deleted now. */
   legacyStars: `${prefix}stars`,
+  /** Old browser-only reports; only ever deleted now. */
+  legacyReports: `${prefix}reports`,
   prompts: `${prefix}prompts`,
-  reports: `${prefix}reports`,
 } as const;
 
 export function readArray<T>(
@@ -80,21 +72,6 @@ export function isLocalPrompt(value: unknown): value is LocalPrompt {
     typeof item.revision === "number" &&
     Number.isInteger(item.revision) &&
     item.revision > 0
-  );
-}
-
-export function isLocalReport(value: unknown): value is LocalReport {
-  if (!value || typeof value !== "object") return false;
-  const item = value as Record<string, unknown>;
-  return (
-    typeof item.id === "string" &&
-    typeof item.promptId === "string" &&
-    typeof item.detail === "string" &&
-    typeof item.createdAt === "string" &&
-    ["inaccurate", "copied", "broken", "other"].includes(
-      item.reason as string,
-    ) &&
-    ["open", "resolved"].includes(item.status as string)
   );
 }
 

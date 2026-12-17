@@ -538,6 +538,42 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   connected yet", no caching. Built it with no migration; tiles link to the lists behind
   them; every number is tested against a direct SQL count on the Neon test branch.
 
+## 2026-12-16 (issue #17, prompt reporting system)
+
+- Planned #17 with the owner and got approval with these rules: buyers with an
+  active entitlement can also report owner-archived paid prompts; every report
+  requires written details (10 to 2,000 characters); rate limits are 10 reports
+  per rolling 24-hour window anchored to the user's first report (no timezone
+  dependency) and 2 reports for the same prompt in 24 hours; users do not see
+  report details or history, only an open-report status on the prompt page.
+- Built on branch `prompt-reporting`: migration `20261217030000_report_rules`
+  (`report_guard` and `report_prompt_immutable`), `addToAnchoredWindow` in
+  `lib/server/rate-limit.ts`, `lib/reports/validation.ts`,
+  `lib/reports/eligibility.ts`, `lib/server/reports.ts`, `POST /api/me/reports`,
+  real `ReportListing` component gated on `detail.viewer.canReport`, and cleanup
+  of legacy browser-local demo reports in `DemoProvider` / `demo-storage.ts`.
+  Staff moderation queue and resolution remain in #53.
+- Addressed all six CodeRabbit findings on PR #77 and merged `origin/main` (#51):
+  renamed migration to `20261217030000_report_rules` (past #51's `20261216070000`),
+  excluded banned creators from `canReportPrompt` (preserving buyer read access),
+  aligned JS validation and form counter to Unicode code points (`char_length`),
+  checked for an open report before quota rejections (409 without burning quota),
+  used canonical `listing.id` in the per-prompt counter key, validated `revisionId`
+  against the currently displayed revision (412 on stale), and hid reports in
+  `prompy_admin` when a staff member views their own prompt.
+
+## 2026-12-17 (PR 77 reconciled with the admin reports queue)
+
+- PR 77 (issue #17, from a contributor) also carried its own staff reports queue and
+  migration `20261217010000_admin_reports`, which duplicates the queue built for #53
+  (PR 79, migration `20261217010000_admin_reports_queue`, already applied to production).
+  With the owner's decision that the owner's PRs take priority, PR 77 was trimmed to the
+  member-facing reporting: the duplicate admin pages, permission, nav entry, migration and
+  tests were removed, the report rules migration was renamed `20261217030000_report_rules`
+  so it sorts after the migrations already on production, and the small privacy fix that
+  hides reports from staff viewing their own prompt was kept. #17's moderation queue and
+  resolution workflow are provided by PR 79 (#53).
+
 ## 2026-12-17 (issue #53, reports moderation queue)
 
 - Planned #53 and #54 together and got approval with the recommended answers for both:

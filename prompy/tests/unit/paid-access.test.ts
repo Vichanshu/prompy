@@ -126,11 +126,11 @@ describe("server error logging", () => {
 
 describe("prompt page metadata", () => {
   it("uses public fields only and keeps unlisted pages out of indexes", () => {
-    const listed = promptMetadata({ title: "Launch email", summary: "Public summary.", viewer: { isOwner: false, entitled: true, canStar: true, starred: false } });
+    const listed = promptMetadata({ title: "Launch email", summary: "Public summary.", viewer: { isOwner: false, entitled: true, canStar: true, starred: false, canReport: true, hasOpenReport: false } });
     assert.equal(listed.title, "Launch email · Prompy");
     assert.equal(listed.description, "Public summary.");
     assert.equal(listed.robots, undefined);
-    const unlisted = promptMetadata({ title: "Draft", summary: "", viewer: { isOwner: true, entitled: false, canStar: false, starred: false } });
+    const unlisted = promptMetadata({ title: "Draft", summary: "", viewer: { isOwner: true, entitled: false, canStar: false, starred: false, canReport: false, hasOpenReport: false } });
     assert.deepEqual(unlisted.robots, { index: false, follow: false });
   });
 });
