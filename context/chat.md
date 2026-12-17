@@ -623,8 +623,15 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   only the unrelated payment-gateway changes.
 - CodeRabbit review of PR 80 (three comments) was checked against the code and fixed: a version
   keeps its id when withdrawn, edited and submitted again, so a test record could mark changed
-  text as Tested. New migration `20261217050000_admin_test_records_bound` (test branch only, not
-  on production) binds each record to the submission it was made for, makes the record form
+  text as Tested. New migration `20261217050000_admin_test_records_bound` binds each record to the submission it was made for, makes the record form
   carry the submission time and refuses a stale one, counts only current records in the labels,
   and merges a double submit into the newest identical record. The form button now disables
   itself while sending. `main` was merged into the branch (PR 79's files), keeping both sides.
+- With the owner's approval `20261217050000_admin_test_records_bound` was applied to production on
+  2026-12-18 after the backup branch `backup-before-test-records-bound-2026-12-18` (the owner chose
+  to delete the older `test-paid-prompt-access` branch to stay under Neon's 10-branch limit).
+  Checked: the new `prompy_admin_record_test` (with the submission time) is SECURITY DEFINER with a
+  pinned search path, runnable by the admin role and not PUBLIC, and the old signature is gone;
+  both views are select-only; the role still has no access to `revision_test`; the append-only
+  trigger is enabled; the role writes only the eight `admin_*` login tables. The drift check
+  showed only the unrelated payment-gateway changes.
