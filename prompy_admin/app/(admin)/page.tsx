@@ -100,9 +100,9 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         <>
           <h2>Reports</h2>
           <div className="tiles">
-            <Tile label="Open reports" value={reports.open} note={reports.open ? `Oldest: ${waitText(reports.oldestOpen, now)}` : "none open"} />
+            <Tile label="Open reports" value={reports.open} note={reports.open ? `Oldest: ${waitText(reports.oldestOpen, now)}` : "none open"} href={links.reports()} />
           </div>
-          {reports.everFiled === 0 ? <p className="muted">No report has been filed yet. Reports open for members with issue #17, and the queue page follows with issue #53.</p> : null}
+          {reports.everFiled === 0 ? <p className="muted">No report has been filed yet. Reports open for members with issue #17.</p> : null}
         </>
       ) : null}
 

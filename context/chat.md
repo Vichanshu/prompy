@@ -537,3 +537,11 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   switch, reviewers see content and reports, UTC day windows, commerce as "not
   connected yet", no caching. Built it with no migration; tiles link to the lists behind
   them; every number is tested against a direct SQL count on the Neon test branch.
+
+## 2026-12-17 (issue #53, reports moderation queue)
+
+- Planned #53 and #54 together and got approval with the recommended answers for both:
+  build before #17 and #18 land (against test fixtures), resolve with links to the
+  existing takedown and member pages, admin-only bulk dismiss, reporter handle only.
+- Built #53 first with the migration `20261217010000_admin_reports_queue` (three views,
+  two functions). Tested on the Neon test branch; not applied to production yet.

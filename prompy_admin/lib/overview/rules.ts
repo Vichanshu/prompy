@@ -66,6 +66,7 @@ export const links = {
   newUsers: (now: Date, days: number) => `/users${query([["from", dayText(windowStart(now, days))]])}`,
   prompts: (status: string | null, samples: boolean) => `/prompts${query([["status", status], ["seed", samples ? null : "no"]])}`,
   review: () => "/review",
+  reports: () => "/reports",
   search: (job: "pending" | "failed") => `/search${query([["tab", "jobs"], ["job", job]])}`,
   jobs: () => "/jobs",
 };

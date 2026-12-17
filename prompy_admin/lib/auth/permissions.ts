@@ -25,6 +25,7 @@ export const PERMISSIONS = {
   "test.record": rule("reviewer", false, "Record a test run (Reviewed and Tested labels)"),
   "audit.own": rule("reviewer", false, "See their own audit entries"),
   // Admin and above
+  "report.bulk_dismiss": rule("admin", false, "Dismiss open reports from one reporter in one step"),
   "prompt.restore": rule("admin", true, "Restore a staff takedown"),
   "user.view": rule("admin", false, "User directory and user details"),
   "user.view_network": rule("admin", false, "See IP addresses and user agents"),
