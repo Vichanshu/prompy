@@ -18,7 +18,7 @@ export default async function ReporterReportsPage({ params, searchParams }: { pa
   if (!can(staff.role, "report.bulk_dismiss")) notFound();
   const { reporterId } = await params;
   if (!isReporterId(reporterId)) notFound();
-  const { handle, reports, more } = await reporterOpenReports(reporterId);
+  const { handle, reports, more } = await reporterOpenReports(reporterId, staff.prompyUserId);
   const error = messageFor((await searchParams).error, STAFF_ERRORS);
 
   return (

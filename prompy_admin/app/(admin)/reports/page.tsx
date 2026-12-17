@@ -17,7 +17,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   if (!can(staff.role, "report.resolve")) notFound();
   const query = await searchParams;
   const filters = parseReportFilters(query);
-  const [queue, counts] = await Promise.all([listQueue(filters), statusCounts(filters.reason)]);
+  const [queue, counts] = await Promise.all([listQueue(filters, staff.prompyUserId), statusCounts(filters.reason, staff.prompyUserId)]);
   const notice = messageFor(query.notice, REPORT_NOTICES);
   const error = messageFor(query.error, STAFF_ERRORS);
 

@@ -21,12 +21,12 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   if (!can(staff.role, "report.resolve")) notFound();
   const { reportId } = await params;
   if (!isReportId(reportId)) notFound();
-  const report = await getReport(reportId);
+  const report = await getReport(reportId, staff.prompyUserId);
   if (!report) notFound();
   const error = messageFor((await searchParams).error, STAFF_ERRORS);
   const mayRead = can(staff.role, "prompt.read_text");
   const [siblings, matches, bodies] = await Promise.all([
-    siblingReports(report.promptId, report.reportId),
+    siblingReports(report.promptId, report.reportId, staff.prompyUserId),
     report.reason === "copied" ? contentMatches(report.promptId) : Promise.resolve([]),
     mayRead && report.revisionId ? readBodies(report.revisionId, staff.prompyUserId) : Promise.resolve([]),
   ]);
@@ -92,7 +92,6 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
         </>
       ) : null}
 
-      {report.status === "open" && !open ? <p className="form-notice">This is about your own prompt, so another reviewer has to handle it.</p> : null}
       {open ? (
         <>
           <h2>Resolve</h2>

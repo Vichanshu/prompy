@@ -37,13 +37,16 @@ async function prompt(label: string, owner = U.owner, hash?: string) {
   return id;
 }
 async function report(label: string, promptLabel: string, reporter: string, reason: string, ago: string, status = "open") {
-  const id = (await pool.query(`INSERT INTO "report" ("id", "prompt_id", "reporter_id", "reason", "details", "status", "created_at", "updated_at") VALUES (uuidv7(), $1, $2, $3, $4, $5, now() - ($6)::interval, now() - ($6)::interval) RETURNING "id"`, [P[promptLabel], reporter, reason, `details of ${label}`, status, ago])).rows[0].id as string;
+  // The database only accepts a new report as open (issue #17), so a handled one is filed open and then moved.
+  const id = (await pool.query(`INSERT INTO "report" ("id", "prompt_id", "reporter_id", "reason", "details", "created_at", "updated_at") VALUES (uuidv7(), $1, $2, $3, $4, now() - ($5)::interval, now() - ($5)::interval) RETURNING "id"`, [P[promptLabel], reporter, reason, `details of ${label}`, ago])).rows[0].id as string;
+  if (status !== "open") await pool.query(`UPDATE "report" SET "status" = $2, "handled_at" = now(), "resolution_note" = 'Handled earlier.', "updated_at" = now() WHERE "id" = $1`, [id, status]);
   R[label] = id;
   return id;
 }
 const version = async (id: string) => (await pool.query(`SELECT "updated_at" FROM "report" WHERE "id" = $1`, [id])).rows[0].updated_at as Date;
+let viewer = `${tag}-nobody`; // who is looking; staff never see reports about their own prompts
 const list = async (status: "open" | "actioned" | "dismissed", reason: string | null = null) => {
-  const result = await reports.listQueue(parseReportFilters({ status, ...(reason ? { reason } : {}) }));
+  const result = await reports.listQueue(parseReportFilters({ status, ...(reason ? { reason } : {}) }), viewer);
   return result.rows.filter((row) => row.slug.startsWith(tag));
 };
 
@@ -98,28 +101,45 @@ describe("the queue", () => {
     assert.deepEqual(found(await list("actioned", "spam")), []);
   });
   it("counts each tab for the reason filter", async () => {
-    const counts = await reports.statusCounts("broken");
+    const counts = await reports.statusCounts("broken", viewer);
     assert.ok((counts.actioned ?? 0) >= 1);
   });
 });
 
 describe("a report's page data", () => {
   it("gives the reporter, creator history, other reports and possible copies", async () => {
-    const detail = (await reports.getReport(R.a1))!;
+    const detail = (await reports.getReport(R.a1, viewer))!;
     assert.equal(detail.reporterHandle, handle(U.r1));
     assert.equal(detail.details, "details of a1");
     assert.equal(detail.status, "open");
     assert.ok(detail.revisionId);
     assert.ok(detail.ownerPrompts >= 6 && detail.ownerReports >= 6 && detail.ownerReportsActioned >= 1);
     assert.ok(detail.reporterReports >= 4 && detail.reporterDismissed >= 1);
-    const siblings = await reports.siblingReports(detail.promptId, detail.reportId);
+    const siblings = await reports.siblingReports(detail.promptId, detail.reportId, viewer);
     assert.deepEqual(siblings.map((s) => s.reportId), [R.a2]);
     const copies = await reports.contentMatches(P.copy1);
     assert.deepEqual(copies.map((m) => m.promptId), [P.copy2]);
     assert.deepEqual(await reports.contentMatches(P.a), []);
   });
   it("returns nothing for an unknown report", async () => {
-    assert.equal(await reports.getReport("00000000-0000-7000-8000-000000000000"), null);
+    assert.equal(await reports.getReport("00000000-0000-7000-8000-000000000000", viewer), null);
+  });
+});
+
+describe("reports about your own prompt", () => {
+  it("are left out of the queue, the counts, the report page and the reporter list for that person", async () => {
+    // U.reviewer owns the "mine" prompt, which has one open report from r1.
+    assert.ok(found(await list("open")).includes("mine"));
+    viewer = U.reviewer;
+    try {
+      assert.ok(!found(await list("open")).includes("mine"));
+      assert.equal(await reports.getReport(R.mine1, U.reviewer), null);
+      assert.ok(!(await reports.reporterOpenReports(U.r1, U.reviewer)).reports.some((r) => r.reportId === R.mine1));
+      assert.ok(found(await list("open")).includes("a"), "other people's prompts are still listed");
+    } finally {
+      viewer = `${tag}-nobody`;
+    }
+    assert.ok((await reports.getReport(R.mine1, viewer)) !== null, "anyone else still sees it");
   });
 });
 
@@ -189,7 +209,7 @@ describe("bulk dismiss", () => {
     assert.equal(await refusal(reports.bulkDismiss({ actorId: U.admin, reporterId: U.r1, note: "x", ids: Array.from({ length: 51 }, () => R.mine1) })), "report_bulk_size");
   });
   it("lists a reporter's open reports for the confirm page", async () => {
-    const open = await reports.reporterOpenReports(U.r1);
+    const open = await reports.reporterOpenReports(U.r1, viewer);
     assert.equal(open.handle, handle(U.r1));
     const ids = open.reports.map((r) => r.reportId);
     assert.ok(ids.includes(R.mine1) && ids.includes(R.copy1r));
