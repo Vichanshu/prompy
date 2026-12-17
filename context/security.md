@@ -332,4 +332,7 @@ change avoids it. Keep doing that in plans.
       resolution is bound to the report's `updated_at`, so a stale form never overwrites
       another reviewer; the note text is not copied into the audit entry; the prompt text on
       the report page is read through the audited `prompy_admin_read_revision_body`; the
-      duplicate check shows other prompts but never the content hash.
+      duplicate check shows other prompts but never the content hash. A staff member never
+      sees reports about their own prompts (queue, counts, report page, reporter list), so a
+      reviewer who is also a creator cannot learn who reported them; the database also
+      refuses their resolving one.
