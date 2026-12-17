@@ -91,7 +91,9 @@ Migrations on `main`:
 | `20261214030000_star_rules` | Issue #10: `star_guard` trigger, deadlock-safe per-statement star counts, star rows immutable (Neon test branch `starred-prompts`; production awaits approval and must come after `20261214020000`) |
 | `20261215010000_admin_database_role` | Issue #41: role `prompy_admin_site`, admin views (users, login methods, sessions, prompts, orders, payments, refunds, webhooks), `prompy_admin_read_revision_body`, grants (applied to production 2026-12-15, tested first on a Neon test branch) |
 | `20261215020000_admin_database_role_review_fixes` | Issue #41 PR review: `refunded_minor` counts processed refunds only (+ `pending_refund_minor`), audited admin-only wrappers for the two search functions, audit-boundary note on the body read (applied to production 2026-12-15 after `20261215010000`; tested on Neon test branch `admin-database-role`) |
+| `20261217010000_admin_reports_queue` | Issue #53 (applied to production 2026-12-17): views `admin_report_queue`, `admin_report_detail`, `admin_content_matches` (select-only for `prompy_admin_site`) and audited `SECURITY DEFINER` functions `prompy_admin_resolve_report` (reviewer and admin; stale, own-prompt and note rules in SQL) and `prompy_admin_bulk_dismiss_reporter` (admin; up to 50 ids); helper `prompy_admin_report_note`; no write grant on `report` |
 | `20261217030000_report_rules` | Issue #17: `report_guard` trigger (requires reporter, initial `open` state, details >= 10 chars, non-owner, publicly listed or entitled buyer on owner-archived paid prompt of non-banned creator) and `report_prompt_immutable` (pending Neon test branch & production approval) |
+| `20261217040000_admin_reports_queue_fixes` | Issue #53 review fixes (applied to production 2026-12-17): bulk dismiss leaves out the acting admin's own prompts; `admin_content_matches` returns one row per other prompt with its newest matching title |
 
 ## Authentication and access
 

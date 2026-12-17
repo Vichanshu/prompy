@@ -75,6 +75,7 @@ The commerce views return no rows until payments are connected (issue #15).
 | `search_index_status`, `search_embedding_jobs`, `search_embedding_log` | issue #9, `docs/search.md` | embedding status, jobs and logs per prompt |
 | `admin_search_budget` | issue #50 | today's embedding token use (one row; the cap is in app code) |
 | `admin_cron_runs`, `admin_job_overview` | issue #51 | every cron run with a display state (a run left `running` past 3 minutes shows as `did_not_finish`), and the background queue counted by kind and state (no payloads, no per-job errors) |
+| `admin_report_queue`, `admin_report_detail`, `admin_content_matches` | issue #53 | one row per report with the prompt and a handle for the reporter (staff only), one report with the creator and reporter history, and other prompts with a version of identical text (the hash is never shown) |
 | `hub`, `tag` | issue #6 | public taxonomy data; changes go through the #49 functions below, not table grants |
 | `admin_hub_usage`, `admin_tag_usage` | issue #49 | hubs and tags with how many versions and published prompts use them |
 
@@ -216,3 +217,12 @@ only triggers, running as the owner, call it.)
 
 The test acts as the role with `SET LOCAL ROLE`, so it needs no password, and it
 rolls back everything it creates.
+
+### Reports (issue #53)
+
+| Function | Who | What it does |
+| --- | --- | --- |
+| `prompy_admin_resolve_report(actor, report, status, note, expected)` | reviewer or admin | Sets one open report to `actioned` or `dismissed` with a required note (1 to 2,000 characters). Refused as stale if the report is no longer open or its `updated_at` is not `expected`; refused when the actor owns the prompt. Writes the audit entry (status, prompt, reason, note length, never the note). |
+| `prompy_admin_bulk_dismiss_reporter(actor, reporter, note, ids)` | admin | Dismisses the listed reports that are still open, belong to that reporter, and are not about the actor's own prompts (1 to 50 ids). Returns how many changed; one audit entry lists them. |
+
+The admin role has no write grant on `report`; both functions are `SECURITY DEFINER` with a pinned search path and `EXECUTE` revoked from `PUBLIC`.

@@ -39,6 +39,7 @@ const AUTH_WRITES: Record<string, string[]> = {
 // Everything the role may read. Keep in step with docs/admin-database.md.
 const READABLE = [
   ...Object.keys(AUTH_WRITES),
+  "admin_content_matches",
   "admin_cron_runs",
   "admin_creator_summary",
   "admin_job_overview",
@@ -50,6 +51,8 @@ const READABLE = [
   "admin_review_examples",
   "admin_prompt_decisions",
   "admin_prompt_reports",
+  "admin_report_detail",
+  "admin_report_queue",
   "admin_prompt_revisions",
   "admin_review_variants",
   "admin_user_activity",
@@ -76,6 +79,8 @@ const READABLE = [
 // Every function the role may run.
 const RUNNABLE = [
   "prompy_admin_audit_actions",
+  "prompy_admin_bulk_dismiss_reporter",
+  "prompy_admin_resolve_report",
   "prompy_admin_audit_user_view",
   "prompy_admin_ban_user",
   "prompy_admin_ban_version",

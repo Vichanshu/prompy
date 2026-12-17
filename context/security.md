@@ -341,3 +341,16 @@ change avoids it. Keep doing that in plans.
       role cannot see is not queried at all. Only counts, dates and fixed labels reach
       the page: no emails, names, prompt text or error text. The samples switch is a
       plain `?samples=1` flag read as on/off only.
+- [ ] **Reports queue** (issue #53). The admin role reads three views
+      (`admin_report_queue`, `admin_report_detail`, `admin_content_matches`) and runs two
+      `SECURITY DEFINER` functions (resolve, and admin-only bulk dismiss); it has no write
+      grant on `report`. Reporter identity is a handle and is shown on staff pages only. A
+      resolution is bound to the report's `updated_at`, so a stale form never overwrites
+      another reviewer; the note text is not copied into the audit entry; the prompt text on
+      the report page is read through the audited `prompy_admin_read_revision_body`; the
+      duplicate check shows other prompts but never the content hash. A staff member never
+      sees reports about their own prompts (queue, counts, report page, reporter list), so a
+      reviewer who is also a creator cannot learn who reported them; the database also
+      refuses their resolving one, one by one or through bulk dismiss (migration
+      `20261217040000_admin_reports_queue_fixes` closed a hole where bulk dismiss compared the
+      actor only with the reporter).

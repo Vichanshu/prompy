@@ -17,6 +17,7 @@ const EXPECTED: Record<Permission, StaffRole[]> = {
   "prompt.restore": ["admin", "superadmin"],
   "search.force": ["admin", "superadmin"],
   "jobs.view": ["admin", "superadmin"],
+  "report.bulk_dismiss": ["admin", "superadmin"],
   "taxonomy.delete": ["admin", "superadmin"],
   "user.view": ["admin", "superadmin"],
   "user.view_network": ["admin", "superadmin"],

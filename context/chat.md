@@ -573,3 +573,35 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   so it sorts after the migrations already on production, and the small privacy fix that
   hides reports from staff viewing their own prompt was kept. #17's moderation queue and
   resolution workflow are provided by PR 79 (#53).
+
+## 2026-12-17 (issue #53, reports moderation queue)
+
+- Planned #53 and #54 together and got approval with the recommended answers for both:
+  build before #17 and #18 land (against test fixtures), resolve with links to the
+  existing takedown and member pages, admin-only bulk dismiss, reporter handle only.
+- Built #53 first with the migration `20261217010000_admin_reports_queue` (three views,
+  two functions). Tested on the Neon test branch; not applied to production yet.
+- With the owner'"'"'s approval the #53 migration `20261217010000_admin_reports_queue` was applied to
+  production on 2026-12-17 after the backup branch `backup-before-admin-reports-queue-2026-12-17`
+  (the owner chose to delete the older `backup-before-prompt-directory-fixes-2026-12-16` branch to
+  stay under Neon'"'"'s 10-branch limit). Checked: both functions are SECURITY DEFINER with a pinned
+  search path and runnable by the admin role but not PUBLIC; the helper is runnable by nobody
+  but the owner; the three views are select-only for the role; the role has no access to the
+  `report` table; it still writes only the eight `admin_*` login tables. `report` holds no rows
+  yet (reports arrive with #17). The drift check showed only the unrelated payment-gateway
+  index and default.
+- CodeRabbit review of PR 79 (six comments, all valid) was fixed: the report page now shows model
+  variant text, the bulk-dismiss notice says whether all, some or none were dismissed, the report
+  tests read every page of the queue, `architecture.md` lists the migrations, and two database
+  fixes went into a new migration `20261217040000_admin_reports_queue_fixes` (bulk dismiss skips
+  the acting admin's own prompts; possible copies list each prompt once). That migration is on the
+  test branch only at that point.
+- With the owner's approval the #53 fixes migration `20261217040000_admin_reports_queue_fixes` was
+  applied to production on 2026-12-17 after the backup branch
+  `backup-before-reports-queue-fixes-2026-12-17` (the owner chose to delete the older
+  `backup-before-admin-hubs-tags-2026-12-16` branch to stay under Neon's 10-branch limit).
+  Checked: the bulk-dismiss function is still SECURITY DEFINER with a pinned search path, runnable
+  by the admin role and not PUBLIC, and now skips the actor's own prompts; the copies view is
+  select-only for the role, keeps its security barrier and returns one row per prompt; the role
+  still has no access to `report` and writes only the eight `admin_*` login tables. The drift
+  check showed only the unrelated payment-gateway changes.
