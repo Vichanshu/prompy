@@ -36,7 +36,7 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | 14 | Implement paid prompt access control | Backend, Security | In review (PR #64: access service, entitlement interface for #15; migration `20261216000000_entitlement_rules` applied to production 2026-12-16) |
 | 15 | Implement payment gateway integration | Backend, Payments | Not started (provider not chosen) |
 | 16 | Implement admin dashboard and moderation | Full stack | Not started here; planned as a separate website |
-| 17 | Implement prompt reporting system | Full stack | Not started |
+| 17 | Implement prompt reporting system | Full stack | In review (`POST /api/me/reports`, `report_guard` migration `20261217030000_report_rules`, real report form; staff moderation queue is in #53) |
 | 18 | Implement reviewed and tested prompt labels | Full stack | Not started |
 | 19 | Implement SEO and social sharing | Frontend, SEO | Not started |
 | 20 | Set up CI/CD, testing and security checks | DevOps, Testing | Not started (only the deploy workflow exists) |
@@ -63,7 +63,7 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 | 50 | Embedding status, job queue and logs per prompt | C Search and jobs | P1 | PR open (Search index page with Status, Jobs and Log tabs, a daily-budget usage bar, re-index, retry failed and run now; per-prompt log and re-index on the prompt page; migration `20261216060000_admin_search_ops` with one view and one audited function, tested on a Neon test branch, applied to production 2026-12-16). Run now needs two settings on the admin site: `SEARCH_ADMIN_SECRET` and `PROMPY_APP_URL`. Needs #43. |
 | 51 | Cron and background job run logs | C Search and jobs | P1 | Done (PR 76 merged) (new `cron_run` table with start, finish and prune functions; the search-index route and `npm run search:index` record every run; Cron and jobs page with a missed-run badge, run history, run detail and queue overview; migration `20261216070000_cron_run_log`, tested on a Neon test branch, applied to production 2026-12-16). Changes the main app's route, so apply the migration before merging. Needs #43. |
 | 52 | Overview dashboard from real data | C Search and jobs | P1 | PR open (no migration: counts read the existing admin views; users, content, reports, search and jobs tiles, sign-in mix and status bars, a samples switch, role-based sections; every number tested against a direct SQL count) |
-| 53 | Reports moderation queue | D Trust | P1 | #17 |
+| 53 | Reports moderation queue | D Trust | P1 | Done (PR 79 merged) (migration `20261217010000_admin_reports_queue` applied to production 2026-12-17: queue, report page, resolve and bulk-dismiss functions; built against test reports, real ones arrive with #17) |
 | 54 | Record prompt tests for Reviewed and Tested labels | D Trust | P2 | PR open (migration `20261217020000_admin_test_records` applied to production 2026-12-17: append-only test records, label views and one audited function; the app shows the labels with #18) |
 | 55 | Orders, entitlements and purchase history | E Commerce | P1 | #15 (live data) |
 | 56 | Payment, refund and webhook logs | E Commerce | P1 | #15 |
@@ -72,7 +72,7 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 
 ## Known gaps on `main`
 
-- Reports still use browser-local demo data until issue #17 lands. Stars are
+- Reports are real now (issue #17, `POST /api/me/reports`; the staff moderation queue and resolution workflow are issue #53, PR 79). Stars are
   real (issue #10); the dashboard's Purchases section reads only the database
   and says it is not connected yet.
 - Creator, collection and checkout pages still partly read `lib/catalog.ts`

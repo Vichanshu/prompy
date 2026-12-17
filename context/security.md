@@ -59,6 +59,22 @@ new work can avoid them up front.
       same 404 for unknown, invalid and non-public ids; unstar answers the same
       whether a star existed; only counts are public, never who starred;
       banned creators' prompts unlisted everywhere.
+- [ ] **Prompt reports** (issue #17). Signed-in, verified users only (`withAuth`,
+      trusted origin, chunked 16 KB JSON cap, strict unknown-key refusal). Only
+      publicly listed prompts or owner-archived paid prompts of non-banned creators
+      for which the caller holds an active entitlement (API check via
+      `decidePromptAccess` + `canReportPrompt` plus `report_guard` trigger);
+      self-reporting refused (403 + SQL); unknown, private, draft, staff-taken-down,
+      hidden-sample and banned-creator prompts all return the same 404.
+      `reporter_id` comes from the session; `revision_id` is sent from the viewed
+      page and checked against `access.revisionId` (412 if a newer approved version
+      went live); details required (10–2,000 Unicode code points matching SQL
+      `char_length`) and never logged. One open report per `(reporter_id, prompt_id)`
+      checked before quota rejections (`409`, consumes no quota, `report_one_open_idx`
+      as final concurrency guard), plus rolling 24-hour limits anchored to the first
+      report (10 per user, 2 per canonical `listing.id`) committed atomically with
+      the insert. Reporter identity and report details are never exposed to creators
+      (including staff viewing their own prompt in `prompy_admin`) or other users.
 - [ ] **Search.** Index only published public text (`prompy_search_refresh`);
       per-user search limits (120 a minute, 30 meaning-based); a daily embedding
       budget; the cron route `/api/internal/search-index` is the only sign-in
@@ -325,6 +341,19 @@ change avoids it. Keep doing that in plans.
       role cannot see is not queried at all. Only counts, dates and fixed labels reach
       the page: no emails, names, prompt text or error text. The samples switch is a
       plain `?samples=1` flag read as on/off only.
+- [ ] **Reports queue** (issue #53). The admin role reads three views
+      (`admin_report_queue`, `admin_report_detail`, `admin_content_matches`) and runs two
+      `SECURITY DEFINER` functions (resolve, and admin-only bulk dismiss); it has no write
+      grant on `report`. Reporter identity is a handle and is shown on staff pages only. A
+      resolution is bound to the report's `updated_at`, so a stale form never overwrites
+      another reviewer; the note text is not copied into the audit entry; the prompt text on
+      the report page is read through the audited `prompy_admin_read_revision_body`; the
+      duplicate check shows other prompts but never the content hash. A staff member never
+      sees reports about their own prompts (queue, counts, report page, reporter list), so a
+      reviewer who is also a creator cannot learn who reported them; the database also
+      refuses their resolving one, one by one or through bulk dismiss (migration
+      `20261217040000_admin_reports_queue_fixes` closed a hole where bulk dismiss compared the
+      actor only with the reporter).
 - [ ] **Test records** (issue #54). `revision_test` is append-only (trigger; only the
       tester can be cleared when an account is deleted) and the admin role has no write
       grant on it; it reads two views and runs `prompy_admin_record_test`, which checks

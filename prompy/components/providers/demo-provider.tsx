@@ -12,11 +12,9 @@ import { authClient } from "@/lib/auth/client";
 import type { LocalPrompt, PublicationStatus } from "@/lib/domain";
 import {
   isLocalPrompt,
-  isLocalReport,
   readArray,
   storageKeys,
   writeDemo,
-  type LocalReport,
 } from "@/lib/demo-storage";
 
 export type AccountUser = {
@@ -30,9 +28,8 @@ export type AccountUser = {
 
 /**
  * Account state comes from the real Better Auth session (HTTP-only cookie).
- * Prompts and reports are still browser-local demo data until their server
- * APIs land; they are kept per browser, not per account. Stars are real now
- * (PUT/DELETE /api/me/stars/:promptId); the old browser-only list is deleted.
+ * Stars and reports are real now (stored in Postgres); their old browser-only
+ * lists are deleted on mount.
  */
 type DemoContextValue = {
   ready: boolean;
@@ -40,13 +37,10 @@ type DemoContextValue = {
   signedIn: boolean;
   user: AccountUser | null;
   prompts: LocalPrompt[];
-  reports: LocalReport[];
   signOut: () => Promise<void>;
   savePrompt: (prompt: LocalPrompt) => boolean;
   deletePrompt: (id: string) => void;
   setPromptStatus: (id: string, status: PublicationStatus) => void;
-  addReport: (report: LocalReport) => void;
-  resolveReport: (id: string) => void;
 };
 
 const DemoContext = createContext<DemoContextValue | null>(null);
@@ -58,19 +52,18 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const signedIn = Boolean(user?.emailVerified);
   const ready = storageReady && !isPending;
   const [prompts, setPrompts] = useState<LocalPrompt[]>([]);
-  const [reports, setReports] = useState<LocalReport[]>([]);
 
   useEffect(() => {
     try {
       // The old demo "signed in" flag is no longer used.
       localStorage.removeItem(storageKeys.account);
-      // Browser-only demo stars were never real stars; they are not imported.
+      // Browser-only demo stars and reports were never real; they are not imported.
       localStorage.removeItem(storageKeys.legacyStars);
+      localStorage.removeItem(storageKeys.legacyReports);
     } catch {
       // storage unavailable
     }
     setPrompts(readArray(storageKeys.prompts, isLocalPrompt));
-    setReports(readArray(storageKeys.reports, isLocalReport));
     setStorageReady(true);
   }, []);
 
@@ -112,50 +105,26 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const addReport = useCallback((report: LocalReport) => {
-    setReports((current) => {
-      const next = [report, ...current];
-      writeDemo(storageKeys.reports, next);
-      return next;
-    });
-  }, []);
-
-  const resolveReport = useCallback((id: string) => {
-    setReports((current) => {
-      const next = current.map((item) =>
-        item.id === id ? { ...item, status: "resolved" as const } : item,
-      );
-      writeDemo(storageKeys.reports, next);
-      return next;
-    });
-  }, []);
-
   const value = useMemo(
     () => ({
       ready,
       signedIn,
       user,
       prompts,
-      reports,
       signOut,
       savePrompt,
       deletePrompt,
       setPromptStatus,
-      addReport,
-      resolveReport,
     }),
     [
       ready,
       signedIn,
       user,
       prompts,
-      reports,
       signOut,
       savePrompt,
       deletePrompt,
       setPromptStatus,
-      addReport,
-      resolveReport,
     ],
   );
 

@@ -32,14 +32,15 @@ async function user(label: string, o: { verified?: boolean; banned?: boolean; cr
   for (const method of o.methods ?? []) await pool.query(`INSERT INTO "account" ("id", "account_id", "provider_id", "user_id", "created_at", "updated_at") VALUES ($1, $2, $3, $4, now(), now())`, [`${id}-${method}`, `${id}-${method}`, method, id]);
   return id;
 }
-async function prompt(label: string, owner: string, o: { seed?: boolean; submit?: boolean; status?: string; staff?: boolean } = {}) {
+async function prompt(label: string, owner: string, o: { seed?: boolean; submit?: boolean; status?: string; staff?: boolean; publish?: boolean } = {}) {
   const id = (await one(`INSERT INTO "prompt" ("id", "slug", "owner_id", "is_seed", "updated_at") VALUES (uuidv7(), $1, $2, $3, now()) RETURNING "id"`, [`${tag}-${label}`, owner, o.seed ?? false])).id as string;
   promptIds.push(id);
   const rev = (await one(`INSERT INTO "prompt_revision" ("id", "prompt_id", "version", "title", "summary", "content_hash", "updated_at") VALUES (uuidv7(), $1, 1, $2, 's', $3, now()) RETURNING "id"`, [id, label, `${tag}-${label}`])).id as string;
-  if (o.submit || o.status === "archived") {
+  if (o.submit || o.publish || o.status === "archived") {
     await pool.query(`UPDATE "prompt" SET "status" = 'submitted', "visibility" = 'public' WHERE "id" = $1`, [id]);
     await pool.query(`UPDATE "prompt_revision" SET "state" = 'submitted', "submitted_at" = now() - interval '3 hours' WHERE "id" = $1`, [rev]);
   }
+  if (o.publish) await pool.query(`SELECT "prompy_review_approve"($1, $2, NULL)`, [rev, `${tag}-adm`]);
   if (o.status === "archived") {
     // Only a published prompt can be archived; a staff takedown goes through the moderation function.
     await pool.query(`SELECT "prompy_review_approve"($1, $2, NULL)`, [rev, `${tag}-adm`]);
@@ -55,16 +56,18 @@ before(async () => {
   await user("old", { methods: ["github"], createdDaysAgo: 60, verified: false });
   await user("banned", { methods: ["credential"], banned: true, createdDaysAgo: 10 });
   const sample = await user("sample", { createdDaysAgo: 1 }); // no sign-in method, like the Prompy Samples account
+  const reporter = await user("reporter", { methods: ["credential"] });
   await prompt("draft", real);
   await prompt("waiting", real, { submit: true });
   await prompt("takedown", real, { status: "archived", staff: true });
   await prompt("owner-archived", real, { status: "archived" });
   await prompt("sample-waiting", sample, { seed: true, submit: true });
   await prompt("sample-takedown", sample, { seed: true, status: "archived", staff: true });
-  const reported = await prompt("reported", real);
-  await pool.query(`INSERT INTO "report" ("id", "prompt_id", "reporter_id", "reason", "details", "updated_at") VALUES (uuidv7(), $1, $2, 'copied', 'x', now())`, [reported, real]);
-  const sampleReported = await prompt("sample-reported", sample, { seed: true });
-  await pool.query(`INSERT INTO "report" ("id", "prompt_id", "reporter_id", "reason", "details", "updated_at") VALUES (uuidv7(), $1, $2, 'copied', 'x', now())`, [sampleReported, real]);
+  // A report must be about a listed prompt, by someone other than its owner, with real details (the database enforces all three).
+  const reported = await prompt("reported", real, { publish: true });
+  await pool.query(`INSERT INTO "report" ("id", "prompt_id", "reporter_id", "reason", "details", "updated_at") VALUES (uuidv7(), $1, $2, 'copied', 'Copied from another listing.', now())`, [reported, reporter]);
+  const sampleReported = await prompt("sample-reported", sample, { seed: true, publish: true });
+  await pool.query(`INSERT INTO "report" ("id", "prompt_id", "reporter_id", "reason", "details", "updated_at") VALUES (uuidv7(), $1, $2, 'copied', 'Copied from another listing.', now())`, [sampleReported, reporter]);
   for (const status of ["pending", "failed", "failed", "done"]) {
     const p = promptIds[0];
     jobPromptIds.push(p);

@@ -538,6 +538,73 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   connected yet", no caching. Built it with no migration; tiles link to the lists behind
   them; every number is tested against a direct SQL count on the Neon test branch.
 
+## 2026-12-16 (issue #17, prompt reporting system)
+
+- Planned #17 with the owner and got approval with these rules: buyers with an
+  active entitlement can also report owner-archived paid prompts; every report
+  requires written details (10 to 2,000 characters); rate limits are 10 reports
+  per rolling 24-hour window anchored to the user's first report (no timezone
+  dependency) and 2 reports for the same prompt in 24 hours; users do not see
+  report details or history, only an open-report status on the prompt page.
+- Built on branch `prompt-reporting`: migration `20261217030000_report_rules`
+  (`report_guard` and `report_prompt_immutable`), `addToAnchoredWindow` in
+  `lib/server/rate-limit.ts`, `lib/reports/validation.ts`,
+  `lib/reports/eligibility.ts`, `lib/server/reports.ts`, `POST /api/me/reports`,
+  real `ReportListing` component gated on `detail.viewer.canReport`, and cleanup
+  of legacy browser-local demo reports in `DemoProvider` / `demo-storage.ts`.
+  Staff moderation queue and resolution remain in #53.
+- Addressed all six CodeRabbit findings on PR #77 and merged `origin/main` (#51):
+  renamed migration to `20261217030000_report_rules` (past #51's `20261216070000`),
+  excluded banned creators from `canReportPrompt` (preserving buyer read access),
+  aligned JS validation and form counter to Unicode code points (`char_length`),
+  checked for an open report before quota rejections (409 without burning quota),
+  used canonical `listing.id` in the per-prompt counter key, validated `revisionId`
+  against the currently displayed revision (412 on stale), and hid reports in
+  `prompy_admin` when a staff member views their own prompt.
+
+## 2026-12-17 (PR 77 reconciled with the admin reports queue)
+
+- PR 77 (issue #17, from a contributor) also carried its own staff reports queue and
+  migration `20261217010000_admin_reports`, which duplicates the queue built for #53
+  (PR 79, migration `20261217010000_admin_reports_queue`, already applied to production).
+  With the owner's decision that the owner's PRs take priority, PR 77 was trimmed to the
+  member-facing reporting: the duplicate admin pages, permission, nav entry, migration and
+  tests were removed, the report rules migration was renamed `20261217030000_report_rules`
+  so it sorts after the migrations already on production, and the small privacy fix that
+  hides reports from staff viewing their own prompt was kept. #17's moderation queue and
+  resolution workflow are provided by PR 79 (#53).
+
+## 2026-12-17 (issue #53, reports moderation queue)
+
+- Planned #53 and #54 together and got approval with the recommended answers for both:
+  build before #17 and #18 land (against test fixtures), resolve with links to the
+  existing takedown and member pages, admin-only bulk dismiss, reporter handle only.
+- Built #53 first with the migration `20261217010000_admin_reports_queue` (three views,
+  two functions). Tested on the Neon test branch; not applied to production yet.
+- With the owner'"'"'s approval the #53 migration `20261217010000_admin_reports_queue` was applied to
+  production on 2026-12-17 after the backup branch `backup-before-admin-reports-queue-2026-12-17`
+  (the owner chose to delete the older `backup-before-prompt-directory-fixes-2026-12-16` branch to
+  stay under Neon'"'"'s 10-branch limit). Checked: both functions are SECURITY DEFINER with a pinned
+  search path and runnable by the admin role but not PUBLIC; the helper is runnable by nobody
+  but the owner; the three views are select-only for the role; the role has no access to the
+  `report` table; it still writes only the eight `admin_*` login tables. `report` holds no rows
+  yet (reports arrive with #17). The drift check showed only the unrelated payment-gateway
+  index and default.
+- CodeRabbit review of PR 79 (six comments, all valid) was fixed: the report page now shows model
+  variant text, the bulk-dismiss notice says whether all, some or none were dismissed, the report
+  tests read every page of the queue, `architecture.md` lists the migrations, and two database
+  fixes went into a new migration `20261217040000_admin_reports_queue_fixes` (bulk dismiss skips
+  the acting admin's own prompts; possible copies list each prompt once). That migration is on the
+  test branch only at that point.
+- With the owner's approval the #53 fixes migration `20261217040000_admin_reports_queue_fixes` was
+  applied to production on 2026-12-17 after the backup branch
+  `backup-before-reports-queue-fixes-2026-12-17` (the owner chose to delete the older
+  `backup-before-admin-hubs-tags-2026-12-16` branch to stay under Neon's 10-branch limit).
+  Checked: the bulk-dismiss function is still SECURITY DEFINER with a pinned search path, runnable
+  by the admin role and not PUBLIC, and now skips the actor's own prompts; the copies view is
+  select-only for the role, keeps its security barrier and returns one row per prompt; the role
+  still has no access to `report` and writes only the eight `admin_*` login tables. The drift
+  check showed only the unrelated payment-gateway changes.
 ## 2026-12-17 (issue #54, test records for Reviewed and Tested labels)
 
 - Built #54 after #53 with the approved plan: records on the prompt and review pages,
