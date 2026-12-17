@@ -595,4 +595,13 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   tests read every page of the queue, `architecture.md` lists the migrations, and two database
   fixes went into a new migration `20261217040000_admin_reports_queue_fixes` (bulk dismiss skips
   the acting admin's own prompts; possible copies list each prompt once). That migration is on the
-  test branch only; it needs the owner's approval before production.
+  test branch only at that point.
+- With the owner's approval the #53 fixes migration `20261217040000_admin_reports_queue_fixes` was
+  applied to production on 2026-12-17 after the backup branch
+  `backup-before-reports-queue-fixes-2026-12-17` (the owner chose to delete the older
+  `backup-before-admin-hubs-tags-2026-12-16` branch to stay under Neon's 10-branch limit).
+  Checked: the bulk-dismiss function is still SECURITY DEFINER with a pinned search path, runnable
+  by the admin role and not PUBLIC, and now skips the actor's own prompts; the copies view is
+  select-only for the role, keeps its security barrier and returns one row per prompt; the role
+  still has no access to `report` and writes only the eight `admin_*` login tables. The drift
+  check showed only the unrelated payment-gateway changes.
