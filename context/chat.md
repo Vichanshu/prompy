@@ -545,3 +545,12 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   existing takedown and member pages, admin-only bulk dismiss, reporter handle only.
 - Built #53 first with the migration `20261217010000_admin_reports_queue` (three views,
   two functions). Tested on the Neon test branch; not applied to production yet.
+- With the owner'"'"'s approval the #53 migration `20261217010000_admin_reports_queue` was applied to
+  production on 2026-12-17 after the backup branch `backup-before-admin-reports-queue-2026-12-17`
+  (the owner chose to delete the older `backup-before-prompt-directory-fixes-2026-12-16` branch to
+  stay under Neon'"'"'s 10-branch limit). Checked: both functions are SECURITY DEFINER with a pinned
+  search path and runnable by the admin role but not PUBLIC; the helper is runnable by nobody
+  but the owner; the three views are select-only for the role; the role has no access to the
+  `report` table; it still writes only the eight `admin_*` login tables. `report` holds no rows
+  yet (reports arrive with #17). The drift check showed only the unrelated payment-gateway
+  index and default.
