@@ -36,7 +36,7 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | 14 | Implement paid prompt access control | Backend, Security | In review (PR #64: access service, entitlement interface for #15; migration `20261216000000_entitlement_rules` applied to production 2026-12-16) |
 | 15 | Implement payment gateway integration | Backend, Payments | Not started (provider not chosen) |
 | 16 | Implement admin dashboard and moderation | Full stack | Not started here; planned as a separate website |
-| 17 | Implement prompt reporting system | Full stack | Not started |
+| 17 | Implement prompt reporting system | Full stack | In review (`POST /api/me/reports`, `report_guard` migration `20261217030000_report_rules`, real report form; staff moderation queue is in #53) |
 | 18 | Implement reviewed and tested prompt labels | Full stack | Not started |
 | 19 | Implement SEO and social sharing | Frontend, SEO | Not started |
 | 20 | Set up CI/CD, testing and security checks | DevOps, Testing | Not started (only the deploy workflow exists) |
@@ -72,7 +72,7 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 
 ## Known gaps on `main`
 
-- Reports still use browser-local demo data until issue #17 lands. Stars are
+- Reports are real now (issue #17, `POST /api/me/reports`; the staff moderation queue and resolution workflow are issue #53, PR 79). Stars are
   real (issue #10); the dashboard's Purchases section reads only the database
   and says it is not connected yet.
 - Creator, collection and checkout pages still partly read `lib/catalog.ts`

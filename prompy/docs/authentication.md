@@ -85,9 +85,9 @@ library).
 
 ## Not in this change
 
-Stars, the private library, drafts and reports still use browser-local demo data
-until their server APIs are built on the Prisma tables. Two-factor sign-in,
-passkeys, account deletion and email change are not enabled.
+Stars, the private library, drafts and reports are now backed by Prisma/Postgres
+server APIs. Two-factor sign-in, passkeys, account deletion and email change are
+not enabled on the main app (staff sign-in on `prompy_admin/` uses mandatory 2FA).
 
 ## Email delivery (verification and password reset)
 

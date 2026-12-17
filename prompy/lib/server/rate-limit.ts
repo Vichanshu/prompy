@@ -35,6 +35,40 @@ export async function addToWindow(
   return Number(rows[0]?.count ?? 0);
 }
 
+/**
+ * Adds `amount` to a rolling window anchored to the first hit in that window
+ * (timezone-independent). Once `windowSeconds` have elapsed since that first
+ * hit, the next call starts a fresh window at CURRENT_TIMESTAMP. Atomic, so
+ * parallel requests serialize on the key row and cannot both slip under a cap.
+ */
+export async function addToAnchoredWindow(
+  key: string,
+  windowSeconds: number,
+  amount = 1,
+  client: Client = db,
+): Promise<{ count: number; windowStart: Date }> {
+  const rows = await client.$queryRaw<{ count: number; window_start: Date }[]>`
+    INSERT INTO "api_rate_limit" ("key", "window_start", "count")
+    VALUES (${key}, CURRENT_TIMESTAMP, ${amount})
+    ON CONFLICT ("key") DO UPDATE SET
+      "count" = CASE
+        WHEN "api_rate_limit"."window_start" + make_interval(secs => ${windowSeconds}) > CURRENT_TIMESTAMP
+        THEN "api_rate_limit"."count" + EXCLUDED."count"
+        ELSE EXCLUDED."count"
+      END,
+      "window_start" = CASE
+        WHEN "api_rate_limit"."window_start" + make_interval(secs => ${windowSeconds}) > CURRENT_TIMESTAMP
+        THEN "api_rate_limit"."window_start"
+        ELSE CURRENT_TIMESTAMP
+      END
+    RETURNING "count", "window_start"`;
+  const row = rows[0];
+  return {
+    count: Number(row?.count ?? 0),
+    windowStart: row?.window_start ?? new Date(),
+  };
+}
+
 /** The current total of a window without adding to it. */
 export async function readWindow(key: string, windowSeconds: number, client: Client = db): Promise<number> {
   const rows = await client.$queryRaw<{ count: number }[]>`

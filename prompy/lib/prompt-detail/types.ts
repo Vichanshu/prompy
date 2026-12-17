@@ -78,6 +78,8 @@ export type PromptDetail = {
   currency: string | null;
   starCount: number;
   revision: number;
+  /** UUID of the revision currently shown to the viewer. */
+  revisionId: string;
   visibility: Visibility;
   status: PublicationStatus;
   isSample: boolean;
@@ -98,8 +100,18 @@ export type PromptDetail = {
   /**
    * `canStar`: publicly listed, so the star button shows (otherwise a
    * read-only count). `starred`: the viewer starred it.
+   * `canReport`: viewable non-owned prompt (publicly listed or owner-archived
+   * paid prompt the viewer holds an entitlement for). `hasOpenReport`: the
+   * viewer already has an open report on this listing.
    */
-  viewer: { isOwner: boolean; entitled: boolean; canStar: boolean; starred: boolean };
+  viewer: {
+    isOwner: boolean;
+    entitled: boolean;
+    canStar: boolean;
+    starred: boolean;
+    canReport: boolean;
+    hasOpenReport: boolean;
+  };
   /** Recommended version first. Empty only if an unlocked revision has no text. */
   versions: PromptVersion[];
 };

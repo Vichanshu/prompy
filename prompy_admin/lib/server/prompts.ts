@@ -78,7 +78,10 @@ export type PromptParts = {
   orders: number; activeEntitlements: number;
 };
 
-export async function getPromptParts(promptId: string): Promise<PromptParts> {
+export async function getPromptParts(
+  promptId: string,
+  options: { hideReports?: boolean } = {},
+): Promise<PromptParts> {
   const [revisions, decisions, reports, search, orders] = await Promise.all([
     db.$queryRaw<{ revision_id: string; version: number; state: string; title: string; created_at: Date; submitted_at: Date | null; approved_at: Date | null; is_live: boolean }[]>`
       SELECT "revision_id", "version", "state", "title", "created_at", "submitted_at", "approved_at", "is_live"
@@ -86,9 +89,11 @@ export async function getPromptParts(promptId: string): Promise<PromptParts> {
     db.$queryRaw<{ version: number; decision: string; reviewer_handle: string | null; note_to_author: string | null; internal_note: string | null; created_at: Date }[]>`
       SELECT "version", "decision", "reviewer_handle", "note_to_author", "internal_note", "created_at"
         FROM "admin_prompt_decisions" WHERE "prompt_id" = ${promptId}::uuid ORDER BY "created_at" DESC LIMIT 100`,
-    db.$queryRaw<{ reason: string; status: string; reporter_handle: string | null; details: string; created_at: Date; handled_at: Date | null; resolution_note: string | null }[]>`
-      SELECT "reason", "status", "reporter_handle", "details", "created_at", "handled_at", "resolution_note"
-        FROM "admin_prompt_reports" WHERE "prompt_id" = ${promptId}::uuid ORDER BY "created_at" DESC LIMIT 100`,
+    options.hideReports
+      ? Promise.resolve([])
+      : db.$queryRaw<{ reason: string; status: string; reporter_handle: string | null; details: string; created_at: Date; handled_at: Date | null; resolution_note: string | null }[]>`
+          SELECT "reason", "status", "reporter_handle", "details", "created_at", "handled_at", "resolution_note"
+            FROM "admin_prompt_reports" WHERE "prompt_id" = ${promptId}::uuid ORDER BY "created_at" DESC LIMIT 100`,
     db.$queryRaw<{ model: string; is_current: boolean; embedded_at: Date | null; job_status: string | null }[]>`
       SELECT "model", "is_current", "embedded_at", "job_status"::text AS "job_status" FROM "search_index_status" WHERE "prompt_id" = ${promptId}::uuid ORDER BY "model"`,
     db.$queryRaw<{ orders: number; active: number }[]>`

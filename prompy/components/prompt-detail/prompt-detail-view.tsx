@@ -158,7 +158,14 @@ export function PromptDetailView({ detail }: { detail: PromptDetail }) {
               Fill placeholders <ArrowRight size={16} />
             </Link>
           )}
-          <ReportListing promptId={detail.id} />
+          {detail.viewer.canReport && (
+            <ReportListing
+              key={`${detail.id}:${detail.revisionId}:${detail.viewer.hasOpenReport}`}
+              promptId={detail.id}
+              revisionId={detail.revisionId}
+              initialReported={detail.viewer.hasOpenReport}
+            />
+          )}
         </aside>
       </div>
     </main>

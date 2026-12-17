@@ -91,6 +91,7 @@ Migrations on `main`:
 | `20261214030000_star_rules` | Issue #10: `star_guard` trigger, deadlock-safe per-statement star counts, star rows immutable (Neon test branch `starred-prompts`; production awaits approval and must come after `20261214020000`) |
 | `20261215010000_admin_database_role` | Issue #41: role `prompy_admin_site`, admin views (users, login methods, sessions, prompts, orders, payments, refunds, webhooks), `prompy_admin_read_revision_body`, grants (applied to production 2026-12-15, tested first on a Neon test branch) |
 | `20261215020000_admin_database_role_review_fixes` | Issue #41 PR review: `refunded_minor` counts processed refunds only (+ `pending_refund_minor`), audited admin-only wrappers for the two search functions, audit-boundary note on the body read (applied to production 2026-12-15 after `20261215010000`; tested on Neon test branch `admin-database-role`) |
+| `20261217030000_report_rules` | Issue #17: `report_guard` trigger (requires reporter, initial `open` state, details >= 10 chars, non-owner, publicly listed or entitled buyer on owner-archived paid prompt of non-banned creator) and `report_prompt_immutable` (pending Neon test branch & production approval) |
 
 ## Authentication and access
 
@@ -209,6 +210,26 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
 - `GET /api/prompts/:slug` allows 120 reads a minute per person (429 after).
 - `/checkout/:slug` reads the database (public fields only), sends owners and
   buyers back to the prompt, and still collects no payment until issue 15.
+
+## Prompt reporting (issue #17)
+
+- `POST /api/me/reports` (`app/api/me/reports/route.ts`) through `withAuth`; logic
+  in `lib/server/reports.ts`; pure validation and eligibility rules in
+  `lib/reports/validation.ts` and `lib/reports/eligibility.ts`; form in
+  `components/prompt-detail/report-listing.tsx`. Legacy browser-local demo
+  reports are removed from `DemoProvider` and `prompy:demo:v1:reports` is
+  deleted on mount.
+- Eligible targets: publicly listed prompts, plus owner-archived paid prompts
+  for which the caller holds an active entitlement; never the caller's own
+  prompt. `revisionId` is pinned server-side from `decidePromptAccess`.
+- Every report requires a reason from `ReportReason` (`broken`, `misleading`,
+  `copied`, `unsafe`, `spam`, `other`) and written details (10 to 2,000 chars).
+- Rolling 24-hour rate limits anchored to the first report in the window
+  (timezone-independent, via `addToAnchoredWindow` in `lib/server/rate-limit.ts`):
+  10 reports per user and 2 reports for the same prompt, committed atomically
+  with the report row. Users see only whether they already have an open report
+  on a listing (`viewer.hasOpenReport`), never report details or resolution notes.
+- The staff moderation queue and resolution workflow live on `prompy_admin/` (issue #53, PR 79).
 
 ## Admin website (separate)
 

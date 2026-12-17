@@ -59,6 +59,22 @@ new work can avoid them up front.
       same 404 for unknown, invalid and non-public ids; unstar answers the same
       whether a star existed; only counts are public, never who starred;
       banned creators' prompts unlisted everywhere.
+- [ ] **Prompt reports** (issue #17). Signed-in, verified users only (`withAuth`,
+      trusted origin, chunked 16 KB JSON cap, strict unknown-key refusal). Only
+      publicly listed prompts or owner-archived paid prompts of non-banned creators
+      for which the caller holds an active entitlement (API check via
+      `decidePromptAccess` + `canReportPrompt` plus `report_guard` trigger);
+      self-reporting refused (403 + SQL); unknown, private, draft, staff-taken-down,
+      hidden-sample and banned-creator prompts all return the same 404.
+      `reporter_id` comes from the session; `revision_id` is sent from the viewed
+      page and checked against `access.revisionId` (412 if a newer approved version
+      went live); details required (10–2,000 Unicode code points matching SQL
+      `char_length`) and never logged. One open report per `(reporter_id, prompt_id)`
+      checked before quota rejections (`409`, consumes no quota, `report_one_open_idx`
+      as final concurrency guard), plus rolling 24-hour limits anchored to the first
+      report (10 per user, 2 per canonical `listing.id`) committed atomically with
+      the insert. Reporter identity and report details are never exposed to creators
+      (including staff viewing their own prompt in `prompy_admin`) or other users.
 - [ ] **Search.** Index only published public text (`prompy_search_refresh`);
       per-user search limits (120 a minute, 30 meaning-based); a daily embedding
       budget; the cron route `/api/internal/search-index` is the only sign-in
