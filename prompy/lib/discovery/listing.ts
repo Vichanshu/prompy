@@ -12,6 +12,8 @@ import type { Prisma } from "@/lib/generated/prisma/client";
 import { avatarView, authorProfileSelect } from "@/lib/profiles/avatar";
 import { authorHref } from "@/lib/profiles/links";
 import { hubImage } from "./hub-art";
+import { resolveOutputKind, safeHttpsUrl } from "@/lib/prompt-detail/output";
+import { clipExcerpt } from "./output-preview";
 import { initials, type BrowseCursor, type BrowseFilters, type ListingSort } from "./query";
 import type { PromptCardData } from "./types";
 
@@ -134,6 +136,14 @@ export const cardSelect = {
       tags: {
         select: { tag: { select: { slug: true, name: true, kind: true } } },
       },
+      // The first saved example of the main prompt. Examples are always public
+      // (even for paid prompts); the card only uses it when it is text.
+      examples: {
+        where: { variantId: null },
+        orderBy: { position: "asc" },
+        take: 1,
+        select: { output: true, outputKind: true, outputImageUrl: true, outputUrl: true },
+      },
     },
   },
 } satisfies Prisma.PromptSelect;
@@ -172,5 +182,29 @@ export function toCard(row: CardRow, cloudName?: string): PromptCardData {
       official: profile?.isOfficial ?? false,
     },
     isSample: row.isSeed,
+    outputPreview: textExcerpt(revision?.examples[0], revision?.hub?.slug ?? null),
   };
+}
+
+/**
+ * Text examples only: code, image and website outputs get no card preview yet.
+ * The kind is decided by the same rule as the detail page, so a card never
+ * shows as text what the detail page shows as code or a website.
+ */
+export function textExcerpt(
+  example:
+    | { output: string; outputKind: string | null; outputImageUrl: string | null; outputUrl: string | null }
+    | undefined,
+  hubSlug: string | null,
+): string | null {
+  if (!example) return null;
+  const kind = resolveOutputKind({
+    kind: example.outputKind,
+    hubSlug,
+    output: example.output,
+    visitUrl: safeHttpsUrl(example.outputUrl),
+    imageUrl: safeHttpsUrl(example.outputImageUrl),
+  });
+  if (kind !== "text") return null;
+  return clipExcerpt(example.output);
 }

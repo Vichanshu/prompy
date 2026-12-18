@@ -10,6 +10,7 @@
   align-self: start;
   padding: 20px;
   border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
   background: var(--light);
 }
 .sidebar-heading,
@@ -18,6 +19,26 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+}
+.sidebar-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mobile-filter-toggle {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #cbd0c4;
+  border-radius: var(--radius-pill);
+  background: white;
+  color: var(--ink);
+  font-family: "DM Sans", Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .sidebar-heading {
   padding-bottom: 17px;
@@ -36,11 +57,14 @@
   margin-top: 22px;
 }
 .filter-form label,
+.filter-select-field,
 .editor-form label,
 .report-form label,
+.report-field,
 .form-card label,
 .review-actions label {
   display: grid;
+  min-width: 0;
   gap: 7px;
   color: #495144;
   font-size: 12px;
@@ -56,10 +80,10 @@
 .practice-grid textarea,
 .review-actions select {
   width: 100%;
-  min-height: 42px;
-  padding: 10px 11px;
+  min-height: 44px;
+  padding: 10px 12px;
   border: 1px solid #cbd0c4;
-  border-radius: 2px;
+  border-radius: var(--radius-control);
   background: white;
   color: var(--ink);
   font-size: 13px;
@@ -69,8 +93,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-left: 10px;
+  padding-left: 12px;
   border: 1px solid #cbd0c4;
+  border-radius: var(--radius-control);
   background: white;
 }
 .filter-form .search-field input {
@@ -104,9 +129,10 @@
 .empty-state {
   display: grid;
   place-items: center;
-  min-height: 310px;
-  padding: 42px;
+  min-height: 290px;
+  padding: 42px 28px;
   border: 1px dashed #bec5b8;
+  border-radius: var(--radius-card);
   background: var(--light);
   text-align: center;
 }
@@ -138,6 +164,7 @@
   min-height: 290px;
   padding: 28px;
   border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: #e9ece4;
 }
 .collection-card:nth-child(2) {
@@ -207,12 +234,56 @@
 .breadcrumb [aria-current="page"] {
   color: var(--ink);
 }
-.hub-chips {
+.hub-chips-wrap {
   display: flex;
+  align-items: center;
   gap: 8px;
   padding-top: 26px;
+}
+.hub-chips-track {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 8px;
+  padding: 2px 4px;
   overflow-x: auto;
-  scrollbar-width: thin;
+  scroll-padding-inline: 28px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.hub-chips-track::-webkit-scrollbar {
+  display: none;
+}
+.hub-chips-track.fade-left:not(.fade-right) {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0px, #000 28px);
+  mask-image: linear-gradient(90deg, transparent 0px, #000 28px);
+}
+.hub-chips-track.fade-right:not(.fade-left) {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
+}
+.hub-chips-track.fade-left.fade-right {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0px, #000 28px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0px, #000 28px, #000 calc(100% - 28px), transparent 100%);
+}
+.hub-scroll-btn {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #bdc1b4;
+  border-radius: 50%;
+  background: var(--light);
+  color: var(--ink);
+  transition: background 0.15s, opacity 0.15s;
+}
+.hub-scroll-btn:hover:not(:disabled) {
+  background: #e7e8de;
+}
+.hub-scroll-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 .hub-chip {
   display: inline-flex;
@@ -251,15 +322,7 @@
   margin-top: 32px;
 }
 .browse-skeleton .prompt-card {
-  min-height: 420px;
-  background: linear-gradient(90deg, var(--light), #efeee7, var(--light));
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.4s ease-in-out infinite;
-}
-@keyframes skeleton-shimmer {
-  to {
-    background-position: -200% 0;
-  }
+  min-height: 410px;
 }
 /* Search box: the input drops its own outline, so the field shows the focus ring. */
 .filter-form .search-field:focus-within {

@@ -42,6 +42,7 @@ new work can avoid them up front.
       Prompy API routes return 401 and re-check the session themselves.
 - [ ] **API wrapper.** Write routes use `withAuth` (`lib/server/api.ts`): verified
       session, trusted origin, permission check, `private, no-store`.
+- [ ] **Cards carry example output only, never the prompt.** A card's preview comes from the first saved text example (public by design, also for paid prompts), clipped on the server, and is rendered as elements from a markdown subset, never as HTML. The card select still never reads the revision body (a unit test checks it).
 - [ ] **Public views exclude private data.** Public counts, tag lists, hub pages,
       profiles and search use only published public prompts.
 - [ ] **Validate input on the server** with the same module the form uses

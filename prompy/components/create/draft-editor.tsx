@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { DraftFields, DraftRecord, DraftSummary, DraftWorkflow } from "@/lib/drafts/types";
 import { AccessSection } from "./access-section";
 import { DraftsList } from "./drafts-list";
@@ -40,7 +41,7 @@ export function DraftEditor({
   const [submitting, setSubmitting] = useState(false);
   // The latest saved workflow, read right after a save (state would lag a render).
   const workflowRef = useRef(initial.workflow);
-  const { fields, errors, state, dirty, draftId, update, saveNow } = useDraftEditor({ ...initial, revisionId: initial.workflow?.revisionId ?? null }, (saved) => {
+  const { fields, errors, state, dirty, draftId, update, saveNow, lastIssue, pauseAutosave, resumeAutosave } = useDraftEditor({ ...initial, revisionId: initial.workflow?.revisionId ?? null }, (saved) => {
     workflowRef.current = saved.workflow;
     setWorkflow(saved.workflow);
     // An update is not a draft: the drafts list shows drafts only.
@@ -51,20 +52,69 @@ export function DraftEditor({
   const sectionProps = { fields, errors, update };
 
   // Links in the drafts list never throw away unsaved edits without asking.
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [savingLeave, setSavingLeave] = useState(false);
+  const [leaveError, setLeaveError] = useState("");
+
   const guard = (href: string) => (event: { preventDefault: () => void }) => {
     if (!dirty) return;
     event.preventDefault();
-    void (async () => {
-      if (window.confirm("You have unsaved changes.\n\nOK saves them and continues. Cancel lets you discard them instead.")) {
-        if (await saveNow()) router.push(href);
-      } else if (window.confirm("Discard your unsaved changes and leave this draft?")) {
-        router.push(href);
-      }
-    })();
+    // No autosave may finish behind the decision being made here.
+    pauseAutosave();
+    setLeaveError("");
+    setPendingHref(href);
+  };
+  const closeLeave = () => {
+    setPendingHref(null);
+    setLeaveError("");
+    resumeAutosave();
   };
 
   return (
     <div className="editor-layout">
+      <ConfirmDialog
+        open={pendingHref !== null}
+        title="Leave this draft?"
+        cancelLabel="Keep editing"
+        confirmLabel="Save & switch"
+        pendingLabel="Saving…"
+        pending={savingLeave}
+        error={leaveError}
+        tone="primary"
+        secondaryAction={{
+          label: "Discard changes",
+          tone: "danger",
+          onClick: () => {
+            const target = pendingHref;
+            setPendingHref(null);
+            if (target) router.push(target);
+          },
+        }}
+        onCancel={() => {
+          if (!savingLeave) closeLeave();
+        }}
+        onConfirm={() => {
+          if (!pendingHref) return;
+          const target = pendingHref;
+          void (async () => {
+            setSavingLeave(true);
+            const ok = await saveNow();
+            setSavingLeave(false);
+            if (ok) {
+              setPendingHref(null);
+              router.push(target);
+            } else {
+              // Stay on this draft so the problem can be read and fixed.
+              setLeaveError(lastIssue() || "This draft could not be saved.");
+            }
+          })();
+        }}
+      >
+        <p>
+          You have unsaved edits in this draft. Save them before switching, or discard them. Anything
+          already saved, including by autosave, is kept.
+        </p>
+      </ConfirmDialog>
       <div className="editor-main">
         <form
           className="editor-form"

@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
+import { DesignerSelect, type SelectOption } from "@/components/ui/designer-select";
 
 /** A labelled form control with a hint and an error message tied to it. */
 export function Field({
@@ -102,16 +103,19 @@ export function SelectField({
   emptyLabel?: string;
   error?: string;
 }) {
+  const labelId = useId();
+  const listOptions: SelectOption[] =
+    emptyLabel !== undefined ? [{ value: "", label: emptyLabel }, ...options] : options;
+
   return (
-    <Field label={label} error={error}>
-      <select value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(error)}>
-        {emptyLabel !== undefined && <option value="">{emptyLabel}</option>}
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+    <Field label={label} error={error} group labelId={labelId}>
+      <DesignerSelect
+        value={value}
+        onChange={onChange}
+        options={listOptions}
+        labelledBy={labelId}
+        invalid={Boolean(error)}
+      />
     </Field>
   );
 }

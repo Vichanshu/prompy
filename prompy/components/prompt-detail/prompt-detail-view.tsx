@@ -37,15 +37,15 @@ export function PromptDetailView({ detail }: { detail: PromptDetail }) {
 
   return (
     <main className="site-shell detail-page">
-      <div className="breadcrumb">
+      <nav aria-label="Breadcrumb" className="breadcrumb">
         <Link href="/explore">
-          <ArrowLeft size={15} /> Explore
+          <ArrowLeft size={15} aria-hidden="true" /> Explore
         </Link>
-        <span>/</span>
+        <span aria-hidden="true">/</span>
         {detail.hub ? <Link href={`/hubs/${detail.hub.slug}`}>{detail.hub.name}</Link> : <span>Prompt</span>}
-        <span>/</span>
-        <span>{detail.title}</span>
-      </div>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{detail.title}</span>
+      </nav>
 
       <div className="detail-heading">
         <div>
@@ -93,28 +93,6 @@ export function PromptDetailView({ detail }: { detail: PromptDetail }) {
       <DetailPanels detail={detail} />
 
       <div className="detail-lower">
-        <section>
-          <span className="eyebrow">ABOUT THIS RESOURCE</span>
-          <h2>What to know before using it</h2>
-          <dl className="fact-list">
-            {(
-              [
-                ["Intended use", detail.about.intendedUse],
-                ["Requirements", detail.about.requirements],
-                ["How to use", detail.about.usageInstructions],
-                ["Limitations", detail.about.limitations],
-                ["Source / attribution", detail.about.attribution],
-              ] as const
-            )
-              .filter(([, value]) => value && value.trim())
-              .map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-          </dl>
-        </section>
         <aside className="detail-aside">
           <h3>At a glance</h3>
           {detail.bestModel && (
@@ -155,7 +133,7 @@ export function PromptDetailView({ detail }: { detail: PromptDetail }) {
           </div>
           {!detail.locked && detail.isSample && detail.access === "free" && (
             <Link href={`/practice/${detail.slug}`} className="button button-dark">
-              Fill placeholders <ArrowRight size={16} />
+              Fill placeholders <ArrowRight size={16} aria-hidden="true" />
             </Link>
           )}
           {detail.viewer.canReport && (
@@ -167,6 +145,28 @@ export function PromptDetailView({ detail }: { detail: PromptDetail }) {
             />
           )}
         </aside>
+        <section>
+          <span className="eyebrow">ABOUT THIS RESOURCE</span>
+          <h2>What to know before using it</h2>
+          <dl className="fact-list">
+            {(
+              [
+                ["Intended use", detail.about.intendedUse],
+                ["Requirements", detail.about.requirements],
+                ["How to use", detail.about.usageInstructions],
+                ["Limitations", detail.about.limitations],
+                ["Source / attribution", detail.about.attribution],
+              ] as const
+            )
+              .filter(([, value]) => value && value.trim())
+              .map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+          </dl>
+        </section>
       </div>
     </main>
   );

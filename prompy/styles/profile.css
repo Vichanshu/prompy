@@ -167,6 +167,7 @@
   margin: 0;
   padding: 42px;
   border: 1px dashed #bec5b8;
+  border-radius: var(--radius-card);
   background: var(--light);
   color: var(--muted);
   font-size: 14px;
@@ -183,6 +184,7 @@
   min-height: 220px;
   padding: 24px;
   border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--light);
 }
 .private-card h3 {
@@ -267,9 +269,9 @@
 }
 .auth-form textarea {
   width: 100%;
-  padding: 10px 11px;
+  padding: 10px 12px;
   border: 1px solid #cbd0c4;
-  border-radius: 2px;
+  border-radius: var(--radius-control);
   background: white;
   color: var(--ink);
   font-size: 14px;

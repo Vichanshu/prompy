@@ -14,6 +14,9 @@ import "@/styles/base.css";
 import "@/styles/shell.css";
 import "@/styles/auth.css";
 import "@/styles/discovery.css";
+import "@/styles/card-output.css";
+import "@/styles/hero.css";
+import "@/styles/story.css";
 import "@/styles/browse.css";
 import "@/styles/detail.css";
 import "@/styles/workspace.css";
@@ -35,9 +38,14 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
         <DemoProvider>
           <SiteHeader />
-          {children}
+          <div id="main-content" tabIndex={-1} className="skip-target">
+            {children}
+          </div>
           <SiteFooter />
         </DemoProvider>
       </body>

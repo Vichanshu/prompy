@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Clock, Send, Undo2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { sectionHref } from "@/lib/dashboard/sections";
 import type { DraftWorkflow } from "@/lib/drafts/types";
 import { discardOwnUpdate, submitOwnPrompt, withdrawOwnPrompt, type ActionResult } from "@/lib/library/client";
@@ -35,6 +36,7 @@ export function WorkflowPanel({
   const busy = useRef(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
+  const [discardOpen, setDiscardOpen] = useState(false);
 
   const inReview = workflow?.revisionState === "submitted";
   const resubmit = workflow?.revisionState === "changes_requested";
@@ -144,25 +146,42 @@ export function WorkflowPanel({
             type="button"
             className="button button-outline"
             disabled={pending}
-            onClick={() => {
-              if (!window.confirm("Discard this update? The live version stays as it is.")) return;
-              // Discarding needs no save: the edits are thrown away.
-              void (async () => {
-                if (busy.current || !promptId) return;
-                busy.current = true;
-                setPending(true);
-                const result = await discardOwnUpdate(promptId, workflow.revisionId);
-                busy.current = false;
-                setPending(false);
-                if (!result.ok) return setMessage(result.message);
-                router.push(done);
-              })();
-            }}
+            onClick={() => setDiscardOpen(true)}
           >
             Discard update
           </button>
         )}
       </div>
+      <ConfirmDialog
+        open={discardOpen}
+        title="Discard this update?"
+        confirmLabel="Discard update"
+        pendingLabel="Discarding…"
+        pending={pending}
+        tone="danger"
+        onCancel={() => {
+          if (!pending) setDiscardOpen(false);
+        }}
+        onConfirm={() => {
+          if (!workflow || busy.current || !promptId) return;
+          void (async () => {
+            busy.current = true;
+            setPending(true);
+            const result = await discardOwnUpdate(promptId, workflow.revisionId);
+            busy.current = false;
+            setPending(false);
+            if (!result.ok) {
+              setDiscardOpen(false);
+              setMessage(result.message);
+              return;
+            }
+            setDiscardOpen(false);
+            router.push(done);
+          })();
+        }}
+      >
+        <p>Your unpublished edits will be removed. The live version stays as it is.</p>
+      </ConfirmDialog>
       <p role="status" className="form-error workflow-text">
         {message}
       </p>

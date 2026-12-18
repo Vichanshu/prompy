@@ -1,20 +1,54 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { ArrowRight, Radar, Search } from "lucide-react";
-import { cn } from "@/lib/utils";
+import {
+  ArrowRight,
+  Code,
+  GraduationCap,
+  Palette,
+  Play,
+  Search,
+  Zap,
+} from "lucide-react";
 
 /**
  * TOPOGRAPHIC CONTOUR SURFACE — EDITORIAL LANDING ENGINE
- * A responsive single-file React component featuring a real-time
- * halftone topographic contour canvas with outward radial wave propagation,
- * vertical edge dot attenuation, and interactive cursor ripple distortion.
+ * A responsive React component featuring a real-time halftone topographic
+ * contour canvas paired with a light frosted glass hero card, quick-topic
+ * discovery pills, and smooth cursor ripple distortion.
  */
 
-export default function TerrainContour() {
+export default function TerrainContour({
+  hubSlugs = [],
+}: {
+  hubSlugs?: readonly string[];
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [elevation, setElevation] = useState(240);
+
+  const hubSet = new Set(hubSlugs);
+  const quickTopics = [
+    {
+      label: "Study",
+      href: hubSet.has("students") ? "/hubs/students" : "/explore?q=study",
+      Icon: GraduationCap,
+    },
+    {
+      label: "Coding",
+      href: hubSet.has("coding") ? "/hubs/coding" : "/explore?q=coding",
+      Icon: Code,
+    },
+    {
+      label: "Productivity",
+      href: hubSet.has("work") ? "/hubs/work" : "/explore?q=productivity",
+      Icon: Zap,
+    },
+    {
+      label: "Creative",
+      href: "/explore?q=creative",
+      Icon: Palette,
+    },
+  ];
 
   // Mutable animation & pointer state stored in refs to avoid React re-renders per frame
   const stateRef = useRef({
@@ -28,14 +62,7 @@ export default function TerrainContour() {
     smoothPointerX: -9999,
     smoothPointerY: -9999,
     pointerActive: false,
-    seismicBoost: 0,
-    lastReportedElev: 240,
   });
-
-  // Trigger a temporary seismic wave pulse
-  const handleTriggerPulse = () => {
-    stateRef.current.seismicBoost = 1.0;
-  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -84,155 +111,115 @@ export default function TerrainContour() {
       stateRef.current.pointerActive = false;
     };
 
-    const resizeObserver = new ResizeObserver(resizeCanvas);
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reducedMotion = motionQuery.matches;
+    const onResize = () => {
+      resizeCanvas();
+      if (reducedMotion) render();
+    };
+    const resizeObserver = new ResizeObserver(onResize);
     if (canvas.parentElement) resizeObserver.observe(canvas.parentElement);
-    window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("resize", onResize);
     window.addEventListener("mousemove", handleMouseMove);
     window.addEventListener("touchmove", handleTouchMove, { passive: true });
     window.addEventListener("mouseleave", handleMouseLeave);
 
     resizeCanvas();
 
-    // Compute responsive center & scale so the contour surface balances with editorial typography
+    // Layout in "design units": 1 unit = 1px on the 1672px-wide design. The
+    // contour centre sits at 71.3% of the width and 390 units below the top.
     const getContourLayout = (w: number, h: number) => {
-      if (w >= 1024) {
-        return {
-          cx: w * 0.65,
-          cy: h * 0.49,
-          scale: Math.min(w * 0.34, h * 0.44),
-        };
-      } else if (w >= 768) {
-        return {
-          cx: w * 0.68,
-          cy: h * 0.48,
-          scale: Math.min(w * 0.32, h * 0.4),
-        };
-      } else {
-        return {
-          cx: w * 0.5,
-          cy: h * 0.35,
-          scale: Math.min(w * 0.44, h * 0.28),
-        };
+      const u = Math.min(1.15, Math.max(0.6, w / 1672));
+      // Same breakpoint as the stylesheet (viewport width, scrollbar included)
+      if (window.innerWidth >= 1024) {
+        return { cx: w * 0.7129, cy: 390 * u, u };
       }
+      const mu = Math.min(0.95, Math.max(0.5, w / 560));
+      return { cx: w * 0.5, cy: Math.min(h * 0.3, 330 * mu), u: mu };
     };
 
     /**
-     * Computes organically distorted radial distance forming terraced terrain indentations
-     * paired with continuous outward radial wave propagation.
+     * Distance field: circular rings with one broad inward "speech bubble"
+     * indentation toward the lower left, measured in design units.
      */
-    const getOrganicContourRadius = (
-      nx: number,
-      ny: number,
-      t: number,
-      boost: number,
-    ) => {
-      const rx = nx * 1.04;
-      const ry = ny * 0.96;
-
-      const r = Math.hypot(rx, ry);
-      const theta = Math.atan2(ry, rx);
-
-      // Characteristic valley indentation on the bottom-left quadrant (~132 deg / 2.31 rad)
-      let dTheta = theta - 2.31;
+    const getFieldDistance = (dx: number, dy: number, u: number, t: number) => {
+      const r = Math.hypot(dx, dy);
+      const theta = Math.atan2(dy, dx);
+      let dTheta = theta - (2.09 + 0.22 * Math.sin(t * 0.5));
       while (dTheta > Math.PI) dTheta -= Math.PI * 2;
       while (dTheta < -Math.PI) dTheta += Math.PI * 2;
-
-      const indent = 0.165 * Math.exp(-Math.pow(dTheta / 0.44, 2));
-      const upperLobe =
-        0.045 * Math.cos(theta * 2.0 + 0.55 + Math.sin(t * 0.8) * 0.12);
-      const sideWave = 0.025 * Math.sin(theta * 3.0 - 0.4 - t * 0.6);
-
-      // Outward radial wave propagating smoothly from center toward outer boundary
-      const amp = 0.022 + boost * 0.03;
-      const outwardRipple =
-        amp * Math.sin(r * 14.0 - t * 2.8) * Math.min(1, r * 2.5);
-
-      return r + indent - upperLobe - sideWave - outwardRipple;
+      const indent = 46 * u * Math.exp(-Math.pow(dTheta / 1.3, 4));
+      // Lobes that keep rotating around the centre, so the map turns as it breathes
+      const lobes =
+        11 * u * Math.sin(theta * 3 - t * 0.7) +
+        8 * u * Math.cos(theta * 2 + t * 0.5 + 0.55);
+      return r + indent - lobes;
     };
 
-    /**
-     * Evaluates halftone dot density at each grid coordinate (px, py),
-     * generating 4 layered elevation contour rings separated by clean gaps.
-     */
-    const evaluateUnifiedField = (
+    // Ring bumps in design units: centre, half width, peak dot radius
+    const RINGS = [
+      { c: 139, hw: 26, peak: 5.1 },
+      { c: 205, hw: 20, peak: 4.2 },
+      { c: 272, hw: 24, peak: 3.7 },
+      { c: 330, hw: 16, peak: 3.0 },
+    ];
+
+    /** Returns [dotRadius, alpha] in design units for a grid point. */
+    const evaluateDot = (
       px: number,
       py: number,
       cx: number,
       cy: number,
-      scale: number,
+      u: number,
       t: number,
-    ) => {
+    ): [number, number] => {
       const state = stateRef.current;
-      let nx = (px - cx) / scale;
-      let ny = (py - cy) / scale;
+      let dx = px - cx;
+      let dy = py - cy;
 
-      // Cursor interaction: creates concentric ripple waves when approaching the contour
-      let cursorWaveOffset = 0;
+      let cursorShift = 0;
       if (state.pointerActive) {
         const dxp = px - state.smoothPointerX;
         const dyp = py - state.smoothPointerY;
         const distP = Math.hypot(dxp, dyp);
-        const influenceRadius = scale * 0.72;
-        if (distP < influenceRadius) {
-          const falloff = Math.pow(1 - distP / influenceRadius, 2);
-          const ripple = Math.sin(distP * 0.14 - t * 9.5) * falloff;
-          cursorWaveOffset = ripple * 0.048;
-
-          const radialPush =
-            falloff * (0.045 + 0.025 * Math.sin(distP * 0.1 - t * 8.0));
-          nx -= (dxp / (distP + 1)) * radialPush;
-          ny -= (dyp / (distP + 1)) * radialPush;
+        const influence = 240 * u;
+        if (distP < influence) {
+          const falloff = Math.pow(1 - distP / influence, 2);
+          const push = falloff * (14 + 8 * Math.sin(distP * 0.1 - t * 8)) * u;
+          dx -= (dxp / (distP + 1)) * push;
+          dy -= (dyp / (distP + 1)) * push;
+          cursorShift = Math.sin(distP * 0.14 - t * 9.5) * falloff * 10;
         }
       }
 
-      const d =
-        getOrganicContourRadius(nx, ny, t, state.seismicBoost) +
-        cursorWaveOffset;
+      const base = getFieldDistance(dx, dy, u, t) / u;
+      // Continuous outward ripple travelling from the centre across the rings
+      const ripple = 5 * Math.sin(base * 0.05 - t * 2.4) * Math.min(1, base / 140);
+      const d = base + cursorShift + ripple;
 
-      // 1. Clean central summit basin without dots
-      const innerHoleRadius =
-        0.255 + (0.012 + state.seismicBoost * 0.016) * Math.sin(t * 2.8);
-      if (d < innerHoleRadius) {
-        return -1.0;
-      }
+      if (d < 108) return [0, 0];
 
-      // 2. Four terraced contour elevation rings with clear spacing gaps
-      const ringSpecs = [
-        { center: 0.345, halfWidth: 0.068, peak: 1.0 },
-        { center: 0.515, halfWidth: 0.062, peak: 0.84 },
-        { center: 0.68, halfWidth: 0.056, peak: 0.66 },
-        { center: 0.845, halfWidth: 0.052, peak: 0.48 },
-      ];
-
-      let maxRingVal = 0;
-      const waveAmp = 0.016 + state.seismicBoost * 0.024;
-
-      for (let i = 0; i < ringSpecs.length; i++) {
-        const ring = ringSpecs[i];
-        const phaseShift = waveAmp * Math.sin(t * 2.8 - i * 1.15);
-        const dynamicCenter = ring.center + phaseShift;
-        const dynamicHalfWidth =
-          ring.halfWidth * (1 + 0.08 * Math.sin(t * 2.8 - i * 1.15));
-
-        const distFromRing = Math.abs(d - dynamicCenter);
-        if (distFromRing < dynamicHalfWidth) {
-          const norm = distFromRing / dynamicHalfWidth;
-          const profile = Math.pow(Math.cos(norm * Math.PI * 0.5), 1.35);
-          const pulsePeak =
-            ring.peak * (0.92 + 0.08 * Math.sin(t * 2.8 - i * 1.15));
-          maxRingVal = Math.max(maxRingVal, pulsePeak * profile);
+      // Gentle breathing so the surface feels alive without moving the layout
+      const breathe = 3.5 * Math.sin(t * 1.6);
+      let radius = 1.35;
+      for (let i = 0; i < RINGS.length; i++) {
+        const ring = RINGS[i];
+        const dist = Math.abs(d - ring.c - breathe * (0.4 + i * 0.25));
+        if (dist < ring.hw) {
+          const profile = Math.pow(Math.cos((dist / ring.hw) * Math.PI * 0.5), 1.4);
+          radius = Math.max(radius, 1.35 + (ring.peak - 1.35) * profile);
         }
       }
+      if (d < 120) radius *= (d - 108) / 12;
 
-      // 3. Subtle outer lowland halo
-      if (d >= 0.88 && d < 1.24) {
-        const outerWave = 0.5 + 0.5 * Math.sin(d * 18.0 - t * 2.8);
-        const haloFade =
-          (0.08 + 0.08 * outerWave) * Math.exp(-Math.pow((d - 0.88) / 0.16, 2));
-        maxRingVal = Math.max(maxRingVal, haloFade);
+      // Beyond the outer ring the dots relax into the faint page grid
+      let alpha = 1;
+      if (d > 345) {
+        const k = Math.min(1, (d - 345) / 260);
+        radius = radius + (0.7 - radius) * k;
+        alpha = 1 - 0.84 * k;
       }
-
-      return Math.max(0, Math.min(1, maxRingVal));
+      return [radius, alpha];
     };
 
     const render = () => {
@@ -240,63 +227,40 @@ export default function TerrainContour() {
       const { width: w, height: h, time: t } = state;
       if (w <= 0 || h <= 0) return;
 
-      ctx.fillStyle = "#F3F1EC";
+      ctx.fillStyle = "#F9F5EE";
       ctx.fillRect(0, 0, w, h);
 
-      const { cx, cy, scale } = getContourLayout(w, h);
-      const spacing = Math.max(5.5, scale / 34);
-
-      const minRadius = Math.max(0.55, spacing * 0.075);
-      const maxRadius = spacing * 0.69;
-
-      // Vertical fade zones (top & bottom) to keep header and footer clean
-      const topFadeEnd = h * 0.24;
-      const bottomFadeStart = h * 0.76;
-
-      ctx.fillStyle = "#191E12";
-      ctx.beginPath();
+      const { cx, cy, u } = getContourLayout(w, h);
+      const spacing = 11.3 * u;
 
       const startCol = Math.floor(-cx / spacing) - 1;
       const endCol = Math.ceil((w - cx) / spacing) + 1;
       const startRow = Math.floor(-cy / spacing) - 1;
       const endRow = Math.ceil((h - cy) / spacing) + 1;
 
+      // Dots are bucketed by opacity so each bucket is one filled path
+      const buckets = new Map<number, Path2D>();
       for (let r = startRow; r <= endRow; r++) {
         const py = cy + r * spacing;
-
-        // Smoothstep vertical attenuation at top and bottom margins
-        let verticalFade = 1.0;
-        if (py < topFadeEnd) {
-          const normY = Math.max(0, Math.min(1, py / topFadeEnd));
-          verticalFade = normY * normY * (3 - 2 * normY);
-        } else if (py > bottomFadeStart) {
-          const normY = Math.max(
-            0,
-            Math.min(1, (h - py) / (h - bottomFadeStart)),
-          );
-          verticalFade = normY * normY * (3 - 2 * normY);
-        }
-
-        if (verticalFade <= 0.01) continue;
-
         for (let c = startCol; c <= endCol; c++) {
           const px = cx + c * spacing;
-          const val = evaluateUnifiedField(px, py, cx, cy, scale, t);
-
-          if (val < 0) continue;
-
-          const baseRadius =
-            minRadius + Math.pow(val, 1.12) * (maxRadius - minRadius);
-          const radius = baseRadius * verticalFade;
-
-          if (radius > 0.15) {
-            ctx.moveTo(px + radius, py);
-            ctx.arc(px, py, radius, 0, Math.PI * 2);
+          const [radius, alpha] = evaluateDot(px, py, cx, cy, u, t);
+          if (radius <= 0.1) continue;
+          const key = Math.round(alpha * 12);
+          let path = buckets.get(key);
+          if (!path) {
+            path = new Path2D();
+            buckets.set(key, path);
           }
+          const rr = radius * u;
+          path.moveTo(px + rr, py);
+          path.arc(px, py, rr, 0, Math.PI * 2);
         }
       }
-
-      ctx.fill();
+      buckets.forEach((path, key) => {
+        ctx.fillStyle = `rgba(25, 30, 18, ${Math.max(0.16, key / 12)})`;
+        ctx.fill(path);
+      });
 
       // Subtle cartographic reticle around active cursor
       if (state.pointerActive) {
@@ -332,42 +296,42 @@ export default function TerrainContour() {
 
       state.time += dt;
 
-      if (state.seismicBoost > 0.001) {
-        state.seismicBoost *= Math.pow(0.25, dt);
-      } else {
-        state.seismicBoost = 0;
-      }
-
       if (state.pointerActive) {
         state.smoothPointerX +=
           (state.pointerX - state.smoothPointerX) * Math.min(1, dt * 8);
         state.smoothPointerY +=
           (state.pointerY - state.smoothPointerY) * Math.min(1, dt * 8);
-
-        const { cx, cy, scale } = getContourLayout(state.width, state.height);
-        const distNorm =
-          Math.hypot(state.smoothPointerX - cx, state.smoothPointerY - cy) /
-          scale;
-        const nextElev = Math.max(
-          15,
-          Math.round(400 - Math.min(1.2, distNorm) * 320),
-        );
-        if (nextElev !== state.lastReportedElev) {
-          state.lastReportedElev = nextElev;
-          setElevation(nextElev);
-        }
       }
 
       render();
       animationFrameId = requestAnimationFrame(animate);
     };
 
-    animationFrameId = requestAnimationFrame(animate);
+    // Follow the setting live: stop and draw one still frame when motion is
+    // switched off, and start animating again when it is switched back on.
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      reducedMotion = event.matches;
+      cancelAnimationFrame(animationFrameId);
+      if (reducedMotion) {
+        render();
+      } else {
+        stateRef.current.lastTimestamp = 0;
+        animationFrameId = requestAnimationFrame(animate);
+      }
+    };
+    motionQuery.addEventListener("change", onMotionChange);
+
+    if (reducedMotion) {
+      render();
+    } else {
+      animationFrameId = requestAnimationFrame(animate);
+    }
 
     return () => {
+      motionQuery.removeEventListener("change", onMotionChange);
       cancelAnimationFrame(animationFrameId);
       resizeObserver.disconnect();
-      window.removeEventListener("resize", resizeCanvas);
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("touchmove", handleTouchMove);
       window.removeEventListener("mouseleave", handleMouseLeave);
@@ -375,133 +339,123 @@ export default function TerrainContour() {
   }, []);
 
   return (
-    <div
-      id="surface"
-      className={cn(
-        "relative w-full min-h-[700px] min-h-[calc(100svh-72px)] overflow-hidden bg-[#F3F1EC] text-[#191E12]",
-      )}
-    >
-      {/* Primary Canvas: Topographic Contour Surface */}
-      <div className="contour-canvas-layer absolute inset-0 z-0">
-        <canvas
-          ref={canvasRef}
-          className="block w-full h-full"
-          aria-hidden="true"
+    <section id="surface" className="hero" aria-labelledby="hero-title">
+      <div className="hero-canvas-layer">
+        <canvas ref={canvasRef} aria-hidden="true" />
+      </div>
+
+      <div className="hero-mist" aria-hidden="true" />
+      <div className="hero-panel" aria-hidden="true" />
+
+      {/* Hairline orbit, node dot and sparkle drawn in design coordinates */}
+      <svg
+        className="hero-orbit"
+        viewBox="0 0 1672 844"
+        fill="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="hero-arc-top" x1="520" y1="65" x2="95" y2="470" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#191E12" stopOpacity="0" />
+            <stop offset="0.18" stopColor="#191E12" stopOpacity="0.3" />
+            <stop offset="0.8" stopColor="#191E12" stopOpacity="0.3" />
+            <stop offset="1" stopColor="#191E12" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="hero-arc-bottom" x1="400" y1="720" x2="840" y2="583" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#191E12" stopOpacity="0" />
+            <stop offset="0.3" stopColor="#191E12" stopOpacity="0.32" />
+            <stop offset="1" stopColor="#191E12" stopOpacity="0.32" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M 520 65 C 360 78 190 130 100 215 C 30 285 30 400 80 450 C 100 470 125 480 150 478"
+          stroke="url(#hero-arc-top)"
+          strokeWidth="1.2"
         />
-      </div>
+        <path
+          d="M 400 720 C 520 735 640 725 704 684 C 770 640 815 610 840 583"
+          stroke="url(#hero-arc-bottom)"
+          strokeWidth="1.2"
+        />
+        <circle cx="704" cy="684" r="6" fill="#191E12" />
+        <path
+          d="M 100.5 643.5 Q 102.5 653.3 112.5 656.3 Q 102.5 659.3 100.5 669.3 Q 98.5 659.3 88.5 656.3 Q 98.5 653.3 100.5 643.5 Z"
+          stroke="#191E12"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <g stroke="#191E12" strokeWidth="2.6" strokeLinecap="round">
+          <path d="M 757.5 164.9 L 747.5 191.8" />
+          <path d="M 780 179.3 L 757.5 198" />
+          <path d="M 786.9 202.1 L 762.5 208" />
+        </g>
+      </svg>
 
-      {/* Architectural Cartographic Frame & Editorial Layout */}
-      <div className="relative z-10 flex flex-col justify-between w-full min-h-[700px] min-h-[calc(100svh-72px)] p-4 sm:p-7 md:p-10 pointer-events-none">
-        <div className="flex items-center justify-between w-full pb-3.5 sm:pb-4 border-b topo-hairline font-mono-tech text-[10px] sm:text-[11px] tracking-[0.18em] uppercase">
-          <span>THE PROMPY ATLAS / FIELD NOTES 001</span>
-          <span className="hidden sm:inline">
-            A BETTER STARTING POINT FOR EVERY TASK
-          </span>
-        </div>
-
-        {/* 2. Main Area: Asymmetric Editorial Composition */}
-        <div className="grid grid-cols-1 md:grid-cols-12 items-center md:items-end w-full my-auto md:my-0 gap-6">
-          {/* Left Column: Editorial Typography & Controls */}
-          <div
-            id="morphology"
-            className="md:col-span-6 lg:col-span-5 flex flex-col justify-between bg-[#F3F1EC]/75 md:bg-transparent backdrop-blur-md md:backdrop-blur-none border md:border-0 topo-hairline rounded-2xl p-5 sm:p-6 md:p-0 pointer-events-auto"
-          >
-            <div className="flex items-center gap-3 mb-3 sm:mb-4">
-              <span className="font-mono-tech text-[10px] uppercase tracking-[0.25em] text-[#191E12]/60">
-                EXPLORE · ADAPT · MAKE IT YOURS
-              </span>
-              <span className="h-[1px] w-8 bg-[#191E12]/25" />
-            </div>
-
-            <h1 className="text-4xl sm:text-5xl lg:text-[64px] font-light tracking-tight leading-[1.03] text-[#191E12] max-w-xl">
-              Find a prompt for
-              <span className="block font-serif-editorial italic font-medium text-5xl sm:text-6xl lg:text-[72px] text-[#191E12] mt-1">
-                what comes next.
-              </span>
-            </h1>
-
-            <p className="mt-4 sm:mt-5 text-sm sm:text-base leading-relaxed text-[#191E12]/75 max-w-md font-normal">
-              Explore useful prompts for study, work and everyday life. See what
-              each one can produce before you use it.
-            </p>
-
-            <form
-              action="/explore"
-              className="hero-search pointer-events-auto mt-6 sm:mt-8"
-            >
-              <Search size={18} aria-hidden="true" />
-              <input
-                name="q"
-                aria-label="Search prompts"
-                placeholder="What are you trying to do?"
+      <div className="hero-copy">
+        <div className="hero-eyebrow-row">
+          <span className="hero-eyebrow">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M8 1.2Q8.6 7.4 14.8 8Q8.6 8.6 8 14.8Q7.4 8.6 1.2 8Q7.4 7.4 8 1.2Z"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinejoin="round"
               />
-              <button type="submit" aria-label="Search">
-                <ArrowRight size={19} />
-              </button>
-            </form>
-
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Link href="/explore" className="button button-dark">
-                Explore prompts <ArrowRight size={16} />
-              </Link>
-              <button
-                type="button"
-                onClick={handleTriggerPulse}
-                className="group relative inline-flex items-center gap-2 px-3 py-3 rounded-full border topo-hairline bg-[#F3F1EC]/80 hover:bg-white transition-colors text-xs font-mono-tech tracking-wide cursor-pointer"
-              >
-                <span>Pulse the map</span>
-                <Radar
-                  className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5"
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-            <span className="sr-only">
-              Interactive map elevation: {elevation} metres
-            </span>
-          </div>
-
-          {/* Right Column: Open Breathing Space for the Contour Surface */}
-          <div className="hidden md:flex md:col-span-6 lg:col-span-7 flex-col items-end justify-end h-full">
-            <div className="bg-[#F3F1EC]/80 backdrop-blur-md border topo-hairline rounded-2xl p-4 w-64 pointer-events-auto">
-              <div className="flex items-center justify-between mb-2.5 pb-2 border-b topo-hairline">
-                <span className="font-mono-tech text-[10px] uppercase tracking-[0.2em] text-[#191E12]/65">
-                  A MAP OF POSSIBILITIES
-                </span>
-                <span className="font-mono-tech text-[10px] font-bold">
-                  08 HUBS
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#191E12]/30" />
-                  <span className="w-2 h-2 rounded-full bg-[#191E12]/55" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#191E12]/80" />
-                  <span className="w-3 h-3 rounded-full bg-[#191E12]" />
-                </div>
-                <span className="font-mono-tech text-[11px] text-[#191E12]/80">
-                  ONE STARTING POINT
-                </span>
-              </div>
-            </div>
-          </div>
+            </svg>
+            <span>Explore</span>
+            <i aria-hidden="true">·</i>
+            <span>Adapt</span>
+            <i aria-hidden="true">·</i>
+            <span>Make it yours</span>
+          </span>
+          <span className="hero-eyebrow-rule" aria-hidden="true" />
         </div>
 
-        <footer className="flex items-center justify-between w-full pt-3.5 border-t topo-hairline font-mono-tech text-[10px] sm:text-[11px] tracking-[0.18em] uppercase text-[#191E12]/65">
-          <div className="flex items-center gap-2">
-            <span>+</span>
-            <span>PROMPY / DISCOVERY INDEX</span>
-          </div>
-          <div className="hidden sm:block">
-            MOVE CURSOR TO EXPLORE THE TERRAIN
-          </div>
-          <div className="flex items-center gap-2">
-            <span>START WITH CURIOSITY</span>
-            <span>+</span>
-          </div>
-        </footer>
+        <h1 id="hero-title" className="hero-title">
+          Find a prompt for
+          <span className="hero-title-serif font-serif-editorial">
+            what comes next.
+          </span>
+        </h1>
+
+        <p className="hero-lede">
+          Explore useful prompts for study, work and everyday life.<br className="hero-lede-break" /> See what
+          each one can produce before you use it.
+        </p>
+
+        <form action="/explore" className="hero-search">
+          <Search aria-hidden="true" />
+          <input
+            name="q"
+            aria-label="Search prompts"
+            placeholder="What are you trying to do?"
+          />
+          <button type="submit" aria-label="Search">
+            <ArrowRight aria-hidden="true" />
+          </button>
+        </form>
+
+        <div className="hero-topic-row" role="group" aria-label="Quick topic filters">
+          {quickTopics.map(({ label, href, Icon }) => (
+            <Link key={label} href={href} className="hero-topic-pill">
+              <Icon aria-hidden="true" />
+              <span>{label}</span>
+            </Link>
+          ))}
+        </div>
+
+        <div className="hero-actions">
+          <Link href="/explore" className="hero-primary-cta">
+            Explore prompts <ArrowRight aria-hidden="true" />
+          </Link>
+          <a href="#how-it-works" className="hero-secondary-link">
+            <span className="hero-play-circle" aria-hidden="true">
+              <Play fill="currentColor" />
+            </span>
+            <span>Watch how it works</span>
+          </a>
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

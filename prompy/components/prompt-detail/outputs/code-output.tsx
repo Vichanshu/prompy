@@ -9,7 +9,7 @@ export function CodeOutput({ example }: OutputProps) {
       <div className="code-output">
         <div className="code-output-bar">
           <span>Code</span>
-          <CopyButton text={example.output} label="Copy code" />
+          <CopyButton text={example.output} label="Copy code" what="Code" />
         </div>
         <pre>
           <code>{example.output}</code>
