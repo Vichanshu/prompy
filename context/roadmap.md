@@ -27,7 +27,7 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | 10 | Implement starring and starred prompts | P1 | Full stack | Done (`/api/me/stars`, star buttons, dashboard Starred; migration `20261214030000_star_rules`) | #36 |
 | 11 | Implement prompt publishing workflow | P1 | Full stack | Done (PR #38 merged; migration `20261215000000_publishing_workflow` applied to production 2026-12-14 after a Neon snapshot; review decisions come from the admin website, #16) | #38 |
 | 12 | Implement user dashboard | P1 | Frontend, Backend | Done (`/dashboard`; Starred goes live with #10, Purchases waits on #15) | #35 |
-| 13 | Implement responsive design and accessibility | P1 | Frontend | In progress | |
+| 13 | Implement responsive design and accessibility | P1 | Frontend | In review (PR #82) | #82 |
 
 ## Phase 3: Marketplace, administration and security
 

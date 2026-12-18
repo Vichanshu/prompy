@@ -155,20 +155,20 @@
     gap: 25px;
     padding-bottom: 75px;
   }
-  .mobile-filter-toggle {
+  .browse-sidebar.is-collapsible .mobile-filter-toggle {
     display: inline-flex;
   }
-  .browse-sidebar:not(.is-open) .sidebar-heading {
+  .browse-sidebar.is-collapsible:not(.is-open) .sidebar-heading {
     padding-bottom: 0;
     border-bottom: 0;
   }
-  .browse-sidebar:not(.is-open) .filter-form-wrap {
+  .browse-sidebar.is-collapsible:not(.is-open) .filter-form-wrap {
     display: none;
   }
-  .detail-mobile-tabs {
+  .detail-panels-wrap.is-tabbed .detail-mobile-tabs {
     display: inline-flex;
   }
-  .detail-panel-slot:not(.is-active) {
+  .detail-panels-wrap.is-tabbed .detail-panel-slot:not(.is-active) {
     display: none;
   }
   .designer-select.compact .designer-select-menu {

@@ -21,8 +21,8 @@
 @media (min-width: 1024px) {
   .hero {
     --u: clamp(0.6px, 0.05981vw, 1.15px);
-    height: max(calc(100svh - 72px), calc(var(--u) * 700));
-    min-height: calc(var(--u) * 700);
+    /* The copy is in the flow, so the hero grows if the text wraps. */
+    min-height: max(calc(100svh - 72px), calc(var(--u) * 700));
   }
 }
 .hero-canvas-layer {
@@ -280,11 +280,8 @@
 
 @media (min-width: 1024px) {
   .hero-copy {
-    position: absolute;
-    top: calc(var(--u) * 141);
-    left: calc(var(--u) * 162);
     width: calc(var(--u) * 720);
-    margin: 0;
+    margin: calc(var(--u) * 141) 0 calc(var(--u) * 90) calc(var(--u) * 162);
     padding: 0;
     border: 0;
     border-radius: 0;

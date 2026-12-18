@@ -11,7 +11,7 @@ export function EngravedLoader({ label = "Loading" }: { label?: string }) {
   const inkClipId = `engraved-ink-clip-${id}`;
 
   return (
-    <div className="engraved-loader" role="status" aria-label={label}>
+    <div className="engraved-loader" role="status">
       <svg className="engraved-svg" viewBox="0 0 240 76" aria-hidden="true">
         <defs>
           <clipPath id={cobaltClipId}>
@@ -39,6 +39,7 @@ export function EngravedLoader({ label = "Loading" }: { label?: string }) {
           </text>
         </g>
       </svg>
+      <span className="engraved-label">{label}…</span>
     </div>
   );
 }

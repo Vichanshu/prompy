@@ -41,7 +41,7 @@ export function DraftEditor({
   const [submitting, setSubmitting] = useState(false);
   // The latest saved workflow, read right after a save (state would lag a render).
   const workflowRef = useRef(initial.workflow);
-  const { fields, errors, state, dirty, draftId, update, saveNow } = useDraftEditor({ ...initial, revisionId: initial.workflow?.revisionId ?? null }, (saved) => {
+  const { fields, errors, state, dirty, draftId, update, saveNow, lastIssue, pauseAutosave, resumeAutosave } = useDraftEditor({ ...initial, revisionId: initial.workflow?.revisionId ?? null }, (saved) => {
     workflowRef.current = saved.workflow;
     setWorkflow(saved.workflow);
     // An update is not a draft: the drafts list shows drafts only.
@@ -54,11 +54,20 @@ export function DraftEditor({
   // Links in the drafts list never throw away unsaved edits without asking.
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [savingLeave, setSavingLeave] = useState(false);
+  const [leaveError, setLeaveError] = useState("");
 
   const guard = (href: string) => (event: { preventDefault: () => void }) => {
     if (!dirty) return;
     event.preventDefault();
+    // No autosave may finish behind the decision being made here.
+    pauseAutosave();
+    setLeaveError("");
     setPendingHref(href);
+  };
+  const closeLeave = () => {
+    setPendingHref(null);
+    setLeaveError("");
+    resumeAutosave();
   };
 
   return (
@@ -70,6 +79,7 @@ export function DraftEditor({
         confirmLabel="Save & switch"
         pendingLabel="Saving…"
         pending={savingLeave}
+        error={leaveError}
         tone="primary"
         secondaryAction={{
           label: "Discard changes",
@@ -81,7 +91,7 @@ export function DraftEditor({
           },
         }}
         onCancel={() => {
-          if (!savingLeave) setPendingHref(null);
+          if (!savingLeave) closeLeave();
         }}
         onConfirm={() => {
           if (!pendingHref) return;
@@ -93,11 +103,17 @@ export function DraftEditor({
             if (ok) {
               setPendingHref(null);
               router.push(target);
+            } else {
+              // Stay on this draft so the problem can be read and fixed.
+              setLeaveError(lastIssue() || "This draft could not be saved.");
             }
           })();
         }}
       >
-        <p>You have unsaved edits in this draft. Save them before switching, or discard them.</p>
+        <p>
+          You have unsaved edits in this draft. Save them before switching, or discard them. Anything
+          already saved, including by autosave, is kept.
+        </p>
       </ConfirmDialog>
       <div className="editor-main">
         <form

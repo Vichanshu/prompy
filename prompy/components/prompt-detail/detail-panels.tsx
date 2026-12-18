@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { PromptDetail } from "@/lib/prompt-detail/types";
 import { OutputPanel } from "./output-panel";
 import { PromptPanel } from "./prompt-panel";
@@ -19,6 +19,9 @@ export function DetailPanels({ detail }: { detail: PromptDetail }) {
   const [versionKey, setVersionKey] = useState(detail.versions[0]?.key ?? "");
   const [exampleIndex, setExampleIndex] = useState(0);
   const [mobileTab, setMobileTab] = useState<MobilePanelTab>("prompt");
+  // The tabs hide a panel only once they work; without JavaScript both show.
+  const [tabbed, setTabbed] = useState(false);
+  useEffect(() => setTabbed(true), []);
 
   const baseId = useId();
   const tabRefs = useRef<Record<MobilePanelTab, HTMLButtonElement | null>>({
@@ -49,7 +52,7 @@ export function DetailPanels({ detail }: { detail: PromptDetail }) {
   };
 
   return (
-    <div className="detail-panels-wrap">
+    <div className={`detail-panels-wrap${tabbed ? " is-tabbed" : ""}`}>
       <div className="detail-mobile-tabs" role="tablist" aria-label="Prompt or example view">
         {MOBILE_TABS.map((tab) => (
           <button

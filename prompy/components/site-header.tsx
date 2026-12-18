@@ -100,7 +100,7 @@ export function SiteHeader() {
     const index = items.indexOf(document.activeElement as HTMLElement);
     let next = -1;
     if (event.key === "ArrowDown") next = (index + 1) % items.length;
-    else if (event.key === "ArrowUp") next = (index - 1 + items.length) % items.length;
+    else if (event.key === "ArrowUp") next = index < 0 ? items.length - 1 : (index - 1 + items.length) % items.length;
     else if (event.key === "Home") next = 0;
     else if (event.key === "End") next = items.length - 1;
     if (next >= 0) {

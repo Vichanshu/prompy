@@ -49,6 +49,11 @@ export function DesignerSelect({
   const currentValue = controlled ? value : internalValue;
 
   const [open, setOpen] = useState(false);
+  // Before hydration (and without JavaScript) a native <select> in <noscript>
+  // carries the field; the hidden input takes over once the menu works, so a
+  // submit never sends the field twice.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   const [activeIndex, setActiveIndex] = useState(() =>
     findOptionIndexByValue(options, currentValue),
   );
@@ -175,7 +180,24 @@ export function DesignerSelect({
       ref={rootRef}
       className={`designer-select${compact ? " compact" : ""}${open ? " is-open" : ""}${className ? ` ${className}` : ""}`}
     >
-      {name && <input type="hidden" name={name} value={currentValue} />}
+      {name && hydrated && <input type="hidden" name={name} value={currentValue} />}
+      {name && !controlled && (
+        <noscript>
+          <select
+            name={name}
+            defaultValue={defaultValue ?? fallbackValue}
+            className="designer-select-native"
+            aria-label={ariaLabel}
+            aria-labelledby={labelledBy}
+          >
+            {options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </noscript>
+      )}
       <button
         ref={triggerRef}
         type="button"

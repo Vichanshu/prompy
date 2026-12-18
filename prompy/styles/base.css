@@ -265,6 +265,17 @@ a {
   width: auto;
   max-width: min(260px, 100%);
 }
+.designer-select-native {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--light);
+  color: var(--ink);
+  font: inherit;
+}
 .designer-select-trigger {
   display: flex;
   align-items: center;
@@ -368,6 +379,13 @@ a {
   justify-items: center;
   gap: 10px;
   padding: 24px 0;
+}
+.engraved-label {
+  color: var(--olive);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 .engraved-svg {
   width: 230px;

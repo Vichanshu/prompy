@@ -142,7 +142,8 @@ export function parsePreview(excerpt: string): PreviewBlock[] {
       !HEADING.test(lines[i]) &&
       !BULLET.test(lines[i]) &&
       !NUMBERED.test(lines[i]) &&
-      !CHECK.test(lines[i].trim())
+      !CHECK.test(lines[i].trim()) &&
+      !(isTableRow(lines[i]) && i + 1 < lines.length && isTableDivider(lines[i + 1]))
     ) {
       para.push(lines[i].trim());
       i++;

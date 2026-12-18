@@ -17,6 +17,8 @@ function selectKeys(select: object): string[] {
   );
 }
 
+type ExampleRow = NonNullable<CardRow["publishedRevision"]>["examples"][number];
+
 const row: CardRow = {
   id: "0193b6a0-1c2d-7e3f-8a9b-0c1d2e3f4a5b",
   slug: "client-brief-decoder",
@@ -37,7 +39,7 @@ const row: CardRow = {
     title: "Decode a client brief",
     summary: "See what's missing.",
     hub: { slug: "work", name: "Work & productivity", imageKey: "observatory.webp", isActive: true },
-    examples: [{ output: "## Summary\n- Missing: budget", outputKind: "text", outputImageUrl: null }],
+    examples: [{ output: "## Summary\n- Missing: budget", outputKind: "text", outputImageUrl: null, outputUrl: null }],
     tags: [
       { tag: { slug: "planning", name: "planning", kind: "topic" } },
       { tag: { slug: "chatgpt", name: "ChatGPT", kind: "ai_tool" } },
@@ -102,6 +104,27 @@ describe("listing privacy", () => {
     const revision = row.publishedRevision!;
     const hidden = { ...row, publishedRevision: { ...revision, hub: { ...revision.hub!, isActive: false } } };
     assert.equal(toCard(hidden).hub, null);
+  });
+
+  it("previews a text example only when the detail page would show it as text", () => {
+    const withExample = (example: Partial<ExampleRow>, hub = "work") => {
+      const revision = row.publishedRevision!;
+      return toCard({
+        ...row,
+        publishedRevision: {
+          ...revision,
+          hub: { ...revision.hub!, slug: hub },
+          examples: [{ ...revision.examples[0]!, ...example }],
+        },
+      }).outputPreview;
+    };
+    // An unset kind is inferred, never assumed to be text.
+    assert.equal(withExample({ outputKind: null }), "## Summary\n- Missing: budget");
+    assert.equal(withExample({ outputKind: null, output: "```js\nlet a = 1\n```" }), null);
+    assert.equal(withExample({ outputKind: null, output: "<html><body>Hi</body></html>" }), null);
+    assert.equal(withExample({ outputKind: null, outputUrl: "https://example.com/app" }, "coding"), null);
+    assert.equal(withExample({ outputKind: null, output: "", outputImageUrl: "https://example.com/a.png" }), null);
+    assert.equal(withExample({ outputKind: "website" }), null);
   });
 
   it("credits a deleted owner without failing", () => {

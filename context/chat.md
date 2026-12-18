@@ -659,3 +659,4 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - 2026-12-17: Detail page shows formatted example output and sample input (shared MarkdownView).
 - 2026-12-17: Added copy buttons for sample input and example output.
 - 2026-12-17: Consistency pass: creator Preview and website notes use MarkdownView; Copy output only on text examples.
+- 2026-12-18: Fixed the valid CodeRabbit comments on PR #82 (no-JS fallbacks, loader label, draft-switch dialog and autosave, checklist and copy announcements, header ArrowUp, live reduced motion, hero height, table parsing, card preview kind and staff-takedown rule). `decisions.md` and `roadmap.md` updated.

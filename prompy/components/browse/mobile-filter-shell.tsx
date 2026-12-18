@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { SlidersHorizontal } from "lucide-react";
 
@@ -19,10 +19,14 @@ export function MobileFilterShell({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  // Collapse only once the toggle works; before that (or without JavaScript)
+  // the GET form stays fully visible and usable.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const bodyId = useId();
 
   return (
-    <aside className={`browse-sidebar${open ? " is-open" : ""}`}>
+    <aside className={`browse-sidebar${ready ? " is-collapsible" : ""}${open ? " is-open" : ""}`}>
       <div className="sidebar-heading">
         <span>FILTER THE ATLAS</span>
         <div className="sidebar-heading-actions">

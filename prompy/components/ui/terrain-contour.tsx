@@ -111,7 +111,8 @@ export default function TerrainContour({
       stateRef.current.pointerActive = false;
     };
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reducedMotion = motionQuery.matches;
     const onResize = () => {
       resizeCanvas();
       if (reducedMotion) render();
@@ -306,6 +307,20 @@ export default function TerrainContour({
       animationFrameId = requestAnimationFrame(animate);
     };
 
+    // Follow the setting live: stop and draw one still frame when motion is
+    // switched off, and start animating again when it is switched back on.
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      reducedMotion = event.matches;
+      cancelAnimationFrame(animationFrameId);
+      if (reducedMotion) {
+        render();
+      } else {
+        stateRef.current.lastTimestamp = 0;
+        animationFrameId = requestAnimationFrame(animate);
+      }
+    };
+    motionQuery.addEventListener("change", onMotionChange);
+
     if (reducedMotion) {
       render();
     } else {
@@ -313,6 +328,7 @@ export default function TerrainContour({
     }
 
     return () => {
+      motionQuery.removeEventListener("change", onMotionChange);
       cancelAnimationFrame(animationFrameId);
       resizeObserver.disconnect();
       window.removeEventListener("resize", onResize);

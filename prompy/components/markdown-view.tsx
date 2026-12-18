@@ -43,7 +43,10 @@ function Block({ block }: { block: PreviewBlock }) {
           {block.items.map((item, i) => (
             <li key={i}>
               {item.checked !== undefined && (
-                <span className={item.checked ? "co-box is-checked" : "co-box"} />
+                <>
+                  <span className={item.checked ? "co-box is-checked" : "co-box"} aria-hidden="true" />
+                  <span className="sr-only">{item.checked ? "Done: " : "Not done: "}</span>
+                </>
               )}
               <span>
                 <Runs runs={item.inline} />

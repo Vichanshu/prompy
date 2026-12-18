@@ -74,4 +74,11 @@ describe("parsePreview", () => {
     assert.ok(p.type === "paragraph");
     assert.equal(p.inline[0].text, "Hello there\nSecond line");
   });
+
+  it("starts a table right after a line of prose, with no blank line", () => {
+    const blocks = parsePreview("Compare these:\n| A | B |\n| --- | --- |\n| 1 | 2 |");
+    assert.equal(blocks[0].type, "paragraph");
+    assert.ok(blocks[1].type === "table");
+    assert.equal(blocks[1].rows.length, 1);
+  });
 });
