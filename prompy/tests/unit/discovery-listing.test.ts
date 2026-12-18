@@ -37,6 +37,7 @@ const row: CardRow = {
     title: "Decode a client brief",
     summary: "See what's missing.",
     hub: { slug: "work", name: "Work & productivity", imageKey: "observatory.webp", isActive: true },
+    examples: [{ output: "## Summary\n- Missing: budget", outputKind: "text", outputImageUrl: null }],
     tags: [
       { tag: { slug: "planning", name: "planning", kind: "topic" } },
       { tag: { slug: "chatgpt", name: "ChatGPT", kind: "ai_tool" } },
@@ -69,7 +70,7 @@ describe("listing privacy", () => {
   it("builds cards with no field that could carry prompt text", () => {
     const card = toCard(row);
     assert.deepEqual(Object.keys(card).sort(), [
-      "access", "author", "currency", "hub", "id", "isSample", "priceMinor",
+      "access", "author", "currency", "hub", "id", "isSample", "outputPreview", "priceMinor",
       "slug", "starCount", "summary", "tags", "title", "type",
     ]);
     assert.deepEqual(card.tags, [

@@ -5,6 +5,7 @@ import { formatPrice } from "@/lib/config";
 import { AuthorAvatar } from "@/components/profile/author-avatar";
 import { tagHref } from "@/lib/discovery/query";
 import { StarButton, StarTally } from "@/components/star-button";
+import { PromptCardOutput } from "@/components/prompt-card-output";
 
 const FALLBACK_IMAGE = "/images/categories.webp";
 
@@ -23,16 +24,26 @@ export function PromptCard({ prompt, refreshOnStar = false }: { prompt: PromptCa
   );
   return (
     <article className="prompt-card">
-      <Link
-        href={href}
-        className="prompt-card-art"
-        style={{ backgroundImage: `url(${prompt.hub?.image ?? FALLBACK_IMAGE})` }}
-        aria-label={`View ${prompt.title}`}
-      >
-        <span className="art-corner">P / {prompt.type.toUpperCase()}</span>
-        {prompt.isSample && <span className="sample-tag">Sample</span>}
-        <ArrowUpRight className="art-arrow" size={20} />
-      </Link>
+      {prompt.outputPreview ? (
+        <PromptCardOutput
+          href={href}
+          title={prompt.title}
+          type={prompt.type}
+          excerpt={prompt.outputPreview}
+          isSample={prompt.isSample}
+        />
+      ) : (
+        <Link
+          href={href}
+          className="prompt-card-art"
+          style={{ backgroundImage: `url(${prompt.hub?.image ?? FALLBACK_IMAGE})` }}
+          aria-label={`View ${prompt.title}`}
+        >
+          <span className="art-corner">P / {prompt.type.toUpperCase()}</span>
+          {prompt.isSample && <span className="sample-tag">Sample</span>}
+          <ArrowUpRight className="art-arrow" size={20} />
+        </Link>
+      )}
       <div className="prompt-card-body">
         <div className="card-kicker">
           {prompt.hub ? (

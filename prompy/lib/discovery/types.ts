@@ -2,9 +2,9 @@ import type { Access, PromptType } from "@/lib/domain";
 import type { AvatarView } from "@/lib/profiles/avatar";
 
 /**
- * Everything a discovery card shows. Built only from public listing metadata:
- * there is deliberately no field for prompt text, so a card can never carry a
- * paid prompt's locked body.
+ * Everything a discovery card shows. Built only from public listing metadata
+ * and a saved example's public output: there is deliberately no field for the
+ * prompt text, so a card can never carry a paid prompt's locked body.
  */
 export type PromptCardData = {
   id: string;
@@ -37,6 +37,11 @@ export type PromptCardData = {
   };
   /** Synthetic demo content; always labelled on the card. */
   isSample: boolean;
+  /**
+   * The start of the prompt's first saved text example (public by design, also
+   * for paid prompts), or null when it has none. Never the prompt body.
+   */
+  outputPreview: string | null;
 };
 
 /** A tag as shown on cards and pages: its name and the slug its page uses. */

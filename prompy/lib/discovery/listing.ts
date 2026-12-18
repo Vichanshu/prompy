@@ -12,6 +12,7 @@ import type { Prisma } from "@/lib/generated/prisma/client";
 import { avatarView, authorProfileSelect } from "@/lib/profiles/avatar";
 import { authorHref } from "@/lib/profiles/links";
 import { hubImage } from "./hub-art";
+import { clipExcerpt } from "./output-preview";
 import { initials, type BrowseCursor, type BrowseFilters, type ListingSort } from "./query";
 import type { PromptCardData } from "./types";
 
@@ -134,6 +135,14 @@ export const cardSelect = {
       tags: {
         select: { tag: { select: { slug: true, name: true, kind: true } } },
       },
+      // The first saved example of the main prompt. Examples are always public
+      // (even for paid prompts); the card only uses it when it is text.
+      examples: {
+        where: { variantId: null },
+        orderBy: { position: "asc" },
+        take: 1,
+        select: { output: true, outputKind: true, outputImageUrl: true },
+      },
     },
   },
 } satisfies Prisma.PromptSelect;
@@ -172,5 +181,15 @@ export function toCard(row: CardRow, cloudName?: string): PromptCardData {
       official: profile?.isOfficial ?? false,
     },
     isSample: row.isSeed,
+    outputPreview: textExcerpt(revision?.examples[0]),
   };
+}
+
+/** Text examples only: code, image and website outputs get no card preview yet. */
+function textExcerpt(
+  example: { output: string; outputKind: string | null; outputImageUrl: string | null } | undefined,
+): string | null {
+  if (!example) return null;
+  if (example.outputKind !== null && example.outputKind !== "text") return null;
+  return clipExcerpt(example.output);
 }

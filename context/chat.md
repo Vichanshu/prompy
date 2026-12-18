@@ -635,3 +635,27 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   both views are select-only; the role still has no access to `revision_test`; the append-only
   trigger is enabled; the role writes only the eight `admin_*` login tables. The drift check
   showed only the unrelated payment-gateway changes.
+
+## 2026-12-16 (issue #13, responsive design, accessibility & UI polish)
+
+- Planned and implemented Issue #13 in `prompy/`:
+  - Hero (`TerrainContour`): removed top/bottom bars, "Pulse the map", and "A map of possibilities" card; styled with large editorial typography (`76px`/`86px`), light frosted glass (`50%` / `6px` blur), orbital hairline accent, elevated eyebrow pill, quick-topic pills (`Study`, `Coding`, `Productivity`, `Creative`) linking to real hubs/searches, `"See how it works"` anchor to `#how-it-works`, and `prefers-reduced-motion` static canvas handling.
+  - Footer (`SiteFooter` & `app/page.tsx`): removed `.closing-section` above the footer, cleaned stale `"prototype"` copy, and added a full-bleed unrounded `75svh` dark-ink signature banner below the footer containing only the oversized `prompy.` wordmark.
+  - Navigation & accessibility (`layout.tsx`, `SiteHeader`): added a keyboard skip link (`#main-content`), `aria-current="page"`, `Escape`-to-close mobile drawer with focus return, arrow/Home/End menu navigation, and mobile/tablet access to "Share a prompt" and "Sign in".
+  - Discovery & UI primitives (`DesignerSelect`, `ConfirmDialog`, `HubScroller`, `MobileFilterShell`): replaced all native `<select>` dropdowns and `window.confirm` dialogs, hid OS hub scrollbars behind edge fades and scroll buttons, and collapsed mobile browse filters behind a toggle.
+  - Prompt detail (`PromptDetailView`, `DetailPanels`, `ReportListing`): swapped "At a glance" to the left and "What to know" to the right, added accessible mobile `Prompt | Example output` tabs below `760px`, and moved reporting into a compact non-blocking anchored popover next to the trigger button.
+  - Loaders, skeletons & curvature: added `EngravedLoader` (`prompy.` SVG with `useId` clip paths and reduced-motion static fallback) on focused routes, added warm layout-matching `loading.tsx` skeletons across routes, updated stale dashboard empty states to `EmptyState`, and unified rounded border-radius tokens.
+
+- 2026-12-17: Rebuilt the landing hero (`TerrainContour`, `styles/hero.css`) to match the owner's design image: measured positions at 1672px, flat layout, halftone rings, orbit ornaments. Kept the animated dotted map. Header (72px, 'Sign in') was not changed and differs from the design's taller signed-in header.
+- 2026-12-17: Added the hand-drawn "How Prompy Works" story under the hero; also fixed the contour canvas breakpoint to match the stylesheet at 1024px.
+- 2026-12-17: Story made vertical with scroll-in drawing and a female character.
+- 2026-12-17: Story polished with colour and richer animation.
+- 2026-12-17: Story switched back to a horizontal three-panel strip.
+- 2026-12-17: Restyled the story into site-style cards and section heading; muted the illustration palette.
+- 2026-12-17: Story stacks vertically (down arrows) at 900px and below instead of swiping.
+- 2026-12-17: Footer signature banner (`SiteFooter`, `styles/shell.css`, `styles/responsive.css`) simplified to `75svh` on desktop (scaling cleanly across tablet/mobile/landscape heights and using container-query sizing `22.5cqw` down to `320px`) showing only `prompy.` with unified `#1c251a` footer background and synchronized sheen/float/dot-pulse animation (with the `prompy` word and `.` dot split into sibling spans so `-webkit-background-clip: text` does not render a stray white dot on the left edge, and disabled cleanly under `prefers-reduced-motion`); `.footer-last` stays visible below `1100px` as a responsive CTA row/stack, mobile footer links meet touch comfort (`40px`), and dark-surface focus outlines use `#8fb2ff`.
+
+- 2026-12-17: Prompt cards now preview the real text example output (paid cards too), card size unchanged; non-text outputs deliberately left for later.
+- 2026-12-17: Detail page shows formatted example output and sample input (shared MarkdownView).
+- 2026-12-17: Added copy buttons for sample input and example output.
+- 2026-12-17: Consistency pass: creator Preview and website notes use MarkdownView; Copy output only on text examples.

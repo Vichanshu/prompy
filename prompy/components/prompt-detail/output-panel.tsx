@@ -1,6 +1,7 @@
 import type { DetailExample, PromptDetail, PromptVersion } from "@/lib/prompt-detail/types";
 import { versionLabel } from "./model-select";
 import { outputKindLabel, outputRenderers } from "./outputs";
+import { CopyButton } from "./copy-button";
 import { VisitButton } from "./visit-button";
 
 /** Right panel: the selected version's example output, rendered by its kind. */
@@ -28,7 +29,17 @@ export function OutputPanel({
           </span>
           <h2 id="output-panel-title">Example output</h2>
         </div>
-        {example?.visitUrl && <VisitButton href={example.visitUrl} />}
+        <div className="panel-actions">
+          {example && example.kind === "text" && example.output.trim() && (
+            <CopyButton
+              key={example.id}
+              text={example.output}
+              label="Copy output"
+              what="Example output"
+            />
+          )}
+          {example?.visitUrl && <VisitButton href={example.visitUrl} />}
+        </div>
       </div>
       {examples.length > 1 && (
         <div className="example-tabs" role="group" aria-label="Examples">

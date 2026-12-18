@@ -67,6 +67,7 @@
   height: 100%;
   padding: 18px;
   border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
   background: var(--light);
 }
 a.stat-tile:hover {

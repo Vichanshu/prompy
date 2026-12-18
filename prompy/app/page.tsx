@@ -1,11 +1,9 @@
 import TerrainContour from "@/components/ui/terrain-contour";
+import { HowItWorksStory } from "@/components/home/how-it-works-story";
 import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
-  Compass,
-  Sparkles,
 } from "lucide-react";
 import { connection } from "next/server";
 import { collections } from "@/lib/catalog";
@@ -45,9 +43,11 @@ async function loadHomeData(): Promise<{
 
 export default async function Home() {
   const { featured, hubs, creators } = await loadHomeData();
+  const hubSlugs = hubs.map((hub) => hub.slug);
   return (
     <main>
-      <TerrainContour />
+      <TerrainContour hubSlugs={hubSlugs} />
+      <HowItWorksStory />
       <section className="section site-shell">
         <div className="section-heading">
           <div>
@@ -100,45 +100,6 @@ export default async function Home() {
           </div>
         </div>
       </section>
-      <section className="section site-shell">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">HOW PROMPY WORKS</span>
-            <h2>
-              See the result before you begin<em>.</em>
-            </h2>
-          </div>
-        </div>
-        <div className="steps-grid">
-          <div>
-            <Compass size={25} />
-            <span>01 / DISCOVER</span>
-            <h3>Describe the task</h3>
-            <p>
-              Search in everyday language or browse a hub. You do not need to
-              know prompt jargon.
-            </p>
-          </div>
-          <div>
-            <BookOpen size={25} />
-            <span>02 / PREVIEW</span>
-            <h3>Read the example</h3>
-            <p>
-              Compare the prompt with a saved example output and the sample
-              input behind it.
-            </p>
-          </div>
-          <div>
-            <Sparkles size={25} />
-            <span>03 / MAKE IT YOURS</span>
-            <h3>Adapt and use</h3>
-            <p>
-              Copy a free prompt or keep your own ideas in a personal space when
-              you are ready.
-            </p>
-          </div>
-        </div>
-      </section>
       <section className="feature-strip">
         <div className="site-shell feature-strip-inner">
           <div>
@@ -180,15 +141,6 @@ export default async function Home() {
           </div>
         </section>
       )}
-      <section className="closing-section">
-        <div className="site-shell">
-          <span className="eyebrow">A BETTER WAY TO BEGIN</span>
-          <h2>Your next good idea starts here.</h2>
-          <Link href="/explore" className="button button-light">
-            Explore Prompy <ArrowRight size={17} />
-          </Link>
-        </div>
-      </section>
     </main>
   );
 }
