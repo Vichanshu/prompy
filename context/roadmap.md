@@ -65,7 +65,7 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 | 52 | Overview dashboard from real data | C Search and jobs | P1 | PR open (no migration: counts read the existing admin views; users, content, reports, search and jobs tiles, sign-in mix and status bars, a samples switch, role-based sections; every number tested against a direct SQL count) |
 | 53 | Reports moderation queue | D Trust | P1 | Done (PR 79 merged) (migration `20261217010000_admin_reports_queue` applied to production 2026-12-17: queue, report page, resolve and bulk-dismiss functions; built against test reports, real ones arrive with #17) |
 | 54 | Record prompt tests for Reviewed and Tested labels | D Trust | P2 | PR open (migration `20261217020000_admin_test_records` applied to production 2026-12-17: append-only test records, label views and one audited function; the app shows the labels with #18) |
-| 55 | Orders, entitlements and purchase history | E Commerce | P1 | #15 (live data) |
+| 55 | Orders, entitlements and purchase history | E Commerce | P1 | PR open (migration `20261217060000_admin_orders`, test branch only until approved: orders list with status tabs and filters, order page with payments, refunds and webhook events, admin-only revoke with step-up, purchase history on the user page, sales on the prompt page, real overview tile) |
 | 56 | Payment, refund and webhook logs | E Commerce | P1 | #15 |
 | 57 | Security signals and staff sign-in monitoring | F Security | P2 | #43 |
 | 58 | Security review and production launch checklist | F Security | P0 | before production |

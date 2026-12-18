@@ -9,6 +9,7 @@ import { LIMITS_WRITE, STEP_UP_SECONDS } from "../auth/policy";
 import { withParam } from "../redirect";
 import { reportErrorKey } from "../reports/rules";
 import { testErrorKey } from "../labels/rules";
+import { orderErrorKey } from "../orders/rules";
 import { reviewErrorKey } from "../review/decision";
 import { taxonomyErrorKey } from "../taxonomy/rules";
 import { userErrorKey } from "../users/actions";
@@ -29,7 +30,7 @@ const realDeps: Deps = {
   },
   allowWrite: (adminUserId) => withinLimit("admin-write", adminUserId, LIMITS_WRITE),
   mapError(error) {
-    const key = reviewErrorKey(error) ?? userErrorKey(error) ?? taxonomyErrorKey(error) ?? reportErrorKey(error) ?? testErrorKey(error) ?? staffErrorKey(error);
+    const key = reviewErrorKey(error) ?? userErrorKey(error) ?? taxonomyErrorKey(error) ?? reportErrorKey(error) ?? testErrorKey(error) ?? orderErrorKey(error) ?? staffErrorKey(error);
     return key === "failed" ? null : { code: key, message: STAFF_ERRORS[key] };
   },
   now: () => new Date(),

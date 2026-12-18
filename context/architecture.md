@@ -95,6 +95,7 @@ Migrations on `main`:
 | `20261217030000_report_rules` | Issue #17: `report_guard` trigger (requires reporter, initial `open` state, details >= 10 chars, non-owner, publicly listed or entitled buyer on owner-archived paid prompt of non-banned creator) and `report_prompt_immutable` (pending Neon test branch & production approval) |
 | `20261217020000_admin_test_records` | Issue #54 (applied to production 2026-12-17): append-only `revision_test` trigger, views `admin_revision_tests` and `admin_revision_labels`, audited `prompy_admin_record_test` |
 | `20261217050000_admin_test_records_bound` | Issue #54 review fixes (applied to production 2026-12-18): records carry `submission_at`, labels count only the current submission, `prompy_admin_record_test` takes the submission time and merges a double submit |
+| `20261217060000_admin_orders` | Issue #55 (test branch only until approved): view `admin_order_webhooks`, three columns appended to `admin_order_overview`, audited `prompy_admin_revoke_entitlement` (admin only, reason chargeback, fraud or staff, stale and own-purchase refusals); no new write grant |
 | `20261217040000_admin_reports_queue_fixes` | Issue #53 review fixes (applied to production 2026-12-17): bulk dismiss leaves out the acting admin's own prompts; `admin_content_matches` returns one row per other prompt with its newest matching title |
 
 ## Authentication and access

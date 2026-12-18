@@ -69,6 +69,7 @@ export const links = {
   reports: () => "/reports",
   search: (job: "pending" | "failed") => `/search${query([["tab", "jobs"], ["job", job]])}`,
   jobs: () => "/jobs",
+  orders: (status: string | null = null) => `/orders${query([["status", status]])}`,
 };
 
 /** The toggle's address: flips samples and keeps nothing else. */

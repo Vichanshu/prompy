@@ -6,6 +6,7 @@ import { INVITE_TTL_HOURS } from "../../auth/policy";
 import { ROLE_LABELS, staffRoleOf, type InvitableRole, type StaffRole } from "../../auth/roles";
 import { TEST_ERRORS } from "../../labels/rules";
 import { PROMPT_ERRORS } from "../../prompts/actions";
+import { ORDER_ERRORS } from "../../orders/rules";
 import { REPORT_ERRORS } from "../../reports/rules";
 import { REVIEW_ERRORS } from "../../review/decision";
 import { SEARCH_ERRORS } from "../../search/run";
@@ -73,6 +74,7 @@ export const STAFF_ERRORS = {
   ...PROMPT_ERRORS,
   ...REPORT_ERRORS,
   ...TEST_ERRORS,
+  ...ORDER_ERRORS,
 } as const;
 export type StaffErrorKey = keyof typeof STAFF_ERRORS;
 
