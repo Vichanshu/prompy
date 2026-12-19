@@ -1,5 +1,7 @@
+import { useState } from "react";
 import type { Access } from "@/lib/domain";
 import { LIMITS } from "@/lib/drafts/limits";
+import { eligibilityMessage, type PaidEligibility } from "@/lib/publishing/eligibility";
 import { Field } from "./fields";
 import type { SectionProps } from "./types";
 
@@ -8,15 +10,18 @@ const CHOICES: { value: Access; title: string; text: string }[] = [
   { value: "paid", title: "Paid", text: "Buyers unlock the full prompt; everyone else sees the example." },
 ];
 
-export function AccessSection({ fields, errors, update }: SectionProps) {
+export function AccessSection({ fields, errors, update, eligibility }: SectionProps & { eligibility: PaidEligibility }) {
+  // A prompt that opened as paid stays selectable; the server decides on save and submit.
+  const [openedPaid] = useState(fields.access === "paid");
+  const paidLocked = !eligibility.allowed && !openedPaid && fields.access !== "paid";
   return (
     <section className="form-card">
       <span className="eyebrow">04 / ACCESS & PRICE</span>
       <h2>Free or paid?</h2>
       <p>
         Your draft stays private. This is the access you intend for when it is
-        published; a reviewer checks it too. Real payments are not connected
-        yet, so nothing can be sold.
+        published; a reviewer checks it too. Buyers pay from their wallet, and
+        you earn the price minus the platform fee.
       </p>
       <div className="choice-grid" role="radiogroup" aria-label="Access">
         {CHOICES.map((choice) => (
@@ -28,6 +33,7 @@ export function AccessSection({ fields, errors, update }: SectionProps) {
               type="radio"
               name="access"
               checked={fields.access === choice.value}
+              disabled={choice.value === "paid" && paidLocked}
               onChange={() => update({ access: choice.value })}
             />
             <b>{choice.title}</b>
@@ -35,6 +41,7 @@ export function AccessSection({ fields, errors, update }: SectionProps) {
           </label>
         ))}
       </div>
+      {!eligibility.allowed && <p role="note">{eligibilityMessage(eligibility)}</p>}
       {fields.access === "paid" && (
         <Field label="Price in rupees" required hint="whole rupees" error={errors.price}>
           <input

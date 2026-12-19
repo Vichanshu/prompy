@@ -46,6 +46,9 @@ after(async () => {
   await db.$disconnect();
 });
 
+// These tests are about other rules; the paid-listing limit has its own (paid-eligibility.test.ts).
+process.env.PAID_MIN_PROMPTS = "0";
+
 describe("drafts against the database", () => {
   let id = "";
 

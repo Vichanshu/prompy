@@ -42,7 +42,7 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | 85 | Wallet: ledger and balances | Payments, Backend | PR 94 open (branch `wallet-ledger`; migration `20261219000000_wallet_ledger` applied to the main Neon branch with the owner's approval) |
 | 86 | Wallet: top-up through the gateway | Payments | PR 95 open (branch `wallet-topup`; migration `20261219010000_wallet_topup` applied to the main Neon branch with the owner's approval) |
 | 87 | Wallet: buy paid prompts with the balance | Payments | PR open (branch `wallet-purchase`, no migration) |
-| 88 | Limit who can publish paid prompts | Full stack | Not started |
+| 88 | Limit who can publish paid prompts | Full stack | PR open (branch `paid-listing-limit`, no migration; admin view of eligibility moved to #93) |
 | 89 | Creator payout details (manual payouts) | Payments, Security | Not started |
 | 90 | Withdrawal requests and manual payment | Payments, Admin | Not started |
 | 91 | Legal and gateway approvals before real money | Payments | Open |

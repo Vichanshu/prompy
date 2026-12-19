@@ -18,6 +18,7 @@ import { stageOf } from "@/lib/library/types";
 import type { DraftValues } from "@/lib/drafts/validation";
 import { publicPromptWhere } from "@/lib/discovery/listing";
 import { serverEnv } from "./env";
+import { readPaidEligibility, requirePaidEligibility } from "./paid-eligibility";
 import { lockOwnedPrompt } from "./prompt-lock";
 import { HttpError } from "./http-error";
 
@@ -67,6 +68,7 @@ export async function createDraft(
           },
           select: { id: true, revisions: { select: { id: true } } },
         });
+        if (values.access === "paid") await requirePaidEligibility(ownerId, tx);
         await applyValues(tx, prompt.id, prompt.revisions[0]!.id, values);
         return readOwned(tx, ownerId, prompt.id);
       // Requests for one owner queue on the lock above, so the time limit
@@ -92,6 +94,8 @@ export async function updateDraft(
     if (expectedRevisionId && target.revisionId !== expectedRevisionId.toLowerCase()) {
       throw new HttpError(409, "This prompt changed in another tab or window. Reload to see the latest version.");
     }
+    // Asked only when the price is first set: a draft already marked paid keeps saving, and submission checks it.
+    if (values.access === "paid" && target.access !== "paid") await requirePaidEligibility(ownerId, tx);
     await applyValues(tx, target.promptId, target.revisionId, values, target.isUpdate);
     return readOwned(tx, ownerId, promptId);
   });
@@ -133,7 +137,8 @@ export async function listOwnDrafts(ownerId: string, limit: number = LIMITS.draf
  * Tags that only other people's drafts use are never offered.
  */
 export async function listEditorOptions(ownerId: string) {
-  const [hubs, tags] = await Promise.all([
+  const [paid, hubs, tags] = await Promise.all([
+    readPaidEligibility(ownerId),
     db.hub.findMany({
       where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -152,6 +157,7 @@ export async function listEditorOptions(ownerId: string) {
     }),
   ]);
   return {
+    paid,
     hubs,
     aiTools: tags.filter((tag) => tag.kind === "ai_tool").map((tag) => tag.name),
     topics: tags.filter((tag) => tag.kind !== "ai_tool").map((tag) => tag.name),
@@ -168,13 +174,14 @@ async function findEditable(tx: Tx, ownerId: string, promptId: string) {
     select: {
       id: true,
       status: true,
+      access: true,
       publishedRevisionId: true,
       archivedByStaff: true,
       revisions: {
         where: { state: { in: [...EDITABLE_REVISION_STATES] } },
         orderBy: { version: "desc" },
         take: 1,
-        select: { id: true },
+        select: { id: true, proposedAccess: true },
       },
     },
   });
@@ -188,7 +195,8 @@ async function findEditable(tx: Tx, ownerId: string, promptId: string) {
   if (!revision || !(isUpdate || (EDITABLE_STATUSES as readonly string[]).includes(prompt.status))) {
     throw new HttpError(409, "This prompt can't be edited here.");
   }
-  return { promptId: prompt.id, revisionId: revision.id, isUpdate };
+  const access = isUpdate ? (revision.proposedAccess ?? prompt.access) : prompt.access;
+  return { promptId: prompt.id, revisionId: revision.id, isUpdate, access };
 }
 
 /** Writes every editable part of a draft. Runs inside the caller's transaction. */

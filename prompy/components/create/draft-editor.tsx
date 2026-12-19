@@ -83,7 +83,7 @@ export function DraftEditor({
                   <FoundationsSection {...sectionProps} options={options} />
                   <PromptSection {...sectionProps} />
                   <ExampleSection {...sectionProps} options={options} />
-                  <AccessSection {...sectionProps} />
+                  <AccessSection {...sectionProps} eligibility={options.paid} />
                 </>
               )}
             </EditorTabs>
