@@ -51,10 +51,11 @@ type PreparedOrder = {
   providerOrderId: string | null;
 };
 
-export async function startCheckout(buyerId: string, promptId: unknown): Promise<CheckoutStart> {
+export async function startCheckout(buyerId: string, requestedId: unknown): Promise<CheckoutStart> {
   const payments = getActivePayments();
   if (!payments) throw new HttpError(503, "Purchases are not open yet.");
-  if (typeof promptId !== "string" || !UUID.test(promptId)) throw new HttpError(404, "That prompt is not available.");
+  if (typeof requestedId !== "string" || !UUID.test(requestedId)) throw new HttpError(404, "That prompt is not available.");
+  const promptId = requestedId.toLowerCase();
   const origin = serverEnv.authUrl;
   if (!origin) throw new HttpError(503, "Purchases are not open yet.");
 

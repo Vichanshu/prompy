@@ -46,7 +46,8 @@ export type RefusalCode =
   | "amount_mismatch"
   | "buyer_deleted"
   | "payment_conflict"
-  | "order_not_payable";
+  | "order_not_payable"
+  | "second_payment";
 
 type LockedOrder = {
   id: string;
@@ -146,7 +147,12 @@ export async function recordPayment(tx: Tx, providerId: string, payment: Normali
     return refused("payment_conflict");
   }
 
-  if (order.status === "paid") return { outcome: "unchanged" };
+  if (order.status === "paid") {
+    if (existing) return { outcome: "unchanged" };
+    // A different payment on an order that was already paid: money was taken twice. It is kept on record for staff.
+    await audit(tx, "payment.second_capture", order.id, { provider: providerId, paymentId: payment.providerPaymentId });
+    return refused("second_payment");
+  }
   if (!["created", "attempted", "cancelled", "expired"].includes(order.status)) return refused("order_not_payable");
 
   await tx.purchaseOrder.update({ where: { id: order.id }, data: { status: "paid", paidAt: new Date() } });

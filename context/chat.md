@@ -711,3 +711,4 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   admin role; the role still runs the same 35 definer functions and writes only the eight `admin_*`
   login tables. The drift check shows only the `wallet_topup` table from another branch's migration,
   which this branch does not contain.
+- CodeRabbit reviewed PR 95; fixed closed-order rechecks, provider re-confirmation, lock key spelling, second-capture flagging, the wallet limit, test env loading and the cutover rule.

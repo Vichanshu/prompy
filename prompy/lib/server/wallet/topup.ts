@@ -10,6 +10,7 @@ import { logServerError } from "../log";
 import { recordPayment } from "../payments/record";
 import { PAYMENT_TX } from "../payments/transaction";
 import { addToWindow } from "../rate-limit";
+import { lockWallet } from "./ledger";
 
 /**
  * Starting and checking a wallet top-up. The browser sends only an amount;
@@ -34,10 +35,7 @@ export async function startTopUp(userId: string, amountMinor: unknown): Promise<
     throw new HttpError(429, "Too many top-up attempts. Try again later.");
   }
 
-  const topUp = await db.walletTopUp.create({
-    data: { userId, amountMinor, currency: topUpPolicy.currency, provider: payments.provider.id },
-    select: { id: true, createdAt: true },
-  });
+  const topUp = await createWithinLimit(userId, amountMinor, payments.provider.id);
   try {
     const order = await payments.provider.createOrder({
       orderId: topUp.id,
@@ -57,6 +55,31 @@ export async function startTopUp(userId: string, amountMinor: unknown): Promise<
     }
     throw new HttpError(502, "Payments are unavailable right now. Try again in a moment.");
   }
+}
+
+/**
+ * Records the top-up only if the wallet can hold it, counting other top-ups
+ * that can still be paid. Checked before any money is taken: a payment the
+ * provider accepted is always credited. The wallet lock keeps the sum steady.
+ */
+async function createWithinLimit(userId: string, amountMinor: number, provider: string) {
+  return db.$transaction(async (tx) => {
+    const wallet = await lockWallet(tx, userId);
+    const payable = await tx.walletTopUp.aggregate({
+      where: { userId, paidAt: null, createdAt: { gt: new Date(Date.now() - paymentPolicy.orderTtlMinutes * 60_000) } },
+      _sum: { amountMinor: true },
+    });
+    if (Math.max(0, wallet.spendMinor) + (payable._sum.amountMinor ?? 0) + amountMinor > topUpPolicy.maxBalanceMinor) {
+      throw new HttpError(
+        409,
+        `A wallet can hold up to ₹${topUpPolicy.maxBalanceMinor / 100} of added money, including payments still open.`,
+      );
+    }
+    return tx.walletTopUp.create({
+      data: { userId, amountMinor, currency: topUpPolicy.currency, provider },
+      select: { id: true, createdAt: true },
+    });
+  }, PAYMENT_TX);
 }
 
 /** The user's own top-up, or 404 (also for someone else's). */

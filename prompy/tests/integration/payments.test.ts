@@ -188,6 +188,14 @@ describe("recordPayment", () => {
     assert.equal(await db.auditLog.count({ where: { action: "payment.duplicate_purchase", targetId: second } }), 1);
   });
 
+  it("flags a second captured payment on a paid order and keeps it on record", async () => {
+    await cleanOrders();
+    const orderId = await newOrder();
+    await record(payment(orderId));
+    assert.deepEqual(await record(payment(orderId)), { outcome: "refused", code: "second_payment" });
+    assert.equal(await db.payment.count({ where: { orderId, status: "captured" } }), 2);
+  });
+
   it("ignores pending attempts", async () => {
     await cleanOrders();
     const orderId = await newOrder();

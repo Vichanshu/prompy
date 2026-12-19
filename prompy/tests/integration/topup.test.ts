@@ -1,13 +1,25 @@
+import { config } from "dotenv";
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { db } from "@/lib/db";
 import type { PaymentProvider } from "@/lib/payments/provider";
 import type { NormalizedEvent, NormalizedPayment } from "@/lib/payments/types";
-import { recordPayment } from "@/lib/server/payments/record";
-import { PAYMENT_TX } from "@/lib/server/payments/transaction";
-import { processWebhook } from "@/lib/server/payments/webhook";
-import { getBalances } from "@/lib/server/wallet/ledger";
-import { getTopUp } from "@/lib/server/wallet/topup";
+
+config({ path: ".env.local", quiet: true });
+config({ quiet: true });
+// Throwaway gateway settings: the limit is checked before the gateway is called.
+process.env.PAYMENT_PROVIDER = "cashfree";
+process.env.CASHFREE_CLIENT_ID = "test-id";
+process.env.CASHFREE_CLIENT_SECRET = "test-secret";
+process.env.CASHFREE_ENV = "sandbox";
+process.env.BETTER_AUTH_URL ||= "http://localhost:3000";
+delete process.env.VERCEL_ENV;
+
+const { db } = await import("@/lib/db");
+const { recordPayment } = await import("@/lib/server/payments/record");
+const { PAYMENT_TX } = await import("@/lib/server/payments/transaction");
+const { processWebhook } = await import("@/lib/server/payments/webhook");
+const { getBalances } = await import("@/lib/server/wallet/ledger");
+const { getTopUp, startTopUp } = await import("@/lib/server/wallet/topup");
 
 const run = `topup-${process.pid}-${process.hrtime.bigint()}`;
 const users: string[] = [];
@@ -76,6 +88,13 @@ describe("wallet top-up", () => {
       assert.equal((await getBalances(user)).spendMinor, 0, `disputeFirst=${disputeFirst}`);
       assert.equal((await getTopUp(user, id)).reversed, true);
     }
+  });
+
+  it("refuses a top-up the wallet could not hold, before any payment", async () => {
+    const user = await newUser();
+    await db.walletTopUp.create({ data: { userId: user, amountMinor: 9_000_000, provider: "cashfree" } });
+    await assert.rejects(startTopUp(user, 2_000_000), { status: 409 });
+    assert.equal(await db.walletTopUp.count({ where: { userId: user } }), 1);
   });
 
   it("keeps a top-up private and its amount fixed", async () => {
