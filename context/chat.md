@@ -738,6 +738,11 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - CodeRabbit reviewed PR 109; fixed the lost-response message, how top-up reservations are released, dispute attribution for top-ups and the payments section of the architecture notes.
 - Owner merged PRs 95 and 109 and asked for the next step: built the paid-listing limit (issue #88).
 - CodeRabbit reviewed PR 113; a paid prompt keeps its exemption across editor tabs and when an update goes free and back to paid.
+- Owner asked for a loading state while a profile photo uploads and a check of avatar upload on
+  production. Built the loading state in Settings. The Cloudinary key was refused with 403 (missing
+  `create` permission); the owner fixed its role the same day. Checked after that: a real upload,
+  display, reload and removal work on a local build with a Neon test branch, and production recorded
+  a successful photo upload (later removed by its owner).
 
 ## 2026-12-19 (issue #96, first-party analytics)
 

@@ -217,8 +217,22 @@
   gap: 18px;
 }
 .avatar-picker .profile-avatar-card {
+  position: relative;
   justify-self: start;
   margin: 6px 0 4px 6px;
+}
+.avatar-upload-overlay {
+  position: absolute;
+  inset: 9px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  border-radius: 20px;
+  background: #191e12b8;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
 }
 .avatar-picker-actions {
   display: flex;

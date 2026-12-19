@@ -457,7 +457,7 @@ Template: `prompy/.env.example`.
 | `RESEND_API_KEY`, `EMAIL_FROM` | Alternative email delivery |
 | `AUTH_RATE_LIMIT` | Set to `off` only for local load testing |
 | `SHOW_SAMPLE_CONTENT` | Show seeded samples (default on in dev, off in production) |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Avatar uploads (PR #29); never `NEXT_PUBLIC_` |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Avatar uploads (PR #29); never `NEXT_PUBLIC_`. The key needs a Cloudinary role that can create and delete media; without it uploads fail with "The photo could not be uploaded" |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` | Workers AI embeddings for hybrid search (issue #9, free plan); without both, search is keyword-only and says so |
 | `SEARCH_SEMANTIC` | Optional; `off` forces keyword-only search |
 | `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` (daily, `prompy/vercel.json`). Each run of that route (and of `npm run search:index`) is recorded in `cron_run` (issue #51); recording never fails the run |
