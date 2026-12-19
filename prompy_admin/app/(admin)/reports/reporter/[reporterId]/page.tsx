@@ -10,6 +10,7 @@ import { requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { reporterOpenReports } from "@/lib/server/reports";
 import { bulkDismissAction } from "../../actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Dismiss reports from one reporter", referrer: "no-referrer" };
 
@@ -53,7 +54,7 @@ export default async function ReporterReportsPage({ params, searchParams }: { pa
               <span>Note for the record (required, up to {NOTE_MAX} characters)</span>
               <textarea name="note" rows={3} maxLength={NOTE_MAX} required />
             </label>
-            <div className="actions"><button type="submit" className="button">Dismiss these {reports.length} report{reports.length === 1 ? "" : "s"}</button></div>
+            <div className="actions"><SubmitButton>Dismiss these {reports.length} report{reports.length === 1 ? "" : "s"}</SubmitButton></div>
           </form>
         </>
       ) : <p className="muted">This reporter has no open reports.</p>}

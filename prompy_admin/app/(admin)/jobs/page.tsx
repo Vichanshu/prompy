@@ -7,6 +7,8 @@ import { formatDateTime } from "@/lib/format";
 import { countLines, JOB_NAMES, JOB_PAGE_SIZE, jobQuery, missedState, parseJobFilters, RUN_STATES, STATE_LABEL, TRIGGER_LABEL, TRIGGERS, MISSED_AFTER_HOURS } from "@/lib/jobs/rules";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { jobSummary, listRuns, queueOverview } from "@/lib/server/jobs";
+import { SubmitButton } from "@/components/submit-button";
+import { FilterForm } from "@/components/filter-form";
 
 export const metadata: Metadata = { title: "Cron and jobs" };
 
@@ -66,14 +68,14 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       </div>
 
       <h2>Run history</h2>
-      <form method="get" className="filters">
+      <FilterForm>
         <label className="field"><span>Job</span><select name="job" defaultValue={filters.job ?? ""}><option value="">Any</option>{JOB_NAMES.map((j) => <option key={j} value={j}>{j}</option>)}</select></label>
         <label className="field"><span>Started by</span><select name="trigger" defaultValue={filters.trigger ?? ""}><option value="">Any</option>{TRIGGERS.map((t) => <option key={t} value={t}>{triggerLabel(t)}</option>)}</select></label>
         <label className="field"><span>State</span><select name="state" defaultValue={filters.state ?? ""}><option value="">Any</option>{RUN_STATES.map((s) => <option key={s} value={s}>{stateLabel(s)}</option>)}</select></label>
         <label className="field"><span>From (UTC)</span><input type="date" name="from" defaultValue={filters.fromText} /></label>
         <label className="field"><span>To (UTC)</span><input type="date" name="to" defaultValue={filters.toText} /></label>
-        <button type="submit" className="button">Filter</button>
-      </form>
+        <SubmitButton pendingText="Loading…">Filter</SubmitButton>
+      </FilterForm>
       <div className="table-wrap">
         <table className="table">
           <thead><tr><th scope="col">Started</th><th scope="col">Job</th><th scope="col">Started by</th><th scope="col">State</th><th scope="col">Took</th><th scope="col">What it did</th></tr></thead>

@@ -14,6 +14,7 @@ import { formatDateTime, formatMoney } from "@/lib/format";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { getDetail, getReviewContext, readBodies, type BodyPart } from "@/lib/server/review";
 import { approveAction, rejectAction, requestChangesAction } from "../actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Review a prompt", referrer: "no-referrer" };
 
@@ -288,9 +289,9 @@ export default async function ReviewPage({
               <span>Note to the author (optional)</span>
               <textarea name="note" rows={3} maxLength={NOTE_MAX} />
             </label>
-            <button type="submit" className="button">
+            <SubmitButton>
               {detail.promptStatus === "archived" ? "Approve" : "Approve and publish"}
-            </button>
+            </SubmitButton>
           </form>
 
           <form action={requestChangesAction} className="form decision">
@@ -305,9 +306,9 @@ export default async function ReviewPage({
               <span>Internal note (staff only, optional)</span>
               <textarea name="internalNote" rows={2} maxLength={NOTE_MAX} />
             </label>
-            <button type="submit" className="button">
+            <SubmitButton>
               Send back
-            </button>
+            </SubmitButton>
           </form>
 
           <form action={rejectAction} className="form decision">
@@ -325,9 +326,9 @@ export default async function ReviewPage({
             <label className="check">
               <input type="checkbox" name="confirm" value="yes" required /> I understand a rejection is final.
             </label>
-            <button type="submit" className="button danger-button">
+            <SubmitButton className="button danger-button">
               Reject
-            </button>
+            </SubmitButton>
           </form>
         </div>
       )}

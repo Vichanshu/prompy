@@ -10,6 +10,8 @@ import { formatDateTime } from "@/lib/format";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { listAudit, listAuditActions, listAuthEvents } from "@/lib/server/audit";
 import { ExportForm } from "./export-form";
+import { SubmitButton } from "@/components/submit-button";
+import { FilterForm } from "@/components/filter-form";
 
 export const metadata: Metadata = { title: "Audit log" };
 
@@ -50,7 +52,7 @@ async function Actions({ staffId, seesAll, canExport, params, filters, base }: {
   const [{ rows, next }, actions] = await Promise.all([listAudit(staffId, filters, after), listAuditActions(staffId)]);
   return (
     <>
-      <form method="get" className="filters">
+      <FilterForm>
         {seesAll ? (
           <label className="field">
             <span>Who (handle or id)</span>
@@ -84,10 +86,10 @@ async function Actions({ staffId, seesAll, canExport, params, filters, base }: {
           <span>To (UTC)</span>
           <input type="date" name="to" defaultValue={filters.toText} />
         </label>
-        <button type="submit" className="button">
+        <SubmitButton pendingText="Loading…">
           Filter
-        </button>
-      </form>
+        </SubmitButton>
+      </FilterForm>
 
       {canExport ? (
         <ExportForm filters={{ actor: filters.actor ?? "", action: filters.action ?? "", targetType: filters.targetType ?? "", targetId: filters.targetId ?? "", from: filters.fromText, to: filters.toText }} />
@@ -156,7 +158,7 @@ async function SignInEvents({ staffId, params, filters }: { staffId: string; par
 
   return (
     <>
-      <form method="get" className="filters">
+      <FilterForm>
         <input type="hidden" name="tab" value="sign-in" />
         <label className="field">
           <span>Event</span>
@@ -181,10 +183,10 @@ async function SignInEvents({ staffId, params, filters }: { staffId: string; par
           <span>To (UTC)</span>
           <input type="date" name="to" defaultValue={filters.toText} />
         </label>
-        <button type="submit" className="button">
+        <SubmitButton pendingText="Loading…">
           Filter
-        </button>
-      </form>
+        </SubmitButton>
+      </FilterForm>
       <div className="table-wrap">
         <table className="table">
           <thead>

@@ -9,6 +9,8 @@ import { messageFor } from "@/lib/review/decision";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { anyOrders, listOrders, statusCounts } from "@/lib/server/orders";
+import { SubmitButton } from "@/components/submit-button";
+import { FilterForm } from "@/components/filter-form";
 
 export const metadata: Metadata = { title: "Orders" };
 
@@ -49,7 +51,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         ))}
       </nav>
 
-      <form method="get" className="filters">
+      <FilterForm>
         {filters.status ? <input type="hidden" name="status" value={filters.status} /> : null}
         {filters.paidFrom ? <input type="hidden" name="paidFrom" value={filters.paidFrom} /> : null}
         <label className="field"><span>Buyer (handle or id)</span><input type="text" name="buyer" defaultValue={filters.buyer} maxLength={80} /></label>
@@ -57,9 +59,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         <label className="field"><span>Provider order id</span><input type="text" name="ref" defaultValue={filters.ref} maxLength={80} /></label>
         <label className="field"><span>From (UTC)</span><input type="date" name="from" defaultValue={filters.from ?? ""} /></label>
         <label className="field"><span>To (UTC)</span><input type="date" name="to" defaultValue={filters.to ?? ""} /></label>
-        <button type="submit" className="button">Filter</button>
+        <SubmitButton pendingText="Loading…">Filter</SubmitButton>
         <Link href={`/orders${filters.status ? `?status=${filters.status}` : ""}${filters.status && filters.paidFrom ? `&paidFrom=${filters.paidFrom}` : filters.paidFrom ? `?paidFrom=${filters.paidFrom}` : ""}`} className="link-button">Clear</Link>
-      </form>
+      </FilterForm>
 
       <div className="table-wrap">
         <table className="table">

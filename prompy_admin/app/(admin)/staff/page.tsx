@@ -9,6 +9,7 @@ import { hasFreshCode, requireStaff } from "@/lib/server/auth/staff";
 import { messageFor } from "@/lib/review/decision";
 import { listStaff, STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { changeRoleAction, inviteStaffAction, removeStaffAction, reissueInviteAction, revokeSessionsAction, setLoginDisabledAction } from "./actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Staff" };
 
@@ -70,9 +71,9 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
             ))}
           </select>
         </label>
-        <button type="submit" className="button" disabled={!fresh}>
+        <SubmitButton disabled={!fresh}>
           Send invite
-        </button>
+        </SubmitButton>
       </form>
       <p className="muted small">The person needs a Prompy account with a verified email first.</p>
 
@@ -115,9 +116,9 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
                         <form action={setLoginDisabledAction}>
                           <input type="hidden" name="target" value={member.prompyUserId} />
                           <input type="hidden" name="disabled" value="false" />
-                          <button type="submit" className="link-button" disabled={!fresh}>
+                          <SubmitButton className="link-button" disabled={!fresh}>
                             Switch on
-                          </button>
+                          </SubmitButton>
                         </form>
                       </div>
                     ) : (
@@ -134,34 +135,34 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
                               </option>
                             ))}
                           </select>
-                          <button type="submit" className="link-button" disabled={!fresh}>
+                          <SubmitButton className="link-button" disabled={!fresh}>
                             Change
-                          </button>
+                          </SubmitButton>
                         </form>
                         <form action={revokeSessionsAction}>
                           <input type="hidden" name="target" value={member.prompyUserId} />
-                          <button type="submit" className="link-button" disabled={!fresh}>
+                          <SubmitButton className="link-button" disabled={!fresh}>
                             Sign out everywhere
-                          </button>
+                          </SubmitButton>
                         </form>
                         <form action={reissueInviteAction}>
                           <input type="hidden" name="target" value={member.prompyUserId} />
-                          <button type="submit" className="link-button" disabled={!fresh}>
+                          <SubmitButton className="link-button" disabled={!fresh}>
                             Send new invite
-                          </button>
+                          </SubmitButton>
                         </form>
                         <form action={setLoginDisabledAction}>
                           <input type="hidden" name="target" value={member.prompyUserId} />
                           <input type="hidden" name="disabled" value="true" />
-                          <button type="submit" className="link-button" disabled={!fresh}>
+                          <SubmitButton className="link-button" disabled={!fresh}>
                             Switch off
-                          </button>
+                          </SubmitButton>
                         </form>
                         <form action={removeStaffAction}>
                           <input type="hidden" name="target" value={member.prompyUserId} />
-                          <button type="submit" className="link-button danger" disabled={!fresh}>
+                          <SubmitButton className="link-button danger" disabled={!fresh}>
                             Remove
-                          </button>
+                          </SubmitButton>
                         </form>
                       </div>
                     )}
