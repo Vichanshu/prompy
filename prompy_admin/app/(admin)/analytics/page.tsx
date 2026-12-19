@@ -63,7 +63,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       {totals.ok && statuses.ok ? (
         <>
           <Coverage rows={totals.data} statuses={statuses.data} range={range} />
-          {today.ok ? <TodaySoFar today={today.data} since={statuses.data.some((s) => s.kind === "started")} /> : <LoadFailed what="Today's numbers" />}
+          {today.ok ? <TodaySoFar today={today.data} statuses={statuses.data} /> : <LoadFailed what="Today's numbers" />}
           <div className="tiles">
             <CountMetric label="Page views" rows={totals.data} range={range} metric="page_views" definition={DEFINITIONS.pageViews} />
             <CountMetric label="Visitors a day" rows={totals.data} range={range} metric="visitors" average definition={DEFINITIONS.visitors} />

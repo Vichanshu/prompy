@@ -145,16 +145,25 @@ Before switching on (issue #108):
 **Switch on:** set `ANALYTICS_ENABLED=on` in the app's Vercel production settings and redeploy. **Switch off:** remove
 it and redeploy. The daily job keeps deleting old rows while it is off.
 
-**Check after switching on:** signed out of any staff account, open a page, search and copy a prompt. The admin
+**Check after switching on:** signed in as a verified member who is not staff, open a page, search and copy a prompt. The admin
 Analytics page shows today's counts so far; the next morning it shows the day's totals and the start date.
 
-**Delete everything** (cannot be undone, so switch off first and take a Neon backup branch):
+**Delete everything** (cannot be undone):
+
+1. Switch off, redeploy, and wait five minutes so requests already running have finished.
+2. Do the next steps away from 02:00 UTC, when the daily job runs, and check the admin Jobs page shows it is not running.
+3. Take a Neon backup branch, then run:
 
 ```sql
 TRUNCATE analytics_event, analytics_daily, analytics_status, analytics_member_day, analytics_signup_source, analytics_salt;
+DELETE FROM api_rate_limit WHERE key LIKE 'events:m:%' OR key = 'events:d';
 ```
 
-**Check a number by hand** (while the day's events still exist):
+4. Check that all six tables are still empty the next day, after the daily job.
+5. The backup branch still holds what was deleted: delete it within 7 days. If production is ever restored from it
+   before then, delete everything again.
+
+**Check a number by hand** (for a finished day whose daily job succeeded, while its events still exist):
 
 ```sql
 SELECT count(*) FROM analytics_event WHERE day = 'YYYY-MM-DD' AND name = 'page_view';

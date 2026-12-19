@@ -38,7 +38,7 @@ export default async function PrivacyPage() {
 
       <h2>How long it is kept</h2>
       <ul>
-        <li>Individual events: 30 days.</li>
+        <li>Individual events: 30 days. A day is kept longer only if adding up its totals failed, until that succeeds.</li>
         <li>The days an account was used: 400 days.</li>
         <li>Where an account came from: as long as the account exists.</li>
         <li>Daily totals, which hold no code or account: without a time limit.</li>

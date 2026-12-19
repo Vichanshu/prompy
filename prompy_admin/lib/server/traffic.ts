@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
 
 import type { Range } from "../analytics/range";
-import type { Status, TotalRow } from "../analytics/totals";
+import type { Status, Today, TotalRow } from "../analytics/totals";
 
 /**
  * The visit, search and prompt numbers (issues #105, #106), read from the daily totals through
@@ -23,10 +23,9 @@ export async function loadTotals(range: Range, metrics: string[]): Promise<Total
   return rows.map((row) => ({ ...row, total: Number(row.total) }));
 }
 
+/** Oldest first, so the last start or stop is the latest one. */
 export const loadStatuses = () => db.$queryRaw<Status[]>`
-  SELECT to_char("day", 'YYYY-MM-DD') AS day, "kind" FROM "admin_analytics_status" ORDER BY "day"`;
-
-export type Today = { page_views: number; visitors: number; sign_ins: number; searches: number; prompt_copies: number };
+  SELECT to_char("day", 'YYYY-MM-DD') AS day, "kind" FROM "admin_analytics_status" ORDER BY "at"`;
 
 /** Counts for the day that is not over yet. */
 export async function loadToday(): Promise<Today> {

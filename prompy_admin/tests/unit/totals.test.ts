@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { parseRange } from "@/lib/analytics/range";
-import { breakdown, cohorts, compareNote, coverage, dailyAverage, latest, rate, series, sum, type TotalRow } from "@/lib/analytics/totals";
+import { breakdown, cohorts, compareNote, coverage, dailyAverage, latest, rate, series, sum, todayState, type TotalRow } from "@/lib/analytics/totals";
 
 const range = parseRange({ from: "2001-03-10", to: "2001-03-12" }, new Date());
 const row = (day: string, metric: string, total: number, dimension = "", label = ""): TotalRow => ({ day, metric, dimension, label, total });
@@ -46,10 +46,24 @@ describe("daily totals", () => {
 
   it("lays weekly groups out by week", () => {
     const groups = cohorts([
+      row("2001-03-04", "retention_members", 7, "week_0", "2001-02-26"),
+    ], range);
+    assert.deepEqual(groups, [], "both Sundays are before the period");
+    const later = parseRange({ from: "2001-03-10", to: "2001-03-12" }, new Date());
+    assert.deepEqual(cohorts([
       row("2001-03-11", "retention_members", 5, "week_1", "2001-02-26"),
       row("2001-03-11", "retained_members", 2, "week_1", "2001-02-26"),
-    ]);
-    assert.deepEqual(groups, [{ week: "2001-02-26", members: [null, 5], retained: [null, 2] }]);
+      row("2001-03-04", "retention_members", 7, "week_0", "2001-02-26"),
+    ], later), [{ week: "2001-02-26", members: [null, 5], retained: [null, 2] }]);
+  });
+
+  it("does not call a day with nothing counted zero", () => {
+    const today = { page_views: 0, visitors: 0, sign_ins: 0, searches: 0, prompt_copies: 0 };
+    const started = { day: "2001-03-01", kind: "started" };
+    assert.equal(todayState([], today), "never");
+    assert.equal(todayState([started], today), "nothing");
+    assert.equal(todayState([started], { ...today, page_views: 2 }), "counted");
+    assert.equal(todayState([started, { day: "2001-03-05", kind: "stopped" }, { day: "2001-03-06", kind: "incomplete" }], today), "off");
   });
 
   it("says since when, and which days are missing or incomplete, leaving today out", () => {

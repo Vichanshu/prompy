@@ -18,7 +18,7 @@ export default function EngagementPage({ searchParams }: { searchParams: SearchP
       {(rows, range) => {
         const eligible = sum(series(rows, range, "activation_members"));
         const activation = rate(sum(series(rows, range, "activated_members")), eligible);
-        const groups = cohorts(rows);
+        const groups = cohorts(rows, range);
         const weeks = Math.max(0, ...groups.map((group) => group.members.length));
         return (
           <>

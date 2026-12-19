@@ -33,8 +33,8 @@ export default function PromptsAnalyticsPage({ searchParams }: { searchParams: S
               <CountMetric label="Prompt copies" rows={rows} range={range} metric="prompt_copies" definition={DEFINITIONS.copies} />
               <CountMetric label="Stars added" rows={rows} range={range} metric="stars_added" definition={DEFINITIONS.starEvents} />
               <CountMetric label="Stars removed" rows={rows} range={range} metric="stars_removed" definition={DEFINITIONS.starEvents} />
-              <Metric label="Viewers who copied" value={copy?.value ?? null} note={copy?.note ?? "No signed-in viewer counted"} definition={DEFINITIONS.viewToCopy} />
-              <Metric label="Viewers who starred" value={star?.value ?? null} note={star?.note ?? "No signed-in viewer counted"} definition={DEFINITIONS.viewToStar} />
+              <Metric label="Views that led to a copy" value={copy?.value ?? null} note={copy?.note ?? "No signed-in view counted"} definition={DEFINITIONS.viewToCopy} />
+              <Metric label="Views that led to a star" value={star?.value ?? null} note={star?.note ?? "No signed-in view counted"} definition={DEFINITIONS.viewToStar} />
             </div>
             <Trend title="Prompt views per day" unit="prompt views" rows={rows} range={range} metric="prompt_views" />
             <Trend title="Prompt copies per day" unit="copies" rows={rows} range={range} metric="prompt_copies" />

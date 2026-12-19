@@ -3,10 +3,9 @@ import Link from "next/link";
 
 import { Bar } from "@/components/bar";
 import type { Range } from "@/lib/analytics/range";
-import { compareNote, coverage, dailyAverage, series, sum, type Item, type Status, type TotalRow } from "@/lib/analytics/totals";
+import { compareNote, coverage, dailyAverage, series, sum, todayState, type Item, type Status, type Today, type TotalRow } from "@/lib/analytics/totals";
 import { dayText } from "@/lib/labels/rules";
 import { barWidth } from "@/lib/overview/rules";
-import type { Today } from "@/lib/server/traffic";
 import { Metric } from "./metric";
 import { TrendChart } from "./trend-chart";
 
@@ -43,8 +42,16 @@ export function Coverage({ rows, statuses, range }: { rows: TotalRow[]; statuses
 }
 
 /** Today so far. It is not part of the figures below. */
-export function TodaySoFar({ today, since }: { today: Today; since: boolean }) {
-  if (!since) return null;
+export function TodaySoFar({ today, statuses }: { today: Today; statuses: Status[] }) {
+  const state = todayState(statuses, today);
+  if (state === "never") return null;
+  if (state !== "counted") {
+    return (
+      <p className="muted">
+        <strong>Today so far (UTC):</strong> not available. {state === "off" ? "Collection was switched off." : "Nothing is counted yet: either nobody has visited since 00:00 or collection is off."}
+      </p>
+    );
+  }
   return (
     <p className="muted">
       <strong>Today so far (UTC):</strong> {today.page_views} page views, {today.visitors} visitors, {today.sign_ins} sign-ins, {today.searches} searches, {today.prompt_copies} prompt copies. Not included below until the day is over.

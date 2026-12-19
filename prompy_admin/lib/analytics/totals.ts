@@ -75,12 +75,15 @@ export function rate(part: number | null, whole: number | null): { value: string
 
 export type Cohort = { week: string; members: (number | null)[]; retained: (number | null)[] };
 
-/** Weekly sign-up groups (by their Monday) and how many were active in week 0, 1 and so on. */
-export function cohorts(rows: TotalRow[]): Cohort[] {
+/**
+ * Weekly sign-up groups (by their Monday) and how many were active in week 0, 1 and so on, counted
+ * on the Sundays inside the period. An older group appears when it was measured in the period.
+ */
+export function cohorts(rows: TotalRow[], period: Period): Cohort[] {
   const byWeek = new Map<string, Cohort>();
   for (const row of rows) {
     const match = /^week_(\d{1,2})$/.exec(row.dimension);
-    if (!match || (row.metric !== "retention_members" && row.metric !== "retained_members")) continue;
+    if (!match || !inPeriod(period, row) || (row.metric !== "retention_members" && row.metric !== "retained_members")) continue;
     let cohort = byWeek.get(row.label);
     if (!cohort) byWeek.set(row.label, (cohort = { week: row.label, members: [], retained: [] }));
     const list = row.metric === "retention_members" ? cohort.members : cohort.retained;
@@ -92,6 +95,21 @@ export function cohorts(rows: TotalRow[]): Cohort[] {
 }
 
 export type Status = { day: string; kind: string };
+
+export type Today = { page_views: number; visitors: number; sign_ins: number; searches: number; prompt_copies: number };
+export type TodayState = "never" | "off" | "nothing" | "counted";
+
+/**
+ * Whether today's counts can be read as measured. `statuses` are oldest first. The admin site cannot
+ * see the switch, and a stop is only noted by the nightly job, so a day with nothing counted is not
+ * called zero.
+ */
+export function todayState(statuses: Status[], today: Today): TodayState {
+  const last = statuses.filter((s) => s.kind === "started" || s.kind === "stopped").at(-1);
+  if (!last) return "never";
+  if (last.kind === "stopped") return "off";
+  return Object.values(today).some((count) => count > 0) ? "counted" : "nothing";
+}
 export type Coverage = { since: string | null; missing: number; incomplete: string[]; measured: number };
 
 /** How much of the period can be trusted. Today is left out: its totals are not built yet. */

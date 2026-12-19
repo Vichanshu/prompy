@@ -27,6 +27,6 @@ export const DEFINITIONS = {
   promptViews: "Public prompt pages shown to someone other than the creator.",
   copies: "Copies of a prompt by someone other than the creator, after the clipboard accepted it.",
   starEvents: "Stars added or removed, counted when it happened, so a later change does not alter past days.",
-  viewToCopy: "Signed-in members who copied a prompt on a day they viewed it, out of those who viewed it that day. Added up over days.",
+  viewToCopy: "A signed-in member counts once for each prompt they viewed on a day, so one member can count several times. The share of those where they also copied that prompt that day.",
   viewToStar: "The same, for starring.",
 } as const;

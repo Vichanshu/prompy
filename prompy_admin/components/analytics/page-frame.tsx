@@ -40,7 +40,7 @@ export async function TrafficPage({ path, title, searchParams, metrics, children
       {totals.ok && statuses.ok ? (
         <>
           <Coverage rows={totals.data} statuses={statuses.data} range={range} />
-          {today.ok ? <TodaySoFar today={today.data} since={statuses.data.some((s) => s.kind === "started")} /> : <LoadFailed what="Today's numbers" />}
+          {today.ok ? <TodaySoFar today={today.data} statuses={statuses.data} /> : <LoadFailed what="Today's numbers" />}
           {await children(totals.data, range)}
         </>
       ) : <LoadFailed what="These numbers" />}
