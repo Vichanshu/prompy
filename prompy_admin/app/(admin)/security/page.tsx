@@ -18,6 +18,7 @@ import { hasFreshCode, requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { ipClusters, manySessions, recentChanges, signInAttention, signInCounts, signups, staffSessions } from "@/lib/server/security";
 import { revokeStaffSessionsAction } from "./actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Security", referrer: "no-referrer" };
 
@@ -29,7 +30,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
   const query = await searchParams;
   const now = new Date();
   const [counts, attention, sessions, changes, days, clusters, many] = await Promise.all([
-    signInCounts(now), signInAttention(staff.prompyUserId), staffSessions(), recentChanges(30), signups(now), ipClusters(), manySessions(),
+    signInCounts(now), signInAttention(staff.prompyUserId), staffSessions(), recentChanges(30), signups(now), ipClusters(now), manySessions(),
   ]);
   const notice = messageFor(query.notice, SECURITY_NOTICES);
   const error = messageFor(query.error, STAFF_ERRORS);
@@ -49,7 +50,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
       {error ? <p role="alert" className="form-error">{error}</p> : null}
       <p className="muted">
         Lockout alerts by email: <strong>{alertsOn ? "on" : "off"}</strong>.{" "}
-        {alertsOn ? "When a staff login locks, the other admins get one email (at most one per person per hour)." : "No email provider is configured, so no alert is sent. Lockouts still show below."}
+        {alertsOn ? "When repeated wrong passwords lock a staff login, the other admins get one email (at most one per person per hour). Wrong-code lockouts are not emailed; they show below." : "No email provider is configured, so no alert is sent. Lockouts still show below."}
       </p>
 
       <h2>Staff sign-in, last {SIGN_IN_DAYS} days</h2>
@@ -99,7 +100,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
                     {can(staff.role, "security.revoke_sessions") && canRevokeStaffSessions(staff.role, { role: s.role, isSelf: s.prompyUserId === staff.prompyUserId }) ? (
                       <form action={revokeStaffSessionsAction}>
                         <input type="hidden" name="target" value={s.prompyUserId} />
-                        <button type="submit" className="link-button" disabled={!fresh}>Sign out everywhere</button>
+                        <SubmitButton className="link-button" disabled={!fresh}>Sign out everywhere</SubmitButton>
                       </form>
                     ) : null}
                   </td>

@@ -81,12 +81,14 @@ export async function signups(now: Date): Promise<ReturnType<typeof signupDays>>
 
 export type IpCluster = { ip: string; accounts: number; lastAt: Date; handles: string[] };
 /** Addresses where IP_CLUSTER_MIN or more different accounts opened sessions within 24 hours, in the last 7 days. Shared networks look the same. */
-export async function ipClusters(): Promise<IpCluster[]> {
+export async function ipClusters(now: Date = new Date()): Promise<IpCluster[]> {
+  // One cutoff for both the count and the names, so the page never lists accounts the count did not include.
+  const since = new Date(now.getTime() - IP_CLUSTER_LOOKBACK_DAYS * 86_400_000);
   const rows = await db.$queryRaw<Row[]>`
     WITH s AS (
       SELECT "ip_address", "user_id", "created_at" FROM "admin_user_sessions"
        WHERE "impersonated_by" IS NULL AND "ip_address" IS NOT NULL AND "ip_address" <> ''
-         AND "created_at" >= CURRENT_TIMESTAMP - make_interval(days => ${IP_CLUSTER_LOOKBACK_DAYS}::integer)
+         AND "created_at" >= ${since}::timestamptz
     ), w AS (
       SELECT a."ip_address", a."created_at" AS "at", count(DISTINCT b."user_id")::int AS "accounts"
         FROM s a JOIN s b ON b."ip_address" = a."ip_address"
@@ -102,6 +104,7 @@ export async function ipClusters(): Promise<IpCluster[]> {
     const people = await db.$queryRaw<{ handle: string | null; user_id: string }[]>`
       SELECT DISTINCT o."user_id", o."handle" FROM "admin_user_sessions" s JOIN "admin_user_overview" o ON o."user_id" = s."user_id"
        WHERE s."ip_address" = ${String(r.ip_address)} AND s."impersonated_by" IS NULL
+         AND s."created_at" >= ${since}::timestamptz
          AND s."created_at" > ${lastAt}::timestamptz - make_interval(hours => ${IP_CLUSTER_WINDOW_HOURS}::integer) AND s."created_at" <= ${lastAt}::timestamptz
        ORDER BY 2 LIMIT 10`;
     clusters.push({ ip: String(r.ip_address), accounts: n(r.accounts), lastAt, handles: people.map((p) => p.handle ?? p.user_id.slice(0, 8)) });
@@ -121,11 +124,11 @@ export async function manySessions(): Promise<ManySessions[]> {
   return rows.map((r) => ({ userId: String(r.user_id), handle: str(r.handle), sessions: n(r.sessions) }));
 }
 
-/** How many things currently need a look, for the overview tile: attention entries, burst days in the last 7 days, address clusters and many-session accounts. */
+/** How many things currently need a look, for the overview tile: attention entries, every burst day the Security page shows (the last 30 days), address clusters and many-session accounts. */
 export async function flagCount(actorId: string, now: Date): Promise<number> {
-  const [attention, days, clusters, many] = await Promise.all([signInAttention(actorId), signups(now), ipClusters(), manySessions()]);
-  const recentBursts = days.slice(-SIGN_IN_DAYS).filter((d) => d.burst).length;
-  return attention.length + recentBursts + clusters.length + many.length;
+  const [attention, days, clusters, many] = await Promise.all([signInAttention(actorId), signups(now), ipClusters(now), manySessions()]);
+  const bursts = days.filter((d) => d.burst).length;
+  return attention.length + bursts + clusters.length + many.length;
 }
 
 export { FAILURES_MIN };

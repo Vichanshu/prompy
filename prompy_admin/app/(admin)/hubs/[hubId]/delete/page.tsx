@@ -8,6 +8,7 @@ import { hasFreshCode, requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { getHub } from "@/lib/server/taxonomy";
 import { deleteHubAction } from "../../actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Delete hub", referrer: "no-referrer" };
 
@@ -47,7 +48,7 @@ export default async function DeleteHubPage({ params, searchParams }: { params: 
         <label className="check">
           <input type="checkbox" name="confirm" value="yes" required /> Delete this hub.
         </label>
-        <button type="submit" className="button danger" disabled={!fresh}>Delete hub</button>
+        <SubmitButton className="button danger" disabled={!fresh}>Delete hub</SubmitButton>
       </form>
     </section>
   );

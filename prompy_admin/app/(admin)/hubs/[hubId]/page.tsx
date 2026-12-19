@@ -10,6 +10,7 @@ import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { getHub } from "@/lib/server/taxonomy";
 import { HUB_IMAGES, TAXONOMY_NOTICES } from "@/lib/taxonomy/rules";
 import { updateHubAction } from "../actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Hub", referrer: "no-referrer" };
 
@@ -68,7 +69,7 @@ export default async function HubPage({ params, searchParams }: { params: Promis
           </select>
         </label>
         <p className="muted">The web address cannot change.</p>
-        <button type="submit" className="button">Save</button>
+        <SubmitButton>Save</SubmitButton>
       </form>
 
       <h2>Delete</h2>

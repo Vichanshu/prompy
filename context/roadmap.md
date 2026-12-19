@@ -34,7 +34,7 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | # | Issue | Area | Status |
 | --- | --- | --- | --- |
 | 14 | Implement paid prompt access control | Backend, Security | In review (PR #64: access service, entitlement interface for #15; migration `20261216000000_entitlement_rules` applied to production 2026-12-16) |
-| 15 | Implement payment gateway integration | Backend, Payments | In review (Cashfree, sandbox; migration `20261217000000_payment_gateway` applied to the main Neon branch 2026-12-16 with the owner's approval; review follow-up migration `20261217010000_order_dispute_lost` is applied to a test branch and waits for the owner's approval on main) |
+| 15 | Implement payment gateway integration | Backend, Payments | In review (Cashfree, sandbox; migration `20261217000000_payment_gateway` applied to the main Neon branch 2026-12-16 with the owner's approval; review follow-up migration `20261217010000_order_dispute_lost` is applied to a test branch; obtain the owner's approval and apply it to the main Neon branch before merging, since `recordPayment` selects `dispute_lost_at`) |
 | 16 | Implement admin dashboard and moderation | Full stack | Not started here; planned as a separate website |
 | 17 | Implement prompt reporting system | Full stack | In review (`POST /api/me/reports`, `report_guard` migration `20261217030000_report_rules`, real report form; staff moderation queue is in #53) |
 | 18 | Implement reviewed and tested prompt labels | Full stack | Not started |
@@ -77,7 +77,7 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 | 55 | Orders, entitlements and purchase history | E Commerce | P1 | PR open (migration `20261217060000_admin_orders` applied to production 2026-12-18: orders list with status tabs and filters, order page with payments, refunds and webhook events, admin-only revoke with step-up, purchase history on the user page, sales on the prompt page, real overview tile) |
 | 56 | Payment, refund and webhook logs | E Commerce | P1 | #15 |
 | 57 | Security signals and staff sign-in monitoring | F Security | P2 | PR open (migration `20261218010000_admin_security` applied to production 2026-12-19: Security page with sign-in counts, needs-a-look list, active staff sessions with revoke by hierarchy, recent account and staff changes, sign-up bursts, address clusters, many-session accounts, lockout email alert, 180-day purge of sign-in records wired into the daily job) |
-| 58 | Security review and production launch checklist | F Security | P0 | before production |
+| 58 | Security review and production launch checklist | F Security | P0 | PR open (review kept as tests, runbooks and launch checklist in `prompy_admin/docs/`, header check script, production grants checked read-only; owner sign-off and the live domain still to do; also loading screens and pressed-button feedback across the admin site) |
 
 ## Known gaps on `main`
 

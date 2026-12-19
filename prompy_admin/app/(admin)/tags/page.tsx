@@ -8,6 +8,8 @@ import { requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { listTags } from "@/lib/server/taxonomy";
 import { parseTagFilters, TAG_KINDS, tagQuery, TAXONOMY_NOTICES } from "@/lib/taxonomy/rules";
+import { SubmitButton } from "@/components/submit-button";
+import { FilterForm } from "@/components/filter-form";
 
 export const metadata: Metadata = { title: "Tags" };
 
@@ -27,7 +29,7 @@ export default async function TagsPage({ searchParams }: { searchParams: Promise
       <p className="muted">Tags are made by creators in the editor. Here you can fix a display name (same web address) or delete a tag nothing uses. The kind is never changed.</p>
       {notice ? <p role="status" className="form-notice">{notice}</p> : null}
       {error ? <p role="alert" className="form-error">{error}</p> : null}
-      <form method="get" className="filters">
+      <FilterForm>
         <label className="field">
           <span>Search (name or web address)</span>
           <input type="search" name="q" defaultValue={filters.q ?? ""} maxLength={80} autoComplete="off" />
@@ -46,8 +48,8 @@ export default async function TagsPage({ searchParams }: { searchParams: Promise
             <option value="yes">Unused only</option>
           </select>
         </label>
-        <button type="submit" className="button">Filter</button>
-      </form>
+        <SubmitButton pendingText="Loading…">Filter</SubmitButton>
+      </FilterForm>
       <div className="table-wrap">
         <table className="table">
           <thead>

@@ -100,6 +100,7 @@ Migrations on `main`:
 | `20261217050000_admin_test_records_bound` | Issue #54 review fixes (applied to production 2026-12-18): records carry `submission_at`, labels count only the current submission, `prompy_admin_record_test` takes the submission time and merges a double submit |
 | `20261217060000_admin_orders` | Issue #55 (applied to production 2026-12-18): view `admin_order_webhooks`, three columns appended to `admin_order_overview`, audited `prompy_admin_revoke_entitlement` (admin only, reason chargeback, fraud or staff, stale and own-purchase refusals); no new write grant |
 | `20261218010000_admin_security` | Issue #57 (applied to production 2026-12-19): views `admin_staff_sessions`, `admin_security_changes`, `admin_signin_daily`, function `prompy_admin_signin_attention` (admin-checked, returns addresses), and `prompy_admin_revoke_staff_sessions` replaced to follow the staff hierarchy (admin: reviewers; superadmin: admins; never the superadmin or yourself). No table changes, no new write grant |
+| `20261219010000_admin_security_fixes` | Issue #57 review fixes (applied to production 2026-12-19): `prompy_admin_revoke_staff_sessions` now also requires the target to still hold the reviewer or admin role (a removed person keeps a login row, so a revoke that raced with the removal succeeded and audited a wrong role). Same signature and privileges, no table or grant changes |
 | `20261217040000_admin_reports_queue_fixes` | Issue #53 review fixes (applied to production 2026-12-17): bulk dismiss leaves out the acting admin's own prompts; `admin_content_matches` returns one row per other prompt with its newest matching title |
 
 ## Authentication and access
@@ -353,6 +354,14 @@ role (#41), so do not attach a public domain before #42 and #43 land.
   (gitignored) and generates the Prisma client into `prompy_admin/lib/generated`.
   The package has no migrate scripts: schema changes come only from `prompy/`.
 - Commands (run in `prompy_admin/`): `npm run dev`, `typecheck`, `test`, `build`.
+- `docs/runbooks.md` and `docs/launch-checklist.md` (issue #58): the owner's runbooks (first
+  superadmin, invites, rotating secrets, signing everyone out, Neon restore, a compromised account)
+  and the launch checklist with its sign-off. `npm run check:headers -- <https address>` checks the
+  security headers, CSP and robots on a running site (read only).
+- Loading feedback: `app/(admin)/loading.tsx` (inside the page frame), a spinner on sidebar links
+  (`useLinkStatus`), `components/submit-button.tsx` (disables and spins while sending; use it for every
+  submit button) and `components/filter-form.tsx` (filters stay on the page). A test fails on a plain
+  submit button or a `method="get"` form in a page.
 
 ## Deploys
 

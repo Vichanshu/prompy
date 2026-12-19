@@ -23,11 +23,12 @@ export type AuthEventInput = {
 
 /**
  * Appends to the sign-in record (admin_auth_event). A failure to write is
- * logged and does not break the sign-in itself.
+ * logged and does not break the sign-in itself. Returns the new event's id, or null when it
+ * could not be written.
  */
-export async function recordAuthEvent(event: AuthEventInput): Promise<void> {
+export async function recordAuthEvent(event: AuthEventInput): Promise<string | null> {
   try {
-    await db.adminAuthEvent.create({
+    const created = await db.adminAuthEvent.create({
       data: {
         eventType: event.type,
         adminUserId: event.adminUserId ?? null,
@@ -36,8 +37,11 @@ export async function recordAuthEvent(event: AuthEventInput): Promise<void> {
         userAgent: event.userAgent?.slice(0, 300) || null,
         reason: event.reason?.slice(0, 60) ?? null,
       },
+      select: { id: true },
     });
+    return created.id;
   } catch (error) {
     console.error("[prompy-admin] could not record a sign-in event:", error instanceof Error ? error.message : "unknown error");
+    return null;
   }
 }
