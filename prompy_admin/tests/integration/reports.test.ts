@@ -147,6 +147,23 @@ describe("reports about your own prompt", () => {
     }
     assert.ok((await reports.getReport(R.mine1, viewer)) !== null, "anyone else still sees it");
   });
+  it("are shown to an admin or the superadmin, who may resolve them and leave an audit mark", async () => {
+    await prompt("adminown", U.admin, undefined, U.reviewer);
+    const own = await report("adminown1", "adminown", U.r1, "spam", "1 hour");
+    // Scope null is what an admin or the superadmin gets (lib/reports/scope.ts).
+    assert.ok(found(await list("open")).includes("adminown"), "in the queue");
+    assert.ok((await reports.getReport(own, null)) !== null, "on the report page");
+    assert.ok((await reports.reporterOpenReports(U.r1, null)).reports.some((r) => r.reportId === own), "in the reporter's list");
+    assert.equal((await reports.getReport(own, U.admin))?.reportId, undefined, "and a reviewer-style scope on the same person still hides it");
+    await reports.resolveReport({ actorId: U.admin, reportId: own, status: "dismissed", note: "Not an issue.", expected: await version(own) });
+    assert.equal((await pool.query(`SELECT "status" FROM "report" WHERE "id" = $1`, [own])).rows[0].status, "dismissed");
+    const audit = (await pool.query(`SELECT "data" FROM "audit_log" WHERE "action" = 'report.resolve' AND "target_id" = $1`, [own])).rows[0];
+    assert.equal(audit.data.ownPrompt, true, "the entry says it was their own prompt");
+    const other = await report("otherown", "e", U.r1, "spam", "1 hour");
+    await reports.resolveReport({ actorId: U.reviewer, reportId: other, status: "dismissed", note: "ok", expected: await version(other) });
+    const plain = (await pool.query(`SELECT "data" FROM "audit_log" WHERE "action" = 'report.resolve' AND "target_id" = $1`, [other])).rows[0];
+    assert.equal(plain.data.ownPrompt, undefined, "an ordinary resolve is not marked");
+  });
 });
 
 describe("resolving", () => {
@@ -224,22 +241,23 @@ describe("bulk dismiss", () => {
 });
 
 describe("review fixes", () => {
-  it("bulk dismiss leaves out reports about the acting admin's own prompts and dismisses the rest", async () => {
+  it("bulk dismiss now includes reports about the acting admin's own prompts too", async () => {
     await prompt("adminp", U.admin, undefined, U.reviewer);
     await report("r3adm", "adminp", U.r3, "spam", "3 hours");
     await report("r3e", "e", U.r3, "spam", "2 hours");
     const count = await reports.bulkDismiss({ actorId: U.admin, reporterId: U.r3, note: "Spam run.", ids: [R.r3adm, R.r3e] });
-    assert.equal(count, 1);
-    assert.equal((await pool.query(`SELECT "status" FROM "report" WHERE "id" = $1`, [R.r3adm])).rows[0].status, "open");
+    assert.equal(count, 2);
+    assert.equal((await pool.query(`SELECT "status" FROM "report" WHERE "id" = $1`, [R.r3adm])).rows[0].status, "dismissed");
     assert.equal((await pool.query(`SELECT "status" FROM "report" WHERE "id" = $1`, [R.r3e])).rows[0].status, "dismissed");
-    assert.equal(await reports.bulkDismiss({ actorId: U.admin, reporterId: U.r3, note: "again", ids: [R.r3adm] }), 0);
-    assert.equal((await pool.query(`SELECT "status" FROM "report" WHERE "id" = $1`, [R.r3adm])).rows[0].status, "open");
+    assert.equal(await reports.bulkDismiss({ actorId: U.admin, reporterId: U.r3, note: "again", ids: [R.r3adm] }), 0, "already dismissed");
   });
-  it("the confirm list leaves out the viewer's own prompts too", async () => {
-    const open = await reports.reporterOpenReports(U.r3, U.admin);
-    assert.ok(!open.reports.some((r) => r.reportId === R.r3adm));
-    const other = await reports.reporterOpenReports(U.r3, U.reviewer);
-    assert.ok(other.reports.some((r) => r.reportId === R.r3adm));
+  it("the confirm list leaves out a reviewer's own prompts, not an admin's", async () => {
+    await prompt("revown3", U.reviewer, undefined, U.admin);
+    const mine = await report("r3rev", "revown3", U.r3, "spam", "1 hour");
+    const forReviewer = await reports.reporterOpenReports(U.r3, U.reviewer);
+    assert.ok(!forReviewer.reports.some((r) => r.reportId === mine), "hidden from the reviewer who owns it");
+    const forAdmin = await reports.reporterOpenReports(U.r3, null);
+    assert.ok(forAdmin.reports.some((r) => r.reportId === mine), "shown to an admin");
   });
   it("possible copies lists each other prompt once, with its newest matching title", async () => {
     // A second version of copy2 with the same body text but another title used to list copy2 twice.

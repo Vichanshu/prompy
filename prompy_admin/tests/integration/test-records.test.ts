@@ -125,6 +125,17 @@ describe("refusals", () => {
   it("people who are not staff, the owner's own prompt, a draft version, an unknown version", async () => {
     assert.match(await refusal(record(REV.waiting, "GPT", "pass", { actorId: U.plain })), /prompy_admin_not_staff/);
     assert.equal(await refusal(record(REV.mine, "GPT", "pass")), "test_self");
+    // An admin may record a run on their own prompt, and the entry says so.
+    await pool.query(`UPDATE "prompt" SET "owner_id" = $2 WHERE "id" = $1`, [P.mine, U.admin]);
+    try {
+      assert.equal(await refusal(record(REV.mine, "GPT", "pass", { actorId: U.reviewer })), "", "someone else records as before");
+      await record(REV.mine, "Claude", "pass", { actorId: U.admin });
+      const mark = (await pool.query(`SELECT "data" FROM "audit_log" WHERE "action" = 'revision.test_record' AND "actor_id" = $1 AND "target_id" = $2 ORDER BY "id" DESC LIMIT 1`, [U.admin, REV.mine])).rows[0];
+      assert.equal(mark.data.ownPrompt, true);
+    } finally {
+      await pool.query(`UPDATE "prompt" SET "owner_id" = $2 WHERE "id" = $1`, [P.mine, U.reviewer]);
+      await pool.query(`DELETE FROM "revision_test" WHERE "revision_id" = $1`, [REV.mine]).catch(() => undefined);
+    }
     assert.equal(await refusal(record(REV.draft, "GPT", "pass")), "test_state");
     assert.equal(await refusal(tests.recordTest({ actorId: U.reviewer, revisionId: "00000000-0000-7000-8000-000000000000", submittedAt: new Date(), model: "GPT", testedOn: today, outcome: "pass", notes: "" })), "test_not_found");
   });

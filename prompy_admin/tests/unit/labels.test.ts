@@ -65,6 +65,9 @@ describe("who and what", () => {
     assert.equal(can("reviewer", "test.record"), true);
     assert.equal(canRecordTest(true, "a", "b"), true);
     assert.equal(canRecordTest(true, "a", "a"), false);
+    assert.equal(canRecordTest(true, "a", "a", "reviewer"), false, "a reviewer does not record on their own prompt");
+    assert.equal(canRecordTest(true, "a", "a", "admin"), true, "an admin may");
+    assert.equal(canRecordTest(false, "a", "a", "admin"), false, "and still needs the permission");
     assert.equal(canRecordTest(false, "a", "b"), false);
   });
   it("only submitted or approved versions can be tested", () => {

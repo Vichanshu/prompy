@@ -12,6 +12,8 @@ import { contentMatches, getReport, siblingReports } from "@/lib/server/reports"
 import { readBodies } from "@/lib/server/review";
 import { resolveReportAction } from "../actions";
 import { SubmitButton } from "@/components/submit-button";
+import { ownReportsScope } from "@/lib/reports/scope";
+import { mayActOnOwn } from "@/lib/auth/roles";
 
 export const metadata: Metadata = { title: "Report", referrer: "no-referrer" };
 
@@ -22,19 +24,19 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   if (!can(staff.role, "report.resolve")) notFound();
   const { reportId } = await params;
   if (!isReportId(reportId)) notFound();
-  const report = await getReport(reportId, staff.prompyUserId);
+  const report = await getReport(reportId, ownReportsScope(staff));
   if (!report) notFound();
   const error = messageFor((await searchParams).error, STAFF_ERRORS);
   const mayRead = can(staff.role, "prompt.read_text");
   const [siblings, matches, bodies] = await Promise.all([
-    siblingReports(report.promptId, report.reportId, staff.prompyUserId),
+    siblingReports(report.promptId, report.reportId, ownReportsScope(staff)),
     report.reason === "copied" ? contentMatches(report.promptId) : Promise.resolve([]),
     mayRead && report.revisionId ? readBodies(report.revisionId, staff.prompyUserId) : Promise.resolve([]),
   ]);
   const main = bodies.find((part) => part.kind === "main")?.body ?? "";
   const variants = bodies.filter((part) => part.kind !== "main");
-  const open = canResolve(report, staff.prompyUserId);
-  const canTakeDown = can(staff.role, "prompt.takedown") && report.promptStatus === "published" && report.ownerId !== staff.prompyUserId;
+  const open = canResolve(report, staff.prompyUserId, staff.role);
+  const canTakeDown = can(staff.role, "prompt.takedown") && report.promptStatus === "published" && (report.ownerId !== staff.prompyUserId || mayActOnOwn(staff.role));
 
   return (
     <section className="page review">

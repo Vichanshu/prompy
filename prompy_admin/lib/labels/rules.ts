@@ -6,6 +6,8 @@
  */
 import { z } from "zod";
 
+import { mayActOnOwn, type StaffRole } from "../auth/roles";
+
 export const MODEL_MAX = 80;
 export const NOTES_MAX = 1000;
 export const TEST_OUTCOMES = ["pass", "fail"] as const;
@@ -52,7 +54,7 @@ export const TEST_ERRORS = {
   test_not_found: "That version no longer exists.",
   test_state: "Only a version that is waiting for review or approved can be tested.",
   test_stale: "This version was withdrawn and submitted again since you opened the page, so your result may be about different text. The page has been reloaded; check it and record again.",
-  test_self: "This is your own prompt. Another reviewer has to record its tests.",
+  test_self: "This is your own prompt. Another reviewer or an admin has to record its tests.",
   test_model: `Give the model that was tested: 1 to ${MODEL_MAX} characters.`,
   test_outcome: "Choose Passed or Failed.",
   test_date: "Choose a real day, not before the version was created.",
@@ -85,8 +87,9 @@ export const TEST_NOTICES = { test_recorded: "Test recorded. It cannot be edited
 /** A record counts only while the version is still the submission it was recorded for. */
 export const recordNote = (isCurrent: boolean): string => (isCurrent ? "" : " (an earlier submission, no longer counts)");
 
-/** Who sees the form: staff who may record, and never on their own prompt. */
-export const canRecordTest = (mayRecord: boolean, ownerId: string | null, actorUserId: string): boolean => mayRecord && !(ownerId !== null && ownerId === actorUserId);
+/** Who sees the form: staff who may record, and not on their own prompt unless an admin. */
+export const canRecordTest = (mayRecord: boolean, ownerId: string | null, actorUserId: string, role?: StaffRole | null): boolean =>
+  mayRecord && !(ownerId !== null && ownerId === actorUserId && !mayActOnOwn(role));
 
 /** A version can be tested only while it waits for review or is approved. */
 export const testableState = (state: string): boolean => state === "submitted" || state === "approved";

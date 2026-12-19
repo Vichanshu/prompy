@@ -706,3 +706,9 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   admin role; the role still runs the same 35 definer functions and writes only the eight `admin_*`
   login tables. The drift check shows only the `wallet_topup` table from another branch's migration,
   which this branch does not contain.
+- Design change from the owner: every admin is also a reviewer, and admins (and, as recommended, the
+  superadmin) may review their own prompts while a reviewer may not; reports about their own prompts
+  must also be visible to admins and the superadmin. Built on branch `admin-reviewer-self-review`:
+  migration `20261219020000_admin_self_review` (test branch only until the owner approves it), role
+  helper `mayActOnOwn`, pages and messages made role-aware, the `ownPrompt` audit mark and badge,
+  role labels. Owner's answers to the plan questions: proceed with the recommended answers.

@@ -11,6 +11,7 @@ import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { reporterOpenReports } from "@/lib/server/reports";
 import { bulkDismissAction } from "../../actions";
 import { SubmitButton } from "@/components/submit-button";
+import { ownReportsScope } from "@/lib/reports/scope";
 
 export const metadata: Metadata = { title: "Dismiss reports from one reporter", referrer: "no-referrer" };
 
@@ -19,7 +20,7 @@ export default async function ReporterReportsPage({ params, searchParams }: { pa
   if (!can(staff.role, "report.bulk_dismiss")) notFound();
   const { reporterId } = await params;
   if (!isReporterId(reporterId)) notFound();
-  const { handle, reports, more } = await reporterOpenReports(reporterId, staff.prompyUserId);
+  const { handle, reports, more } = await reporterOpenReports(reporterId, ownReportsScope(staff));
   const error = messageFor((await searchParams).error, STAFF_ERRORS);
 
   return (

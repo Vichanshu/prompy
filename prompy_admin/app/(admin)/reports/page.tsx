@@ -11,6 +11,7 @@ import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { listQueue, statusCounts } from "@/lib/server/reports";
 import { SubmitButton } from "@/components/submit-button";
 import { FilterForm } from "@/components/filter-form";
+import { ownReportsScope } from "@/lib/reports/scope";
 
 export const metadata: Metadata = { title: "Reports" };
 
@@ -19,7 +20,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   if (!can(staff.role, "report.resolve")) notFound();
   const query = await searchParams;
   const filters = parseReportFilters(query);
-  const [queue, counts] = await Promise.all([listQueue(filters, staff.prompyUserId), statusCounts(filters.reason, staff.prompyUserId)]);
+  const [queue, counts] = await Promise.all([listQueue(filters, ownReportsScope(staff)), statusCounts(filters.reason, ownReportsScope(staff))]);
   const notice = messageFor(query.notice, REPORT_NOTICES);
   const error = messageFor(query.error, STAFF_ERRORS);
 

@@ -37,4 +37,19 @@ export function staffRoleOf(stored: string | null | undefined): StaffRole | null
   return best;
 }
 
+/**
+ * Every admin is also a reviewer (the rank order means an admin can do all a reviewer can), and a
+ * superadmin is also an admin. Only admins and above may act on their own prompts; a reviewer
+ * cannot review, take down, test or handle reports about their own prompts. The database repeats
+ * this (`prompy_staff_may_decide_own`); this is for what the pages offer.
+ */
+export const mayActOnOwn = (role: StaffRole | null | undefined): boolean => role === "admin" || role === "superadmin";
+
+/** The role as shown beside a person's name: what they are, and what that includes. */
+export const ROLE_LABELS_FULL: Record<StaffRole, string> = {
+  reviewer: "Reviewer",
+  admin: "Admin (also a reviewer)",
+  superadmin: "Superadmin (also an admin and a reviewer)",
+};
+
 export const atLeast = (role: StaffRole, minimum: StaffRole): boolean => RANK[role] >= RANK[minimum];
