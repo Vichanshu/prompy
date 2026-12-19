@@ -11,6 +11,7 @@ import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { contentMatches, getReport, siblingReports } from "@/lib/server/reports";
 import { readBodies } from "@/lib/server/review";
 import { resolveReportAction } from "../actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Report", referrer: "no-referrer" };
 
@@ -113,8 +114,8 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
               <textarea name="note" rows={4} maxLength={NOTE_MAX} required />
             </label>
             <div className="actions">
-              <button type="submit" name="status" value="actioned" className="button">Mark as actioned</button>
-              <button type="submit" name="status" value="dismissed" className="button">Dismiss</button>
+              <SubmitButton name="status" value="actioned">Mark as actioned</SubmitButton>
+              <SubmitButton name="status" value="dismissed">Dismiss</SubmitButton>
             </div>
           </form>
         </>

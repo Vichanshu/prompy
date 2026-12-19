@@ -10,6 +10,7 @@ import { getBanVersion, getUser } from "@/lib/server/users";
 import { availableActions, REASON_MAX } from "@/lib/users/actions";
 import { banLabel } from "@/lib/users/filters";
 import { banAction, signOutAction, unbanAction } from "../../actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Confirm", referrer: "no-referrer" };
 
@@ -86,7 +87,7 @@ export default async function ConfirmPage({
             <label className="check">
               <input type="checkbox" name="confirm" value="yes" required /> I understand the effects above.
             </label>
-            <button type="submit" className="button danger" disabled={!fresh}>Ban this account</button>
+            <SubmitButton className="button danger" disabled={!fresh}>Ban this account</SubmitButton>
           </form>
         </>
       ) : null}
@@ -105,7 +106,7 @@ export default async function ConfirmPage({
               <span>Note (optional, up to {REASON_MAX} characters)</span>
               <textarea name="note" rows={3} maxLength={REASON_MAX} />
             </label>
-            <button type="submit" className="button" disabled={!fresh}>Unban this account</button>
+            <SubmitButton disabled={!fresh}>Unban this account</SubmitButton>
           </form>
         </>
       ) : null}
@@ -130,7 +131,7 @@ export default async function ConfirmPage({
             <label className="check">
               <input type="checkbox" name="confirm" value="yes" required /> Sign them out everywhere.
             </label>
-            <button type="submit" className="button danger" disabled={!fresh}>Sign out everywhere</button>
+            <SubmitButton className="button danger" disabled={!fresh}>Sign out everywhere</SubmitButton>
           </form>
         </>
       ) : null}

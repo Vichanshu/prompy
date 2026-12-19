@@ -18,6 +18,7 @@ import { hasFreshCode, requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { ipClusters, manySessions, recentChanges, signInAttention, signInCounts, signups, staffSessions } from "@/lib/server/security";
 import { revokeStaffSessionsAction } from "./actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Security", referrer: "no-referrer" };
 
@@ -99,7 +100,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
                     {can(staff.role, "security.revoke_sessions") && canRevokeStaffSessions(staff.role, { role: s.role, isSelf: s.prompyUserId === staff.prompyUserId }) ? (
                       <form action={revokeStaffSessionsAction}>
                         <input type="hidden" name="target" value={s.prompyUserId} />
-                        <button type="submit" className="link-button" disabled={!fresh}>Sign out everywhere</button>
+                        <SubmitButton className="link-button" disabled={!fresh}>Sign out everywhere</SubmitButton>
                       </form>
                     ) : null}
                   </td>

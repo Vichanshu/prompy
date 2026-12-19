@@ -410,6 +410,15 @@ change avoids it. Keep doing that in plans.
       is sent only when email is configured, at most once per person per hour, to other active
       admins, with no address, IP or password in it. Staff sign-in records are deleted after 180
       days by the daily job (`prompy_admin_purge_auth_events`, owner only, never below 30 days).
+- [ ] **Launch review** (issue #58). The route and action checks, the no-secrets scan of tracked
+      files and the header check are tests or scripts (`prompy_admin/tests/unit/launch-review.test.ts`,
+      `npm run check:headers -- <url>`). The production grants were checked read-only on 2026-12-19: the
+      role reads only the listed views and its own eight login tables, runs only the listed definer
+      functions, writes only the eight login tables, has no superuser, create or bypass-RLS rights, and
+      every `prompy_` definer function pins its search path. Open for the owner before the domain is
+      enabled: header check on the live domain, GitHub secret scanning, Vercel Deployment Protection,
+      Production-only environment values, the first superadmin, and signing
+      `prompy_admin/docs/launch-checklist.md`. Runbooks: `prompy_admin/docs/runbooks.md`.
 - [ ] **Security page review fixes** (issue #57, after review). The lockout email goes only to logins
       that pass the normal access rules (a banned admin is excluded), once per person per hour, from
       the request whose own lock event came first. `prompy_admin_revoke_staff_sessions` refuses a

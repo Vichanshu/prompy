@@ -8,6 +8,7 @@ import { requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { getTag } from "@/lib/server/taxonomy";
 import { renameTagAction } from "../actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Tag", referrer: "no-referrer" };
 
@@ -42,7 +43,7 @@ export default async function TagPage({ params, searchParams }: { params: Promis
           <span>Name (1 to 40 characters)</span>
           <input type="text" name="name" maxLength={40} defaultValue={tag.name} required />
         </label>
-        <button type="submit" className="button">Save name</button>
+        <SubmitButton>Save name</SubmitButton>
       </form>
 
       <h2>Delete</h2>

@@ -8,6 +8,8 @@ import { DECISION_NOTICES, messageFor } from "@/lib/review/decision";
 import { isOverdue, parseQueueFilters, queueQuery, waitingLabel } from "@/lib/review/queue";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { listHubNames, listQueue } from "@/lib/server/review";
+import { SubmitButton } from "@/components/submit-button";
+import { FilterForm } from "@/components/filter-form";
 
 export const metadata: Metadata = { title: "Review queue" };
 
@@ -35,7 +37,7 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
         </p>
       ) : null}
 
-      <form method="get" className="filters">
+      <FilterForm>
         <label className="field">
           <span>Type</span>
           <select name="kind" defaultValue={filters.kind}>
@@ -63,10 +65,10 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
             ))}
           </select>
         </label>
-        <button type="submit" className="button">
+        <SubmitButton pendingText="Loading…">
           Filter
-        </button>
-      </form>
+        </SubmitButton>
+      </FilterForm>
 
       <div className="table-wrap">
         <table className="table">

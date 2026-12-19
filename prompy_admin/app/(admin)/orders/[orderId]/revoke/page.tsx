@@ -10,6 +10,7 @@ import { hasFreshCode, requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { getOrder } from "@/lib/server/orders";
 import { revokeEntitlementAction } from "../../actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Revoke access", referrer: "no-referrer" };
 
@@ -61,7 +62,7 @@ export default async function RevokePage({ params, searchParams }: { params: Pro
               </select>
             </label>
             <label className="check"><input type="checkbox" name="confirm" value="yes" required /> I understand the effects above.</label>
-            <button type="submit" className="button danger" disabled={!fresh}>Revoke access</button>
+            <SubmitButton className="button danger" disabled={!fresh}>Revoke access</SubmitButton>
           </form>
         </>
       ) : null}

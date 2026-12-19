@@ -19,6 +19,7 @@ import { listLog } from "@/lib/server/search";
 import { labelsForPrompt, testsForPrompt } from "@/lib/server/tests";
 import { parseSearchFilters } from "@/lib/search/filters";
 import { reindexOneAction } from "../../search/actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Prompt", referrer: "no-referrer" };
 
@@ -162,7 +163,7 @@ export default async function PromptPage({
           ) : null}
           <form action={reindexOneAction} className="actions-row">
             <input type="hidden" name="target" value={promptId} />
-            <button type="submit" className="button">Re-index this prompt</button>
+            <SubmitButton>Re-index this prompt</SubmitButton>
             {can(staff.role, "search.force") ? <Link href={`/search/reindex?target=${promptId}`} className="link-button">Force re-index…</Link> : null}
             <Link href={`/search?tab=log&q=${encodeURIComponent(prompt.slug)}`} className="link-button">Full log</Link>
           </form>

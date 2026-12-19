@@ -7,6 +7,8 @@ import { formatDateTime } from "@/lib/format";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { listUsers } from "@/lib/server/users";
 import { banLabel, BAN_STATES, METHODS, parseUserFilters, ROLES, SEARCH_MAX, userQuery } from "@/lib/users/filters";
+import { SubmitButton } from "@/components/submit-button";
+import { FilterForm } from "@/components/filter-form";
 
 export const metadata: Metadata = { title: "Users" };
 
@@ -21,7 +23,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       <span className="eyebrow">USERS</span>
       <h1>Users</h1>
       <p className="muted">Everyone with a Prompy account, newest first. Read-only.</p>
-      <form method="get" className="filters">
+      <FilterForm>
         <label className="field">
           <span>Search (email, name, handle or id)</span>
           <input type="search" name="q" defaultValue={filters.q ?? ""} maxLength={SEARCH_MAX} autoComplete="off" />
@@ -76,8 +78,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             <option value="yes">Has published prompts</option>
           </select>
         </label>
-        <button type="submit" className="button">Filter</button>
-      </form>
+        <SubmitButton pendingText="Loading…">Filter</SubmitButton>
+      </FilterForm>
 
       <div className="table-wrap">
         <table className="table">
