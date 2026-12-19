@@ -18,6 +18,7 @@ import { hasFreshCode, requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { ipClusters, manySessions, recentChanges, signInAttention, signInCounts, signups, staffSessions } from "@/lib/server/security";
 import { revokeStaffSessionsAction } from "./actions";
+import { Bar } from "@/components/bar";
 import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Security", referrer: "no-referrer" };
@@ -133,7 +134,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
         {[...days].reverse().map((d) => (
           <div key={d.day} className="bar-row">
             <span>{d.day}{d.burst ? " · burst" : ""}</span>
-            <span className="bar-track"><span className="bar-fill" style={{ width: `${barWidth(d.count, dayMax)}%` }} /></span>
+            <Bar percent={barWidth(d.count, dayMax)} />
             <span className="bar-count">{d.count}</span>
           </div>
         ))}

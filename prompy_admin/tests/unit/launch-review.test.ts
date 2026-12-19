@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 
 /**
@@ -69,6 +69,11 @@ test("no page or component builds raw HTML, reads secrets, or calls the database
     if (/process\.env\.(?!NODE_ENV)/.test(source)) bad.push(`${file}: reads an environment variable`);
     if (/from "pg"|from "@\/lib\/db"/.test(source) && !/lib\/server/.test(file)) bad.push(`${file}: opens the database`);
   }
+  assert.deepEqual(bad, []);
+});
+
+test("no page or component uses an inline style, which the Content-Security-Policy blocks on first load", () => {
+  const bad = [...walk("app", /\.tsx$/), ...walk("components", /\.tsx$/)].filter((file) => /\sstyle=\{/.test(read(file)));
   assert.deepEqual(bad, []);
 });
 

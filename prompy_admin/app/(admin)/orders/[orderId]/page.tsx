@@ -43,6 +43,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <li>Buyer: {order.buyerId ? <Link href={`/users/${order.buyerId}`}>{order.buyerHandle ? `@${order.buyerHandle}` : "member page"}</Link> : "the account was deleted"}</li>
         <li>Prompt: <Link href={`/prompts/${order.promptId}`}>{order.promptTitle || order.promptSlug}</Link> · version {order.revisionVersion} was bought</li>
         <li>Status: {orderStatusLabel(order.status)}</li>
+        <li>Account: {order.test ? "sandbox (a test order: not real money, left out of every total)" : "live"}</li>
         <li>Gateway: {order.provider} · order id <span className="break">{order.providerOrderId ?? "none yet"}</span></li>
       </ul>
 

@@ -33,7 +33,7 @@ function allowedOrigins(request: Request) {
  * CSRF defence for Prompy's own API routes, on top of SameSite=Lax cookies:
  * state-changing requests must come from a trusted origin.
  */
-function isTrustedOrigin(request: Request) {
+export function isTrustedOrigin(request: Request) {
   if (SAFE_METHODS.has(request.method)) return true;
   const origin = request.headers.get("origin");
   if (!origin) return request.headers.get("sec-fetch-site") === "same-origin";

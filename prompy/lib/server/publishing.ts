@@ -82,10 +82,16 @@ type SubmitResult ={ ok: true } | { ok: false; missing: MissingField[] };
  * Submits the open version for review: a first version (draft or changes
  * requested), or an update of a live prompt. `revisionId` is the version the
  * owner's page showed; anything else is a 409. Submitting what is already in
- * review is a no-op.
+ * review is a no-op. `onSent` runs after the save, and not for a no-op.
  */
-export async function submitForReview(ownerId: string, promptId: string, revisionId: string): Promise<SubmitResult> {
-  return db.$transaction(async (tx) => {
+export async function submitForReview(
+  ownerId: string,
+  promptId: string,
+  revisionId: string,
+  onSent?: (sent: { submission: "new" | "update"; access: "free" | "paid" }) => void,
+): Promise<SubmitResult> {
+  let sent: Parameters<NonNullable<typeof onSent>>[0] | null = null;
+  const result = await db.$transaction(async (tx) => {
     const { prompt, open } = await loadLocked(tx, ownerId, promptId);
     if (!open || open.id !== revisionId) throw stale();
     // Already in review (a retry): a no-op that costs nothing.
@@ -141,8 +147,11 @@ export async function submitForReview(ownerId: string, promptId: string, revisio
     } else {
       await tx.prompt.update({ where: { id: prompt.id }, data: { updatedAt: new Date() } });
     }
+    sent = { submission: isUpdate ? "update" : "new", access: paid ? "paid" : "free" };
     return { ok: true as const };
   }, TX_OPTIONS);
+  if (sent) onSent?.(sent);
+  return result;
 }
 
 /** Takes a version back out of review before a decision. */

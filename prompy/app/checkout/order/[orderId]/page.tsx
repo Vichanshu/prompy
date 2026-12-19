@@ -5,6 +5,7 @@ import { OrderStatus } from "@/components/checkout/order-status";
 import { requireSession } from "@/lib/auth/session";
 import { HttpError } from "@/lib/server/http-error";
 import { confirmOrder, getOrderStatus, type OrderStatusView } from "@/lib/server/payments/confirm";
+import { TrackView } from "@/components/analytics/track-page";
 
 export const metadata: Metadata = { title: "Your purchase", robots: { index: false } };
 
@@ -35,12 +36,15 @@ export default async function OrderPage({ params }: Props) {
   if (order.unlocked) redirect(`/prompt/${order.promptSlug}`);
 
   return (
-    <main className="site-shell standard-page checkout-page">
-      <span className="eyebrow">YOUR PURCHASE</span>
-      <h1>
-        Checking your payment<em>.</em>
-      </h1>
-      <OrderStatus initial={order} />
-    </main>
+    <>
+      <TrackView />
+      <main className="site-shell standard-page checkout-page">
+        <span className="eyebrow">YOUR PURCHASE</span>
+        <h1>
+          Checking your payment<em>.</em>
+        </h1>
+        <OrderStatus initial={order} />
+      </main>
+    </>
   );
 }

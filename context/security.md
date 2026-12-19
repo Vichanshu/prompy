@@ -77,9 +77,9 @@ new work can avoid them up front.
       (including staff viewing their own prompt in `prompy_admin`) or other users.
 - [ ] **Search.** Index only published public text (`prompy_search_refresh`);
       per-user search limits (120 a minute, 30 meaning-based); a daily embedding
-      budget; the cron routes `/api/internal/search-index` and `GET
-      /api/internal/payment-check` are the only sign-in exceptions besides
-      webhooks, and answer 404 without `CRON_SECRET` (GET) or, for search, the
+      budget; the cron routes `/api/internal/search-index`, `GET
+      /api/internal/payment-check` and `GET /api/internal/analytics-daily` are the only sign-in exceptions
+      besides webhooks, and answer 404 without `CRON_SECRET` (GET) or, for search, the
       separate `SEARCH_ADMIN_SECRET` (POST), constant-time
       compare, secrets under 32 characters rejected; admin search functions
       have EXECUTE revoked from PUBLIC and are granted to the admin role only;
@@ -441,6 +441,29 @@ change avoids it. Keep doing that in plans.
       database functions, never only in a page). The audit entry is marked `ownPrompt` by a trigger
       so it can be found, and shown with a badge. Reports about their own prompts stay hidden from a
       reviewer so a creator who reviews cannot learn who reported them.
+- [ ] **Analytics page** (issue #98). Admins only (`analytics.view`); a reviewer gets the not-found page
+      and no query runs. Read-only through views. The one new grant is SELECT on `admin_star_daily`:
+      stars per prompt and UTC day, never who starred. The page shows counts and the titles of prompts
+      that are public now, never emails, names, private titles or prompt text. A failed query logs only
+      the section, error name and code.
+- [ ] **Test orders** (issue #97). The payments environment comes from the server's own keys, never from the
+      browser, defaults to `sandbox`, and a trigger refuses any later change. Every money total and paid
+      count on the admin website must filter on `environment = 'live'`.
+- [ ] **Analytics events** (issues #99, #100). `/api/events` is open to signed-out visitors by one exact
+      exception in `proxy.ts`. It accepts our own origin only, 10 events and 8 KB at most, and only names,
+      fields and values in `lib/analytics/catalog.ts`; the database repeats the name, length and shape checks.
+      Nothing about the visitor is read from the body. Never stored: addresses, browser strings, emails,
+      account ids, query strings, search text, prompt text or titles, ids of prompts that are not public.
+      Keys are HMACs with a salt that changes daily. Staff, bots, Do Not Track and Global Privacy Control
+      are dropped. It always answers 204 with no body. The admin role can read daily totals and collection
+      status, and has no right on the raw tables.
+- [ ] **Sending events** (issues #101, #102). The browser sends page patterns, never an address; from a
+      sign-in link it reads only the wanted page's pattern and campaign tags, so a reset or verify token
+      never leaves the page. An unlisted prompt's id is not sent, and a private prompt's use is an action
+      with no id. Analytics must never delay, change or fail the action it describes.
+- [ ] **Daily analytics job** (issue #103). `/api/internal/analytics-daily` is a sign-in exception by exact
+      path and answers 404 without `CRON_SECRET`. Totals hold no keys or account ids. New analytics data
+      needs a deletion rule in `daily.ts` and a line in `docs/analytics.md`.
 
 ## Payout keys and manual transfers
 

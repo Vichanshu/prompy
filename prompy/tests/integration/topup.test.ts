@@ -67,6 +67,13 @@ describe("wallet top-up", () => {
     assert.equal((await getTopUp(user, id)).credited, true);
   });
 
+  it("is a test top-up unless the gateway keys are live, and that never changes", async () => {
+    const id = await newTopUp(await newUser());
+    const { environment } = await db.walletTopUp.findUniqueOrThrow({ where: { id }, select: { environment: true } });
+    assert.equal(environment, "sandbox");
+    await assert.rejects(db.walletTopUp.update({ where: { id }, data: { environment: "live" } }), /prompy_environment_fixed/);
+  });
+
   it("adds nothing for a wrong amount, a failed attempt or a second payment", async () => {
     const user = await newUser();
     const id = await newTopUp(user);

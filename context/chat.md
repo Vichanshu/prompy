@@ -749,6 +749,35 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - Fixed the second CodeRabbit review of PR 114 (dispute warning, ban and top-up flags, queue paging, kept input across the emailed code).
 - Owner approved the next plan: built the missed-payment check and the admin webhook log (issue #56).
 
+## 2026-12-19 (issue #96, first-party analytics)
+
+- Owner asked for first-party analytics kept in Prompy's own database and shown on the admin website,
+  with GitHub issues first. The audit found no tracking of any kind, and that the overview counts a
+  sandbox order as revenue (#97). Plan and sub-issues #97 to #108 were created and the owner approved them.
+- Owner confirmed that the dashboard goes in `prompy_admin/`. A separate `admin-context/` folder was
+  asked for and then dropped: admin notes stay here.
+- Built the first page (issue #98) from existing records. It needed one small view for stars per day,
+  applied to the Neon test branch `admin-database-role` only. Bars on the overview, Security and Search
+  index pages moved from inline styles to SVG. Tests that read source files now also run on Windows.
+- Owner asked to do two or more issues at a time because review limits make each round slow, so #97, #99
+  and #100 were added to PR #115. Orders and top-ups now say whether they are tests; the event catalog,
+  its tables and the collection endpoint exist but stay off. With the owner's approval all three
+  migrations were applied to production on 2026-12-19, after deleting the backup branch
+  `backup-before-admin-test-records-2026-12-17` (Neon's 10-branch limit) and making
+  `backup-before-analytics-2026-12-19`. Checked: drift is empty, the admin role reads the five views and
+  none of the `analytics_*` tables, all three orders and the one top-up are marked `sandbox`, no events.
+- Found while building #97: wallet balances from sandbox top-ups would still be spendable after payments
+  go live, so they have to be cleared first (see `architecture.md`).
+- Owner asked again for several issues at a time, so #101, #102 and #103 were added to PR #115 (still open
+  and not reviewed by CodeRabbit). The browser and server events and the daily job are built and checked in
+  a real browser against the Neon test branch; collection stays off. One more small migration,
+  `20261220010000_analytics_first_week_copy`, waits for the owner's approval on production.
+- 2026-12-20: merged `main` (payment check) into PR #115 and fixed CodeRabbit's review: old unbuilt days are
+  retried, salts go the next night, formatted phone numbers are refused, missing pages count as `other`, and the
+  database tests no longer touch rows they did not make.
+- Owner approved ("yes") and `20261220010000_analytics_first_week_copy` was applied to production, with
+  `backup-before-analytics-2026-12-19` as the backup. Drift is empty. Collection is still off.
+
 ## 2026-12-19 (issue #10, production record)
 
 - Recording what the PR 36 merge missed. On 2026-12-14, with the owner's OK, a

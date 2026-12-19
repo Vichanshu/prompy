@@ -9,6 +9,7 @@ import { getActivePayments } from "@/lib/payments/registry";
 import { getPromptDetail } from "@/lib/server/prompt-detail";
 import { getBalances } from "@/lib/server/wallet/ledger";
 import { planPurchase } from "@/lib/wallet/rules";
+import { TrackView } from "@/components/analytics/track-page";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -34,67 +35,70 @@ export default async function CheckoutPage({ params }: Props) {
   const balance = balances.spendMinor + balances.earningsMinor;
   const enough = planPurchase(balances, detail.priceMinor) !== null;
   return (
-    <main className="site-shell standard-page checkout-page">
-      <Link href={`/prompt/${detail.slug}`} className="back-link">
-        <ArrowLeft size={16} /> Back to the prompt
-      </Link>
-      <div className="checkout-grid">
-        <section>
-          <span className="eyebrow">UNLOCK A PAID PROMPT</span>
-          <h1>
-            Unlock {detail.title}
-            <em>.</em>
-          </h1>
-          <p>
-            A purchase unlocks the full prompt for every model listed, including later approved updates, for
-            your own use.
-          </p>
-          {paymentsOpen && enough ? (
-            <BuyButton promptId={detail.id} priceMinor={detail.priceMinor} priceLabel={price} promptSlug={detail.slug} />
-          ) : paymentsOpen ? (
-            <div className="pay-box">
-              <p>
-                Your wallet has {formatPrice(balance)}. Add at least {formatPrice(detail.priceMinor - balance)} more to buy
-                this prompt.
-              </p>
-              <Link href="/wallet" className="button button-dark">
-                Add money
-              </Link>
-              <p className="pay-note">Purchases are final: Prompy does not offer refunds.</p>
-            </div>
-          ) : (
-            <>
-              <div className="notice-panel">
-                <LockKeyhole size={23} />
-                <div>
-                  <h2>Purchases are not open yet</h2>
-                  <p>
-                    No payment is collected and this page does not unlock the prompt. Access is given only after a
-                    payment is confirmed on our server, once payments launch.
-                  </p>
-                </div>
+    <>
+      <TrackView />
+      <main className="site-shell standard-page checkout-page">
+        <Link href={`/prompt/${detail.slug}`} className="back-link">
+          <ArrowLeft size={16} /> Back to the prompt
+        </Link>
+        <div className="checkout-grid">
+          <section>
+            <span className="eyebrow">UNLOCK A PAID PROMPT</span>
+            <h1>
+              Unlock {detail.title}
+              <em>.</em>
+            </h1>
+            <p>
+              A purchase unlocks the full prompt for every model listed, including later approved updates, for
+              your own use.
+            </p>
+            {paymentsOpen && enough ? (
+              <BuyButton promptId={detail.id} priceMinor={detail.priceMinor} priceLabel={price} promptSlug={detail.slug} />
+            ) : paymentsOpen ? (
+              <div className="pay-box">
+                <p>
+                  Your wallet has {formatPrice(balance)}. Add at least {formatPrice(detail.priceMinor - balance)} more to buy
+                  this prompt.
+                </p>
+                <Link href="/wallet" className="button button-dark">
+                  Add money
+                </Link>
+                <p className="pay-note">Purchases are final: Prompy does not offer refunds.</p>
               </div>
-              <Link href="/explore?access=free" className="button button-dark">
-                Explore free prompts
-              </Link>
-            </>
-          )}
-        </section>
-        <aside className="checkout-summary">
-          <span className="eyebrow">ORDER PREVIEW</span>
-          <h2>{detail.title}</h2>
-          {detail.lockedPreview && <p>{detail.lockedPreview}</p>}
-          <div>
-            <span>Prompt version {detail.revision}</span>
-            <b>{price}</b>
-          </div>
-          <div>
-            <span>Paid from your wallet</span>
-            <b>{paymentsOpen ? price : "Not available"}</b>
-          </div>
-          <small>Purchases are final: Prompy does not offer refunds.</small>
-        </aside>
-      </div>
-    </main>
+            ) : (
+              <>
+                <div className="notice-panel">
+                  <LockKeyhole size={23} />
+                  <div>
+                    <h2>Purchases are not open yet</h2>
+                    <p>
+                      No payment is collected and this page does not unlock the prompt. Access is given only after a
+                      payment is confirmed on our server, once payments launch.
+                    </p>
+                  </div>
+                </div>
+                <Link href="/explore?access=free" className="button button-dark">
+                  Explore free prompts
+                </Link>
+              </>
+            )}
+          </section>
+          <aside className="checkout-summary">
+            <span className="eyebrow">ORDER PREVIEW</span>
+            <h2>{detail.title}</h2>
+            {detail.lockedPreview && <p>{detail.lockedPreview}</p>}
+            <div>
+              <span>Prompt version {detail.revision}</span>
+              <b>{price}</b>
+            </div>
+            <div>
+              <span>Paid from your wallet</span>
+              <b>{paymentsOpen ? price : "Not available"}</b>
+            </div>
+            <small>Purchases are final: Prompy does not offer refunds.</small>
+          </aside>
+        </div>
+      </main>
+    </>
   );
 }

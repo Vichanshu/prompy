@@ -103,6 +103,10 @@ Migrations on `main`:
 | `20261219010000_admin_security_fixes` | Issue #57 review fixes (applied to production 2026-12-19): `prompy_admin_revoke_staff_sessions` now also requires the target to still hold the reviewer or admin role (a removed person keeps a login row, so a revoke that raced with the removal succeeded and audited a wrong role). Same signature and privileges, no table or grant changes |
 | `20261219020000_admin_self_review` | Admins are reviewers too, and only admins act on their own prompts (applied to production 2026-12-19): helper `prompy_staff_may_decide_own`, the self check of `prompy_review_check_reviewer`, `prompy_admin_resolve_report` and `prompy_admin_record_test` made role-aware, `prompy_admin_bulk_dismiss_reporter` no longer skips the actor's own prompts, and the trigger `audit_log_mark_own` that adds `ownPrompt` to the audit entry. Same signatures and grants, no table changes |
 | `20261219030000_admin_self_review_fixes` | Review fix for the row above (applied to production 2026-12-19): `prompy_admin_bulk_dismiss_reporter` marks its batch audit entry `ownPrompt` when a report it actually dismissed is about the acting admin's own prompt (the trigger cannot, the entry has no promptId). Same signature and grants |
+| `20261219050000_admin_star_daily` | Issue #98 (applied to production 2026-12-19): view `admin_star_daily` |
+| `20261219070000_order_environment` | Issue #97 (applied to production 2026-12-19): `environment` (`sandbox` or `live`, default `sandbox`, fixed by a trigger) on `purchase_order` and `wallet_topup`; `admin_order_overview` gains the column; `orders_paid` in `admin_user_overview` counts live orders only |
+| `20261219080000_analytics_events` | Issue #99 (applied to production 2026-12-19): tables `analytics_event`, `analytics_member_day`, `analytics_signup_source`, `analytics_daily`, `analytics_salt`, `analytics_status`; views `admin_analytics_daily` and `admin_analytics_status` |
+| `20261220010000_analytics_first_week_copy` | Issue #103 (applied to production 2026-12-19): `copied_in_first_week` on `analytics_signup_source` |
 | `20261217040000_admin_reports_queue_fixes` | Issue #53 review fixes (applied to production 2026-12-17): bulk dismiss leaves out the acting admin's own prompts; `admin_content_matches` returns one row per other prompt with its newest matching title |
 
 ## Authentication and access
@@ -256,8 +260,15 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   (`PaymentProvider.closeOrder`; Cashfree terminate, then read back); if it cannot
   be confirmed, nothing is replaced. The return page also asks the provider about
   cancelled or expired orders, because a late payment is honoured.
-- **Environment cutover rule.** Orders and top-ups store the provider name but not
-  the Cashfree environment. Switch `CASHFREE_ENV` or the account keys only on a
+- **Test and live orders (issue #97).** `environment` on `purchase_order` and
+  `wallet_topup` is set by the server from the provider's keys (`storedEnvironment` in
+  `lib/payments/registry.ts`) and never changes. Only `live` orders count as revenue, paid
+  orders or buyers on the admin website; test orders are labelled and can be filtered.
+  **Before going live, clear wallet balances that came from sandbox top-ups:** a wallet
+  does not know which of its money was test money, so it could buy a prompt as a live order
+  and become a creator's withdrawable earnings.
+- **Environment cutover rule.** Orders and top-ups store which environment they came from,
+  but the app holds one set of keys. Switch `CASHFREE_ENV` or the account keys only on a
   database where no payment session was ever issued. Otherwise the old account's
   webhook and API path must be kept until every open session is closed or
   reconciled, and afterwards for later disputes on recorded payments, because
@@ -385,6 +396,30 @@ role (#41), so do not attach a public domain before #42 and #43 land.
   submit button) and `components/filter-form.tsx` (filters stay on the page). A test fails on a plain
   submit button or a `method="get"` form in a page.
 
+- **Analytics (issue #98).** `/analytics` (admins and the superadmin) counts sign-ups, publishing, review
+  results and stars from existing records on each load: no tracking yet. `lib/analytics/range.ts`
+  (7, 30, 90 or custom UTC days, up to 366, with the period before), `lib/analytics/definitions.ts`
+  (what each number means), `lib/server/analytics.ts` (queries; `load` turns a failed section into an
+  error message, never a zero) and `components/analytics/` (range picker, trend chart, metric tile,
+  not-available and failed states) are shared by the later analytics pages. Stars come from the view
+  `admin_star_daily` (migration `20261219050000_admin_star_daily`).
+- **Event collection (issues #99, #100), off by default.** `prompy/lib/analytics/catalog.ts` is the one list
+  of events and fields; `prompy/docs/analytics.md` explains it. `POST /api/events` (open to signed-out
+  visitors, always 204) runs `lib/server/analytics/collect.ts`; `record.ts` holds the rules it shares with
+  the events the server sees itself, and `store.ts` the keys and writes.
+- **Who sends events (issues #101, #102).** In the browser, `components/analytics/` and `lib/analytics/visit.ts`
+  (page views, searches) and the copy button; the root layout loads the sender only while collection is on.
+  On the server, `recordEvent` after a star, sign-in, submission or private-library change, and
+  `recordSignupSource` when an account is created. Both run after the answer and swallow failures.
+- **Test or live orders.** An app version from before the `environment` column saves orders as tests. Once
+  payments are live, do not roll back past it, or real sales drop out of revenue.
+- **Daily analytics job (issue #103).** `GET /api/internal/analytics-daily`, Vercel Cron at 02:00 UTC with
+  `CRON_SECRET`, recorded in `cron_run` as `analytics-daily`. `lib/server/analytics/daily.ts` builds each day's
+  totals into `analytics_daily`, catches up on missed days, and deletes raw events after 30 days, member days
+  after 400 and each salt the next night.
+- Bars and charts are SVG (`components/bar.tsx`, `trend-chart.tsx`): sizes are attributes, because the
+  CSP drops an inline `style` when a page first loads. A test fails on `style={` in a page or component.
+
 ## Deploys
 
 - `.github/workflows/deploy.yml` runs on every push to any branch, but **each
@@ -445,12 +480,14 @@ Template: `prompy/.env.example`.
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Avatar uploads (PR #29); never `NEXT_PUBLIC_`. The key needs a Cloudinary role that can create and delete media; without it uploads fail with "The photo could not be uploaded" |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` | Workers AI embeddings for hybrid search (issue #9, free plan); without both, search is keyword-only and says so |
 | `SEARCH_SEMANTIC` | Optional; `off` forces keyword-only search |
-| `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` (daily, `prompy/vercel.json`). Each run of that route (and of `npm run search:index`) is recorded in `cron_run` (issue #51); recording never fails the run |
+| `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` and `/api/internal/analytics-daily` (daily, `prompy/vercel.json`). Each run of that route (and of `npm run search:index`) is recorded in `cron_run` (issue #51); recording never fails the run |
 | `PAYMENT_PROVIDER` | Gateway folder name (`cashfree`); unset keeps purchases closed |
 | `PLATFORM_FEE_BPS` | Platform fee in basis points, 0 to 5000 (default 2000); a bad value turns payments off |
 | `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` | Cashfree keys; server only, never `NEXT_PUBLIC_`; sandbox keys outside production |
 | `CASHFREE_ENV` | `sandbox` (default) or `production`; production only on a production deployment |
 | `PAYMENT_WEBHOOK_ALLOWED_IPS` | Optional comma-separated IP allowlist for the webhook route |
+| `ANALYTICS_ENABLED` | `on` collects analytics events, on the Vercel production deployment only; unset keeps it off. Do not set before #103 and #108 are done |
+| `ANALYTICS_ALLOW_LOCAL` | `on` allows collection outside Vercel, for tests with a test database; ignored on Vercel |
 | `SEARCH_ADMIN_SECRET` | Secret the admin website's server sends (POST) to the same route to run queued embeddings now; optional |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Actions secrets for the deploy workflow |
 | `VERCEL_ADMIN_PROJECT_ID`, `VERCEL_ADMIN_TOKEN` | GitHub Actions secrets: the admin website's Vercel project and its own Vercel token (issue #40). The admin job never uses `VERCEL_TOKEN`; `VERCEL_ORG_ID` is shared |

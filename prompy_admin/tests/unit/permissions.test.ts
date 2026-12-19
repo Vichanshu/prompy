@@ -28,6 +28,7 @@ const EXPECTED: Record<Permission, StaffRole[]> = {
   "search.operate": ["admin", "superadmin"],
   "commerce.view": ["admin", "superadmin"],
   "commerce.revoke": ["admin", "superadmin"],
+  "analytics.view": ["admin", "superadmin"],
   "wallet.view": ["admin", "superadmin"],
   "withdrawal.act": ["admin", "superadmin"],
   "security.view": ["admin", "superadmin"],

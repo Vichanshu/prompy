@@ -1,7 +1,8 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { paymentPolicy } from "@/lib/payments/policy";
-import { getActivePayments, getProviderByName } from "@/lib/payments/registry";
+import type { PaymentProvider } from "@/lib/payments/provider";
+import { getActivePayments, getProviderByName, storedEnvironment } from "@/lib/payments/registry";
 import { ProviderError, type CheckoutSession } from "@/lib/payments/types";
 import { isTopUpAmount, topUpPolicy, type TopUpView } from "@/lib/wallet/topup";
 import { serverEnv } from "../env";
@@ -36,10 +37,10 @@ export async function startTopUp(userId: string, amountMinor: unknown): Promise<
     throw new HttpError(429, "Too many top-up attempts. Try again later.");
   }
 
-  let topUp = await createWithinLimit(userId, amountMinor, payments.provider.id);
+  let topUp = await createWithinLimit(userId, amountMinor, payments.provider);
   if (!topUp) {
     await settleExpiredTopUps(userId);
-    topUp = await createWithinLimit(userId, amountMinor, payments.provider.id);
+    topUp = await createWithinLimit(userId, amountMinor, payments.provider);
   }
   if (!topUp) {
     throw new HttpError(
@@ -78,7 +79,7 @@ export async function startTopUp(userId: string, amountMinor: unknown): Promise<
  * the provider accepted is always credited. The wallet lock keeps the sum
  * steady. Null when it does not fit.
  */
-async function createWithinLimit(userId: string, amountMinor: number, provider: string) {
+async function createWithinLimit(userId: string, amountMinor: number, provider: PaymentProvider) {
   return db.$transaction(async (tx) => {
     const wallet = await lockWallet(tx, userId);
     const payable = await tx.walletTopUp.aggregate({
@@ -87,7 +88,7 @@ async function createWithinLimit(userId: string, amountMinor: number, provider: 
     });
     if (Math.max(0, wallet.spendMinor) + (payable._sum.amountMinor ?? 0) + amountMinor > topUpPolicy.maxBalanceMinor) return null;
     return tx.walletTopUp.create({
-      data: { userId, amountMinor, currency: topUpPolicy.currency, provider },
+      data: { userId, amountMinor, currency: topUpPolicy.currency, provider: provider.id, environment: storedEnvironment(provider) },
       select: { id: true, createdAt: true },
     });
   }, PAYMENT_TX);

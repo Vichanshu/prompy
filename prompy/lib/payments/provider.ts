@@ -10,6 +10,9 @@ export interface PaymentProvider {
   /** Short stable name, stored on orders and payments (its folder name under providers/). */
   readonly id: string;
 
+  /** Which of the provider's accounts our keys belong to: "sandbox" takes test money only. */
+  readonly environment: "sandbox" | "production";
+
   /** Creates the order at the provider and returns what the browser needs to pay. */
   createOrder(input: CreateProviderOrderInput): Promise<ProviderOrder>;
 
