@@ -1,5 +1,5 @@
 import type { DetailExample, PromptDetail, PromptVersion } from "@/lib/prompt-detail/types";
-import { CopyButton } from "./copy-button";
+import { CopyButton, copyTarget } from "./copy-button";
 import { LockedPrompt } from "./locked-prompt";
 import { ModelBadge } from "./model-badge";
 import { ModelSelect } from "./model-select";
@@ -28,7 +28,13 @@ export function PromptPanel({
           {many && version && (
             <ModelSelect versions={detail.versions} value={version.key} onChange={onSelect} />
           )}
-          {version && !version.locked && <CopyButton key={version.key} text={version.text} />}
+          {version && !version.locked && (
+            <CopyButton
+              key={version.key}
+              text={version.text}
+              target={copyTarget(detail, version.key === "main" ? "main" : "variant")}
+            />
+          )}
         </div>
       </div>
       <div className="prompt-meta">

@@ -1,9 +1,8 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { readPaymentsConfig } from "@/lib/payments/config";
 import { splitFee } from "@/lib/payments/fees";
 import { checkPrice, paymentPolicy } from "@/lib/payments/policy";
-import { getProviderByName } from "@/lib/payments/registry";
+import { getActivePayments, getProviderByName, storedEnvironment } from "@/lib/payments/registry";
 import { listingSelect } from "@/lib/prompt-detail/serialize";
 import { planPurchase } from "@/lib/wallet/rules";
 import { grantEntitlementForPaidOrder } from "../entitlements";
@@ -68,8 +67,8 @@ async function closeOpenGatewayOrder(buyerId: string, promptId: string) {
 }
 
 export async function buyWithWallet(buyerId: string, requestedId: unknown, shownPriceMinor: unknown) {
-  const config = readPaymentsConfig(process.env);
-  if (!config.ok) throw new HttpError(503, "Purchases are not open yet.");
+  const payments = getActivePayments();
+  if (!payments) throw new HttpError(503, "Purchases are not open yet.");
   if (typeof requestedId !== "string" || !UUID.test(requestedId)) throw new HttpError(404, "That prompt is not available.");
   // One spelling of the id, so two requests always take the same lock.
   const promptId = requestedId.toLowerCase();
@@ -89,7 +88,7 @@ export async function buyWithWallet(buyerId: string, requestedId: unknown, shown
   const creatorId = listing.ownerId;
   if (!creatorId) throw new HttpError(409, "This prompt cannot be bought right now.");
   const revisionId = decision.revisionId;
-  const split = splitFee(amountMinor, config.feeBps);
+  const split = splitFee(amountMinor, payments.feeBps);
 
   await closeOpenGatewayOrder(buyerId, promptId);
 
@@ -126,6 +125,8 @@ export async function buyWithWallet(buyerId: string, requestedId: unknown, shown
         amountMinor,
         currency,
         provider: WALLET_PROVIDER,
+        // Wallet money came in through the gateway, so its account decides whether this is a test.
+        environment: storedEnvironment(payments.provider),
         feeBps: split.feeBps,
         platformFeeMinor: split.platformFeeMinor,
         creatorEarningsMinor: split.creatorEarningsMinor,

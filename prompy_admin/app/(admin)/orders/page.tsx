@@ -4,11 +4,11 @@ import { notFound } from "next/navigation";
 
 import { can } from "@/lib/auth/permissions";
 import { formatDateTime, formatMoney } from "@/lib/format";
-import { entitlementLabel, ORDER_NOTICES, ORDER_PAGE_SIZE, ORDER_STATUSES, ORDER_STATUS_LABEL, orderQuery, orderStatusLabel, parseOrderFilters } from "@/lib/orders/rules";
+import { entitlementLabel, ORDER_NOTICES, ORDER_PAGE_SIZE, ORDER_ENVIRONMENTS, ORDER_ENVIRONMENT_LABEL, ORDER_STATUSES, ORDER_STATUS_LABEL, orderQuery, orderStatusLabel, parseOrderFilters } from "@/lib/orders/rules";
 import { messageFor } from "@/lib/review/decision";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
-import { anyOrders, listOrders, statusCounts } from "@/lib/server/orders";
+import { anyLiveOrders, listOrders, statusCounts } from "@/lib/server/orders";
 import { SubmitButton } from "@/components/submit-button";
 import { FilterForm } from "@/components/filter-form";
 
@@ -19,7 +19,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   if (!can(staff.role, "commerce.view")) notFound();
   const query = await searchParams;
   const filters = parseOrderFilters(query);
-  const [list, counts, any] = await Promise.all([listOrders(filters), statusCounts(filters), anyOrders()]);
+  const [list, counts, live] = await Promise.all([listOrders(filters), statusCounts(filters), anyLiveOrders()]);
   const total = ORDER_STATUSES.reduce((sum, status) => sum + (counts[status] ?? 0), 0);
   const notice = messageFor(query.notice, ORDER_NOTICES);
   const error = messageFor(query.error, STAFF_ERRORS);
@@ -32,7 +32,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       <p className="muted">
         Every purchase, newest first. Every order is in exactly one status tab. Amounts are in the order&apos;s own currency. This page only reads: access is unlocked only by a verified paid order.
       </p>
-      {!any ? <p className="form-notice">No order has been placed yet. Payments are not live yet (issue #15); this fills in when purchases start.</p> : null}
+      {!live ? <p className="form-notice">Payments are not live yet. Any order shown here is a test made with the gateway&apos;s sandbox, and is never counted as revenue.</p> : null}
       {notice ? <p role="status" className="form-notice">{notice}</p> : null}
       {error ? <p role="alert" className="form-error">{error}</p> : null}
 
@@ -55,6 +55,12 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       <FilterForm>
         {filters.status ? <input type="hidden" name="status" value={filters.status} /> : null}
         {filters.paidFrom ? <input type="hidden" name="paidFrom" value={filters.paidFrom} /> : null}
+        <label className="field"><span>Payments account</span>
+          <select name="env" defaultValue={filters.env ?? ""}>
+            <option value="">Live and test</option>
+            {ORDER_ENVIRONMENTS.map((env) => <option key={env} value={env}>{ORDER_ENVIRONMENT_LABEL[env]}</option>)}
+          </select>
+        </label>
         <label className="field"><span>Buyer (handle or id)</span><input type="text" name="buyer" defaultValue={filters.buyer} maxLength={80} /></label>
         <label className="field"><span>Prompt (slug)</span><input type="text" name="prompt" defaultValue={filters.prompt} maxLength={80} /></label>
         <label className="field"><span>Provider order id</span><input type="text" name="ref" defaultValue={filters.ref} maxLength={80} /></label>
@@ -76,7 +82,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 <td>{order.buyerId ? <Link href={`/users/${order.buyerId}`} prefetch={false}>{order.buyerHandle ? `@${order.buyerHandle}` : "member"}</Link> : "account deleted"}</td>
                 <td className="break"><Link href={`/prompts/${order.promptId}`} prefetch={false}>{order.promptTitle || order.promptSlug}</Link></td>
                 <td className="nowrap">{formatMoney(order.amountMinor, order.currency)}</td>
-                <td>{orderStatusLabel(order.status)}{order.paidAt ? <span className="muted"> · {formatDateTime(order.paidAt)}</span> : null}</td>
+                <td>{orderStatusLabel(order.status)}{order.test ? <span className="muted"> · test order</span> : null}{order.paidAt ? <span className="muted"> · {formatDateTime(order.paidAt)}</span> : null}</td>
                 <td>{entitlementLabel(order.entitlementStatus)}</td>
                 <td className="break">{order.providerOrderId ?? "-"}</td>
                 <td><Link href={`/orders/${order.orderId}`} prefetch={false}>Open</Link></td>

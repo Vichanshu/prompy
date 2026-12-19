@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { Bar } from "@/components/bar";
 import { UsageBar } from "@/components/usage-bar";
 import { can } from "@/lib/auth/permissions";
 import { formatDateTime, formatMoney } from "@/lib/format";
@@ -77,7 +78,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             {LOGIN_METHODS.map((method) => (
               <Link key={method} href={links.users([["method", method]])} className="bar-row">
                 <span>{METHOD_LABEL[method]}</span>
-                <span className="bar-track"><span className="bar-fill" style={{ width: `${barWidth(users.methods[method], methodMax)}%` }} /></span>
+                <Bar percent={barWidth(users.methods[method], methodMax)} />
                 <span className="bar-count">{users.methods[method]}</span>
               </Link>
             ))}
@@ -106,7 +107,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             {STATUS_FILTERS.map((status) => (
               <Link key={status} href={links.prompts(status, samples)} className="bar-row">
                 <span>{STATUS_LABEL[status]}</span>
-                <span className="bar-track"><span className="bar-fill" style={{ width: `${barWidth(content.byStatus[status] ?? 0, statusMax)}%` }} /></span>
+                <Bar percent={barWidth(content.byStatus[status] ?? 0, statusMax)} />
                 <span className="bar-count">{content.byStatus[status] ?? 0}</span>
               </Link>
             ))}
@@ -158,16 +159,16 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         <>
           <h2>Commerce</h2>
           {orders.total === 0 ? (
-            <div className="tiles"><Tile label="Orders and revenue" value="No orders yet" note="Payments are not live yet (issue #15)" href={links.orders()} /></div>
+            <div className="tiles"><Tile label="Orders and revenue" value="Payments are not live yet" note={orders.tests ? `${orders.tests} test order${orders.tests === 1 ? "" : "s"}, not counted` : "no orders"} href={links.orders()} /></div>
           ) : (
             <>
               <div className="tiles">
-                <Tile label="Orders" value={orders.total} note="every status" href={links.orders()} />
-                <Tile label="Paid, last 30 days" value={orders.paid30} note={orders.revenue30.length ? orders.revenue30.map((r) => formatMoney(r.amountMinor, r.currency)).join(" · ") : "no revenue"} href={links.orders("paid", dayText(windowStart(now, 30)))} />
-                <Tile label="Revenue, all time" value={orders.revenueAll.length ? orders.revenueAll.map((r) => formatMoney(r.amountMinor, r.currency)).join(" · ") : "none"} note="paid orders only" href={links.orders("paid")} />
-                <Tile label="Active access" value={orders.activeAccess} note={orders.revokedAccess ? `${orders.revokedAccess} revoked` : "none revoked"} href={links.orders()} />
+                <Tile label="Orders" value={orders.total} note="live ones, every status" href={links.orders(null, null, "live")} />
+                <Tile label="Paid, last 30 days" value={orders.paid30} note={orders.revenue30.length ? orders.revenue30.map((r) => formatMoney(r.amountMinor, r.currency)).join(" · ") : "no revenue"} href={links.orders("paid", dayText(windowStart(now, 30)), "live")} />
+                <Tile label="Revenue, all time" value={orders.revenueAll.length ? orders.revenueAll.map((r) => formatMoney(r.amountMinor, r.currency)).join(" · ") : "none"} note="paid live orders only" href={links.orders("paid", null, "live")} />
+                <Tile label="Active access" value={orders.activeAccess} note={orders.revokedAccess ? `${orders.revokedAccess} revoked` : "none revoked"} href={links.orders(null, null, "live")} />
               </div>
-              <p className="muted">{ORDER_STATUSES.map((status) => `${ORDER_STATUS_LABEL[status]} ${orders.byStatus[status] ?? 0}`).join(" · ")}</p>
+              <p className="muted">{ORDER_STATUSES.map((status) => `${ORDER_STATUS_LABEL[status]} ${orders.byStatus[status] ?? 0}`).join(" · ")}{orders.tests ? ` · plus ${orders.tests} test order${orders.tests === 1 ? "" : "s"}, not counted` : ""}</p>
             </>
           )}
         </>

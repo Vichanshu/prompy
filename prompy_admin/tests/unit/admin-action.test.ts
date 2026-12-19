@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 import { ALL_PERMISSIONS, can, needsStepUp, type Permission } from "@/lib/auth/permissions";

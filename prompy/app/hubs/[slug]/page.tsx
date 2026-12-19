@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { TrackView } from "@/components/analytics/track-page";
 import { BrowsePage } from "@/components/browse-page";
 import { parseBrowseParams } from "@/lib/discovery/query";
 import { getHub } from "@/lib/server/discovery";
@@ -14,10 +15,13 @@ export default async function HubPage({
   const hub = await getHub(slug);
   if (!hub) notFound();
   return (
-    <BrowsePage
-      basePath={`/hubs/${hub.slug}`}
-      query={parseBrowseParams(await searchParams)}
-      fixedHub={hub}
-    />
+    <>
+      <TrackView hubId={hub.id} />
+      <BrowsePage
+        basePath={`/hubs/${hub.slug}`}
+        query={parseBrowseParams(await searchParams)}
+        fixedHub={hub}
+      />
+    </>
   );
 }

@@ -25,6 +25,7 @@ function conditions(f: OrderFilters, withStatus: boolean): Prisma.Sql[] {
   if (f.paidFrom) where.push(Prisma.sql`"paid_at" >= (${f.paidFrom}::date)::timestamp AT TIME ZONE 'UTC'`);
   if (f.buyer) where.push(Prisma.sql`("buyer_id" = ${f.buyer} OR lower("buyer_handle") = lower(${f.buyer}))`);
   if (f.prompt) where.push(Prisma.sql`"prompt_slug" = ${f.prompt}`);
+  if (f.env) where.push(Prisma.sql`"environment" = ${f.env}`);
   if (f.ref) where.push(Prisma.sql`"provider_order_id" = ${f.ref}`);
   return where;
 }
@@ -32,15 +33,16 @@ const whereSql = (where: Prisma.Sql[]) => (where.length ? Prisma.sql`WHERE ${Pri
 
 export type OrderRow = {
   orderId: string; buyerId: string | null; buyerHandle: string | null; promptId: string; promptSlug: string; promptTitle: string | null;
-  amountMinor: number; currency: string; status: string; providerOrderId: string | null; paidAt: Date | null; createdAt: Date; entitlementStatus: string | null;
+  amountMinor: number; currency: string; status: string; providerOrderId: string | null; paidAt: Date | null; createdAt: Date; entitlementStatus: string | null; test: boolean;
 };
 const toRow = (r: Row): OrderRow => ({
   orderId: String(r.order_id), buyerId: str(r.buyer_id), buyerHandle: str(r.buyer_handle), promptId: String(r.prompt_id), promptSlug: String(r.prompt_slug),
   promptTitle: str(r.prompt_title), amountMinor: n(r.amount_minor), currency: String(r.currency), status: String(r.status), providerOrderId: str(r.provider_order_id),
   paidAt: (r.paid_at as Date | null) ?? null, createdAt: r.created_at as Date, entitlementStatus: str(r.entitlement_status),
+  test: r.environment !== "live",
 });
 const ORDER_COLUMNS = Prisma.sql`"order_id", "buyer_id", "buyer_handle", "prompt_id", "prompt_slug", "prompt_title", "amount_minor", "currency", "status"::text AS "status",
-  "provider_order_id", "paid_at", "created_at", "entitlement_status"::text AS "entitlement_status"`;
+  "provider_order_id", "paid_at", "created_at", "entitlement_status"::text AS "entitlement_status", "environment"`;
 
 /** One page of orders, newest first. `more` says whether another page follows. */
 export async function listOrders(f: OrderFilters): Promise<{ rows: OrderRow[]; more: boolean }> {
@@ -57,9 +59,9 @@ export async function statusCounts(f: OrderFilters): Promise<Record<string, numb
   return Object.fromEntries(rows.map((r) => [r.status, r.n]));
 }
 
-/** Whether any order exists at all, to tell "payments are not live yet" from "nothing matches these filters". */
-export async function anyOrders(): Promise<boolean> {
-  const rows = await db.$queryRaw<{ one: number }[]>`SELECT 1 AS one FROM "admin_order_overview" LIMIT 1`;
+/** Whether any live order exists, to tell "payments are not live yet" from "nothing matches these filters". */
+export async function anyLiveOrders(): Promise<boolean> {
+  const rows = await db.$queryRaw<{ one: number }[]>`SELECT 1 AS one FROM "admin_order_overview" WHERE "environment" = 'live' LIMIT 1`;
   return rows.length > 0;
 }
 
@@ -113,38 +115,43 @@ export async function orderParts(orderId: string): Promise<{ payments: PaymentRo
   };
 }
 
-export type PromptSales = { orders: number; paid: number; activeAccess: number; revokedAccess: number; revenue: { currency: string; amountMinor: number }[] };
-/** Orders, paid orders, access grants and the money paid for one prompt (per currency). */
+export type PromptSales = { tests: number; orders: number; paid: number; activeAccess: number; revokedAccess: number; revenue: { currency: string; amountMinor: number }[] };
+/** Live orders, paid orders, access grants and the money paid for one prompt (per currency). Test orders are only counted apart. */
 export async function promptSales(promptId: string): Promise<PromptSales> {
-  const rows = await db.$queryRaw<{ status: string; entitlement_status: string | null; currency: string; amount_minor: number }[]>`
-    SELECT "status"::text AS "status", "entitlement_status"::text AS "entitlement_status", "currency", "amount_minor"
+  const all = await db.$queryRaw<{ status: string; entitlement_status: string | null; currency: string; amount_minor: number; environment: string }[]>`
+    SELECT "status"::text AS "status", "entitlement_status"::text AS "entitlement_status", "currency", "amount_minor", "environment"
       FROM "admin_order_overview" WHERE "prompt_id" = ${promptId}::uuid`;
+  const rows = all.filter((r) => r.environment === "live");
   const paid = rows.filter((r) => r.status === "paid");
   return {
-    orders: rows.length, paid: paid.length,
+    tests: all.length - rows.length, orders: rows.length, paid: paid.length,
     activeAccess: rows.filter((r) => r.entitlement_status === "active").length,
     revokedAccess: rows.filter((r) => r.entitlement_status === "revoked").length,
     revenue: sumByCurrency(paid.map((r) => ({ currency: r.currency, amountMinor: r.amount_minor }))),
   };
 }
 
-export type OrderTiles = { total: number; byStatus: Record<string, number>; paid30: number; revenue30: { currency: string; amountMinor: number }[]; revenueAll: { currency: string; amountMinor: number }[]; activeAccess: number; revokedAccess: number };
-/** The overview's orders and revenue numbers, counted from the order view on each load. `since` starts the recent window. */
+export type OrderTiles = { tests: number; total: number; byStatus: Record<string, number>; paid30: number; revenue30: { currency: string; amountMinor: number }[]; revenueAll: { currency: string; amountMinor: number }[]; activeAccess: number; revokedAccess: number };
+/**
+ * The overview's orders and revenue numbers, counted from the order view on each load. `since`
+ * starts the recent window. Live orders only: sandbox ones are test money and appear only in `tests`.
+ */
 export async function orderTiles(since: Date): Promise<OrderTiles> {
-  const [statuses, money, access] = await Promise.all([
-    db.$queryRaw<{ status: string; n: number }[]>`SELECT "status"::text AS "status", count(*)::int AS n FROM "admin_order_overview" GROUP BY 1`,
+  const [statuses, money, access, tests] = await Promise.all([
+    db.$queryRaw<{ status: string; n: number }[]>`SELECT "status"::text AS "status", count(*)::int AS n FROM "admin_order_overview" WHERE "environment" = 'live' GROUP BY 1`,
     db.$queryRaw<{ currency: string; all_minor: number; recent_minor: number; recent_n: number }[]>`
       SELECT "currency", coalesce(sum("amount_minor"), 0)::bigint AS all_minor,
              coalesce(sum("amount_minor") FILTER (WHERE "paid_at" >= ${since}), 0)::bigint AS recent_minor,
              (count(*) FILTER (WHERE "paid_at" >= ${since}))::int AS recent_n
-        FROM "admin_order_overview" WHERE "status"::text = 'paid' GROUP BY 1 ORDER BY 1`,
+        FROM "admin_order_overview" WHERE "status"::text = 'paid' AND "environment" = 'live' GROUP BY 1 ORDER BY 1`,
     db.$queryRaw<{ active: number; revoked: number }[]>`
       SELECT (count(*) FILTER (WHERE "entitlement_status"::text = 'active'))::int AS active, (count(*) FILTER (WHERE "entitlement_status"::text = 'revoked'))::int AS revoked
-        FROM "admin_order_overview"`,
+        FROM "admin_order_overview" WHERE "environment" = 'live'`,
+    db.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM "admin_order_overview" WHERE "environment" <> 'live'`,
   ]);
   const byStatus = Object.fromEntries(statuses.map((r) => [r.status, r.n]));
   return {
-    total: statuses.reduce((sum, r) => sum + r.n, 0), byStatus,
+    tests: tests[0]?.n ?? 0, total: statuses.reduce((sum, r) => sum + r.n, 0), byStatus,
     paid30: money.reduce((sum, r) => sum + r.recent_n, 0),
     revenue30: money.filter((r) => n(r.recent_minor) > 0).map((r) => ({ currency: r.currency, amountMinor: n(r.recent_minor) })),
     revenueAll: money.filter((r) => n(r.all_minor) > 0).map((r) => ({ currency: r.currency, amountMinor: n(r.all_minor) })),

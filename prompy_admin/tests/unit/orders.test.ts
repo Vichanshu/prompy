@@ -33,13 +33,13 @@ describe("statuses", () => {
 
 describe("filters", () => {
   it("defaults to every status, no filter and the first page", () => {
-    assert.deepEqual(parseOrderFilters({}), { status: null, from: null, to: null, paidFrom: null, buyer: "", prompt: "", ref: "", offset: 0 });
+    assert.deepEqual(parseOrderFilters({}), { env: null, status: null, from: null, to: null, paidFrom: null, buyer: "", prompt: "", ref: "", offset: 0 });
   });
   it("keeps good values and drops bad ones without an error", () => {
-    const f = parseOrderFilters({ status: "paid", from: "2026-12-01", to: "2026-12-31", paidFrom: "2026-11-20", buyer: " alice ", prompt: "my-prompt", ref: "order_123", offset: "100" });
-    assert.deepEqual(f, { status: "paid", from: "2026-12-01", to: "2026-12-31", paidFrom: "2026-11-20", buyer: "alice", prompt: "my-prompt", ref: "order_123", offset: 100 });
-    const bad = parseOrderFilters({ status: "refunded", from: "2026-02-31", to: "yesterday", buyer: "a b; DROP", prompt: "x".repeat(200), ref: "<script>", offset: "-5" });
-    assert.deepEqual(bad, { status: null, from: null, to: null, paidFrom: null, buyer: "", prompt: "", ref: "", offset: 0 });
+    const f = parseOrderFilters({ env: "live", status: "paid", from: "2026-12-01", to: "2026-12-31", paidFrom: "2026-11-20", buyer: " alice ", prompt: "my-prompt", ref: "order_123", offset: "100" });
+    assert.deepEqual(f, { env: "live", status: "paid", from: "2026-12-01", to: "2026-12-31", paidFrom: "2026-11-20", buyer: "alice", prompt: "my-prompt", ref: "order_123", offset: 100 });
+    const bad = parseOrderFilters({ env: "production", status: "refunded", from: "2026-02-31", to: "yesterday", buyer: "a b; DROP", prompt: "x".repeat(200), ref: "<script>", offset: "-5" });
+    assert.deepEqual(bad, { env: null, status: null, from: null, to: null, paidFrom: null, buyer: "", prompt: "", ref: "", offset: 0 });
     assert.equal(parseOrderFilters({ status: ["paid", "failed"] }).status, "paid");
     assert.equal(parseOrderFilters({ offset: "1.5" }).offset, 0);
   });

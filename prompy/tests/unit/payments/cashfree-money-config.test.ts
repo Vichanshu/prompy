@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { createCashfreeProvider } from "@/lib/payments/providers/cashfree";
+import { storedEnvironment } from "@/lib/payments/registry";
 import { readCashfreeConfig } from "@/lib/payments/providers/cashfree/config";
 import { minorToRupees, rupeesToMinor } from "@/lib/payments/providers/cashfree/money";
 
@@ -42,6 +44,13 @@ describe("Cashfree config", () => {
   it("defaults to sandbox", () => {
     const result = readCashfreeConfig({ ...keys });
     assert.ok(result.ok && result.config.environment === "sandbox");
+  });
+
+  it("stores orders as live only with production keys", () => {
+    const stored = (environment: "sandbox" | "production") =>
+      storedEnvironment(createCashfreeProvider({ clientId: "id", clientSecret: "secret", environment }));
+    assert.equal(stored("production"), "live");
+    assert.equal(stored("sandbox"), "sandbox");
   });
 
   it("refuses an unknown environment", () => {

@@ -6,9 +6,12 @@ import "@fontsource/dm-sans/500.css";
 import "@fontsource/dm-sans/600.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/700.css";
+import { connection } from "next/server";
+import { Analytics } from "@/components/analytics/track-page";
 import { DemoProvider } from "@/components/providers/demo-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { collectionOn } from "@/lib/server/analytics/settings";
 import "./globals.css";
 import "@/styles/base.css";
 import "@/styles/shell.css";
@@ -29,13 +32,16 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  // Read the switch on each request, so no page is built with an old value.
+  await connection();
   return (
     <html lang="en">
       <body>
         <DemoProvider>
+          {collectionOn(process.env) && <Analytics />}
           <SiteHeader />
           {children}
           <SiteFooter />

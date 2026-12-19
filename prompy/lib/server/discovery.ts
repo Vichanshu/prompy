@@ -133,9 +133,10 @@ export async function listHubs(): Promise<HubSummary[]> {
   }));
 }
 
-export async function getHub(slug: string): Promise<HubSummary | null> {
-  const hubs = await listHubs();
-  return hubs.find((hub) => hub.slug === slug) ?? null;
+export async function getHub(slug: string): Promise<(HubSummary & { id: string }) | null> {
+  const [hubs, row] = await Promise.all([listHubs(), db.hub.findUnique({ where: { slug }, select: { id: true } })]);
+  const hub = hubs.find((item) => item.slug === slug);
+  return hub && row ? { ...hub, id: row.id } : null;
 }
 
 /** Most tags any one public list shows (the /tags page and the filter menus). */

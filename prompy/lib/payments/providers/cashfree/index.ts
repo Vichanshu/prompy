@@ -10,6 +10,7 @@ import { verifyCashfreeSignature } from "./signature";
 export function createCashfreeProvider(config: CashfreeConfig): PaymentProvider {
   return {
     id: "cashfree",
+    environment: config.environment,
 
     createOrder(input: CreateProviderOrderInput) {
       return createCashfreeOrder(config, input);

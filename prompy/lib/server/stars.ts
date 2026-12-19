@@ -58,14 +58,16 @@ async function stateAfterWrite(userId: string, promptId: string): Promise<StarSt
 /**
  * Stars a publicly listed prompt. Repeating it is a no-op. Unknown, private,
  * draft, archived, hidden-sample and banned-creator prompts all get the same
- * 404, so nobody can find out that a private prompt exists.
+ * 404, so nobody can find out that a private prompt exists. `onChange` runs
+ * only when a star was really added.
  */
-export async function starPrompt(userId: string, promptId: string): Promise<StarState> {
+export async function starPrompt(userId: string, promptId: string, onChange?: () => void): Promise<StarState> {
   if (!isPromptId(promptId)) throw notFound();
   await spend(userId);
   if ((await listedCount(promptId)) === null) throw notFound();
   try {
-    await db.star.createMany({ data: [{ userId, promptId }], skipDuplicates: true });
+    const { count } = await db.star.createMany({ data: [{ userId, promptId }], skipDuplicates: true });
+    if (count) onChange?.();
   } catch (error) {
     if (refusedByDatabase(error)) throw notFound();
     throw error;
@@ -77,9 +79,9 @@ export async function starPrompt(userId: string, promptId: string): Promise<Star
  * Removes the caller's own star, whatever state the prompt is in now, so a
  * star on a prompt that was unpublished can still be cleaned up. The answer
  * is the same whether a star existed or not, and carries a count only for a
- * publicly listed prompt.
+ * publicly listed prompt. `onChange` runs only when a star was really removed.
  */
-export async function unstarPrompt(userId: string, promptId: string): Promise<StarState> {
+export async function unstarPrompt(userId: string, promptId: string, onChange?: () => void): Promise<StarState> {
   if (!isPromptId(promptId)) throw notFound();
   await spend(userId);
   // Same lock order as starring (star_guard): the prompt row first, then the
@@ -87,10 +89,11 @@ export async function unstarPrompt(userId: string, promptId: string): Promise<St
   // deadlock against a parallel star of the same prompt.
   // One statement, no transaction to wait for: the prompt row is locked when
   // the subquery yields it, before the star row is deleted.
-  await db.$executeRaw`
+  const removed = await db.$executeRaw`
     DELETE FROM "star" s
      USING (SELECT "id" FROM "prompt" WHERE "id" = ${promptId}::uuid FOR NO KEY UPDATE) p
      WHERE s."prompt_id" = p."id" AND s."user_id" = ${userId}`;
+  if (removed) onChange?.();
   return { starred: false, starCount: await listedCount(promptId) };
 }
 
