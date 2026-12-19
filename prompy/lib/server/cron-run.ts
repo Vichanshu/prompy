@@ -47,6 +47,21 @@ export async function finishCronRun(runId: string | null, totals: CronRunTotals 
   }
 }
 
+/**
+ * Deletes staff sign-in records older than the retention period (the admin website's
+ * admin_auth_event). Nothing else called this before, so they were kept forever. Never throws;
+ * returns how many were removed.
+ */
+export async function pruneAdminAuthEvents(days: number): Promise<number> {
+  try {
+    const rows = await db.$queryRaw<{ n: number }[]>`SELECT "prompy_admin_purge_auth_events"(${days}::integer) AS "n"`;
+    return Number(rows[0]?.n ?? 0);
+  } catch (error) {
+    warn("could not purge sign-in records", error);
+    return 0;
+  }
+}
+
 /** Deletes runs older than the retention period. Never throws; returns how many were removed. */
 export async function pruneCronRuns(days: number): Promise<number> {
   try {

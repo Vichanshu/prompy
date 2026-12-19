@@ -655,3 +655,20 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   links to the paid list with a `paidFrom` filter that uses the same `paid_at` boundary, and the
   Orders date filters drop year 0 (PostgreSQL has no year zero, so the page would have thrown). No
   database change.
+- Issue #57 (security signals and staff sign-in monitoring) was planned and approved with one
+  change from the owner: admins sign out reviewers, only the superadmin signs out admins (and the
+  owner described the wider hierarchy: admins control users and reviewers, the superadmin controls
+  admins; role and permission changes by admins are a later, separate change). Built on branch
+  `admin-security`: a Security page, the revoke hierarchy, signals computed from real rows, a
+  lockout email alert, and the 180-day purge of sign-in records wired into the daily job.
+  Migration `20261218010000_admin_security` was applied to production on 2026-12-19 (see below).
+- With the owner's approval `20261218010000_admin_security` was applied to production on 2026-12-19
+  after the backup branch `backup-before-admin-security-2026-12-19` (the owner chose to delete the
+  older `backup-before-admin-prompt-directory-2026-12-16` branch to stay under Neon's 10-branch
+  limit). Checked: `prompy_admin_signin_attention` and the replaced
+  `prompy_admin_revoke_staff_sessions` are SECURITY DEFINER with a pinned search path, runnable by
+  the admin role and not PUBLIC, and the revoke function now holds the admin-versus-superadmin
+  rule; the owner-only purge function is not runnable by the role or PUBLIC; the three new views
+  keep their security barrier, are select-only, and have no token, entry data, password or
+  identifier hash column; the role still writes only the eight `admin_*` login tables. The drift
+  check showed only the unrelated payment-gateway changes.
