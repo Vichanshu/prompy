@@ -107,6 +107,7 @@ Migrations on `main`:
 | `20261219070000_order_environment` | Issue #97 (applied to production 2026-12-19): `environment` (`sandbox` or `live`, default `sandbox`, fixed by a trigger) on `purchase_order` and `wallet_topup`; `admin_order_overview` gains the column; `orders_paid` in `admin_user_overview` counts live orders only |
 | `20261219080000_analytics_events` | Issue #99 (applied to production 2026-12-19): tables `analytics_event`, `analytics_member_day`, `analytics_signup_source`, `analytics_daily`, `analytics_salt`, `analytics_status`; views `admin_analytics_daily` and `admin_analytics_status` |
 | `20261220010000_analytics_first_week_copy` | Issue #103 (applied to production 2026-12-19): `copied_in_first_week` on `analytics_signup_source` |
+| `20261221000000_admin_analytics_today` | Issue #105 (**not yet applied to production**): view `admin_analytics_today`, one row of counts for the current UTC day. Until applied, the analytics pages say today's numbers could not be loaded |
 | `20261217040000_admin_reports_queue_fixes` | Issue #53 review fixes (applied to production 2026-12-17): bulk dismiss leaves out the acting admin's own prompts; `admin_content_matches` returns one row per other prompt with its newest matching title |
 
 ## Authentication and access
@@ -487,6 +488,7 @@ Template: `prompy/.env.example`.
 | `CASHFREE_ENV` | `sandbox` (default) or `production`; production only on a production deployment |
 | `PAYMENT_WEBHOOK_ALLOWED_IPS` | Optional comma-separated IP allowlist for the webhook route |
 | `ANALYTICS_ENABLED` | `on` collects analytics events, on the Vercel production deployment only; unset keeps it off. Do not set before #103 and #108 are done |
+| `PRIVACY_CONTACT_EMAIL` | Shared contact address shown on `/privacy`; unset shows that one will be added |
 | `ANALYTICS_ALLOW_LOCAL` | `on` allows collection outside Vercel, for tests with a test database; ignored on Vercel |
 | `SEARCH_ADMIN_SECRET` | Secret the admin website's server sends (POST) to the same route to run queued embeddings now; optional |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Actions secrets for the deploy workflow |

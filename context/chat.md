@@ -787,3 +787,5 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - Fixed the CodeRabbit review of PR 118 (queue rotation, time limit, refusals, dispute links); issue #56 stays open for the rest.
 - PR #115 was merged and deployed. The admin dev server now hides the Next.js dev badge, whose styles the
   content security policy blocks, so its help text showed on the page.
+- 2026-12-20: owner said to do issues #108, #105 and #106 together in one pull request. Switching collection on still
+  waits for legal advice, approval of the `/privacy` text and a contact address.

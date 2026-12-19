@@ -93,9 +93,9 @@ Plan: [analytics-plan.md](analytics-plan.md), approved 2026-12-19. In working or
 | 101 | Page views, sessions and traffic sources | Done (PR #115); sends nothing until collection is on (#108) |
 | 102 | Search, copy, star, sign-in and submission events | Done (PR #115); records nothing until collection is on (#108) |
 | 103 | Daily totals job and data retention | Done (PR #115) (migration `20261220010000_analytics_first_week_copy` applied to production) |
-| 108 | Privacy notice and switch-on checklist | Not started; collection stays off until it is done |
-| 105 | Admin traffic, acquisition and engagement pages | Not started (needs #98, #103) |
-| 106 | Admin discovery, prompt performance and health pages | Not started (needs #98, #103) |
+| 108 | Privacy notice and switch-on checklist | Notice page and runbook built; waiting on the owner: legal advice, approving the text, a contact address, then switching on |
+| 105 | Admin traffic, acquisition and engagement pages | Built; migration `20261221000000_admin_analytics_today` not yet on production |
+| 106 | Admin discovery, prompt performance and health pages | Built; speed and error numbers wait for #104 |
 | 104 | Page speed and error counts | Not started (needs #100) |
 | 107 | Admin CSV export | Not started (needs #105) |
 

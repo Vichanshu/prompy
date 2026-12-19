@@ -133,6 +133,34 @@ Each total is one row: day, metric, dimension, label, number. An empty dimension
 | `activation_members`, `activated_members` | Verified members with a sign-up row who joined 7 days before; those who copied someone else's prompt or created one within 7 days | |
 | `retention_members`, `retained_members` | Written on Sundays: the size of each weekly sign-up group, and how many were active that week, for 12 weeks | `week_N`, labelled by the group's Monday |
 
+## Switching it on and off
+
+Before switching on (issue #108):
+
+1. Get advice on which privacy rules apply (India's DPDP Act, and EU or UK rules if there are visitors there) and
+   whether consent is needed. **If it is, do not switch on:** a consent step has to be built first.
+2. Approve the wording of `/privacy` and set `PRIVACY_CONTACT_EMAIL` to a shared contact address.
+3. Check that production has every migration and that the admin Jobs page shows the `analytics-daily` job running.
+
+**Switch on:** set `ANALYTICS_ENABLED=on` in the app's Vercel production settings and redeploy. **Switch off:** remove
+it and redeploy. The daily job keeps deleting old rows while it is off.
+
+**Check after switching on:** signed out of any staff account, open a page, search and copy a prompt. The admin
+Analytics page shows today's counts so far; the next morning it shows the day's totals and the start date.
+
+**Delete everything** (cannot be undone, so switch off first and take a Neon backup branch):
+
+```sql
+TRUNCATE analytics_event, analytics_daily, analytics_status, analytics_member_day, analytics_signup_source, analytics_salt;
+```
+
+**Check a number by hand** (while the day's events still exist):
+
+```sql
+SELECT count(*) FROM analytics_event WHERE day = 'YYYY-MM-DD' AND name = 'page_view';
+SELECT total FROM analytics_daily WHERE day = 'YYYY-MM-DD' AND metric = 'page_views' AND dimension = '';
+```
+
 ## Running it locally
 
 Set `ANALYTICS_ENABLED=on` and `ANALYTICS_ALLOW_LOCAL=on` in the shell with `DATABASE_URL` pointing at a **test**

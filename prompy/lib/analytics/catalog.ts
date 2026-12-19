@@ -10,7 +10,7 @@
 
 /** Page patterns, never real addresses. A test fails when a page is missing. */
 export const ROUTES = [
-  "/", "/auth", "/auth/forgot-password", "/auth/register", "/auth/reset-password", "/auth/verify-email",
+  "/", "/auth", "/auth/forgot-password", "/auth/register", "/auth/reset-password", "/auth/verify-email", "/privacy",
   "/checkout/[slug]", "/checkout/order/[orderId]", "/collections", "/collections/[slug]", "/create",
   "/creator/[handle]", "/creator/[handle]/[kind]", "/creators", "/dashboard", "/dashboard/[section]",
   "/explore", "/hubs", "/hubs/[slug]", "/library", "/me", "/practice/[slug]", "/prompt/[slug]", "/settings",

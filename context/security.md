@@ -446,6 +446,12 @@ change avoids it. Keep doing that in plans.
       stars per prompt and UTC day, never who starred. The page shows counts and the titles of prompts
       that are public now, never emails, names, private titles or prompt text. A failed query logs only
       the section, error name and code.
+- [ ] **Visit analytics pages** (issues #105, #106). Same admin-only check as Analytics, on every page.
+      They read daily totals and two views with counts only, so no page can show what one visitor or member
+      did. Prompts are named only while public and published. The new grant is SELECT on
+      `admin_analytics_today` (today's counts, no keys).
+- [ ] **Privacy notice** (issue #108). `/privacy` is public and is a promise: change it in the same pull
+      request as any change to what is collected or how long it is kept.
 - [ ] **Test orders** (issue #97). The payments environment comes from the server's own keys, never from the
       browser, defaults to `sandbox`, and a trigger refuses any later change. Every money total and paid
       count on the admin website must filter on `environment = 'live'`.

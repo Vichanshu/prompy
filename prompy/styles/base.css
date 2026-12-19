@@ -220,3 +220,11 @@ a {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+/* The privacy notice: plain running text. */
+.privacy-page { max-width: 760px; }
+.privacy-page h2 { margin: 28px 0 8px; font-size: 1.3rem; }
+.privacy-page p,
+.privacy-page li { line-height: 1.6; }
+.privacy-page ul { padding-left: 20px; list-style: disc; }
+.privacy-page a { text-decoration: underline; }

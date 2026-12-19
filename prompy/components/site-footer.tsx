@@ -33,7 +33,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="site-shell footer-bottom">
-        <span>© Prompy · prototype</span>
+        <span>© Prompy · prototype · <Link href="/privacy">Privacy</Link></span>
         <span>Made for useful ideas, shared well.</span>
       </div>
     </footer>
