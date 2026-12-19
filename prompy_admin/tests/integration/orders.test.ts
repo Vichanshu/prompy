@@ -47,13 +47,13 @@ async function prompt(label: string) {
 }
 
 /** An order made the way checkout and the webhook do: created, optionally attempted, captured payment, paid, entitlement. */
-async function order(label: string, buyer: string, promptLabel: string, status: (typeof ORDER_STATUSES)[number], amount = 49900, paidDaysAgo = 0) {
+async function order(label: string, buyer: string, promptLabel: string, status: (typeof ORDER_STATUSES)[number], amount = 49900, paidDaysAgo = 0, environment = "live") {
   const extras = orderExtras ? `, "fee_bps", "platform_fee_minor", "creator_earnings_minor"` : "";
   const extraValues = orderExtras ? `, 0, 0, ${amount}` : "";
   const id = (await pool.query(
-    `INSERT INTO "purchase_order" ("id", "buyer_id", "prompt_id", "revision_id", "amount_minor", "currency", "provider", "provider_order_id", "updated_at"${extras})
-     VALUES (uuidv7(), $1, $2, $3, $4, 'INR', 'test', $5, now()${extraValues}) RETURNING "id"`,
-    [buyer, P[promptLabel], REV[promptLabel], amount, `${tag}-ord-${label}`],
+    `INSERT INTO "purchase_order" ("id", "buyer_id", "prompt_id", "revision_id", "amount_minor", "currency", "provider", "provider_order_id", "environment", "updated_at"${extras})
+     VALUES (uuidv7(), $1, $2, $3, $4, 'INR', 'test', $5, $6, now()${extraValues}) RETURNING "id"`,
+    [buyer, P[promptLabel], REV[promptLabel], amount, `${tag}-ord-${label}`, environment],
   )).rows[0].id as string;
   O[label] = id;
   if (status === "created") return id;
@@ -169,8 +169,8 @@ describe("lists", () => {
     assert.equal(first.rows.length, 4);
     assert.ok(first.rows.every((r, i, all) => i === 0 || all[i - 1].createdAt >= r.createdAt));
   });
-  it("says whether any order exists", async () => {
-    assert.equal(await orders.anyOrders(), true);
+  it("says whether any live order exists", async () => {
+    assert.equal(await orders.anyLiveOrders(), true);
   });
 });
 
@@ -184,7 +184,7 @@ describe("the payment window", () => {
     const tiles = await orders.orderTiles(start);
     const everything: Awaited<ReturnType<typeof orders.listOrders>>["rows"] = [];
     for (let offset = 0, guard = 0; guard < 400; guard += 1) {
-      const page = await orders.listOrders({ ...filters({ status: "paid", paidFrom: sinceDay }), offset });
+      const page = await orders.listOrders({ ...filters({ status: "paid", env: "live", paidFrom: sinceDay }), offset });
       everything.push(...page.rows);
       if (!page.more) break;
       offset += page.rows.length;
@@ -248,11 +248,35 @@ describe("sales and tiles", () => {
   });
   it("overview tiles equal direct counts over the same view", async () => {
     const tiles = await orders.orderTiles(new Date(Date.now() - 29 * 86_400_000));
-    const direct = (await pool.query(`SELECT count(*)::int AS n, (count(*) FILTER (WHERE "status" = 'paid'))::int AS paid, coalesce(sum("amount_minor") FILTER (WHERE "status" = 'paid'), 0)::bigint AS revenue FROM "purchase_order"`)).rows[0];
+    const direct = (await pool.query(`SELECT count(*)::int AS n, (count(*) FILTER (WHERE "status" = 'paid'))::int AS paid, coalesce(sum("amount_minor") FILTER (WHERE "status" = 'paid'), 0)::bigint AS revenue FROM "purchase_order" WHERE "environment" = 'live'`)).rows[0];
     assert.equal(tiles.total, direct.n);
     assert.equal(tiles.byStatus.paid ?? 0, direct.paid);
     assert.equal(tiles.revenueAll.reduce((sum, r) => sum + r.amountMinor, 0), Number(direct.revenue));
     assert.equal(Object.values(tiles.byStatus).reduce((a, b) => a + b, 0), tiles.total);
+  });
+});
+
+describe("sandbox orders", () => {
+  it("are labelled in the lists and left out of every money total and paid count", async () => {
+    const since = new Date(Date.now() - 29 * 86_400_000);
+    const paidOrders = async () => (await pool.query(`SELECT "orders_paid" FROM "admin_user_overview" WHERE "user_id" = $1`, [U.b4])).rows[0].orders_paid as number;
+    const before = { tiles: await orders.orderTiles(since), sales: await orders.promptSales(P.p3), paid: await paidOrders() };
+    await order("sandbox", U.b4, "p3", "paid", 60000, 0, "sandbox");
+    const tiles = await orders.orderTiles(since);
+    assert.deepEqual({ ...tiles, tests: 0 }, { ...before.tiles, tests: 0 });
+    assert.equal(tiles.tests, before.tiles.tests + 1);
+    assert.deepEqual(await orders.promptSales(P.p3), { ...before.sales, tests: before.sales.tests + 1 });
+    assert.equal(await paidOrders(), before.paid);
+
+    const ref = `${tag}-ord-sandbox`;
+    assert.equal((await orders.listOrders(filters({ ref }))).rows[0].test, true);
+    assert.equal((await orders.getOrder(O.sandbox))?.test, true);
+    assert.equal((await orders.listOrders(filters({ ref, env: "sandbox" }))).rows.length, 1);
+    assert.equal((await orders.listOrders(filters({ ref, env: "live" }))).rows.length, 0);
+  });
+  it("cannot be turned into live ones later", async () => {
+    await assert.rejects(pool.query(`UPDATE "purchase_order" SET "environment" = 'live' WHERE "id" = $1`, [O.sandbox]), /prompy_environment_fixed/);
+    await assert.rejects(pool.query(`UPDATE "purchase_order" SET "environment" = 'sandbox' WHERE "id" = $1`, [O.paid1]), /prompy_environment_fixed/);
   });
 });
 

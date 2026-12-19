@@ -155,7 +155,7 @@ export default async function UserPage({ params, searchParams }: { params: Promi
 
       <h2>Purchase history</h2>
       <p>
-        {user.ordersPaid} paid order{user.ordersPaid === 1 ? "" : "s"} · {parts.activeEntitlements} active access grant{parts.activeEntitlements === 1 ? "" : "s"}
+        {user.ordersPaid} paid live order{user.ordersPaid === 1 ? "" : "s"} · {parts.activeEntitlements} active access grant{parts.activeEntitlements === 1 ? "" : "s"}
         {can(staff.role, "commerce.view") ? <> · <Link href={`/orders?buyer=${encodeURIComponent(user.userId)}`}>All of this member&apos;s orders</Link></> : null}
       </p>
       {parts.orders.length === 0 ? <p className="muted">This member has not placed an order.</p> : null}
@@ -169,7 +169,7 @@ export default async function UserPage({ params, searchParams }: { params: Promi
               {parts.orders.map((order) => (
                 <tr key={order.orderId}>
                   <td className="nowrap">{formatDateTime(order.createdAt)}</td><td className="break">{order.promptSlug}</td>
-                  <td>{formatMoney(order.amountMinor, order.currency)}</td><td>{orderStatusLabel(order.status)}</td><td>{entitlementLabel(order.entitlementStatus)}</td>
+                  <td>{formatMoney(order.amountMinor, order.currency)}</td><td>{orderStatusLabel(order.status)}{order.test ? <span className="muted"> · test order</span> : null}</td><td>{entitlementLabel(order.entitlementStatus)}</td>
                   <td>{can(staff.role, "commerce.view") ? <Link href={`/orders/${order.orderId}`} prefetch={false}>Open</Link> : null}</td>
                 </tr>
               ))}

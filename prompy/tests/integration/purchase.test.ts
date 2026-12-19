@@ -75,6 +75,7 @@ describe("buying with the wallet", () => {
     assert.equal(await hasActiveEntitlement(buyer, prompt), true);
     const order = await db.purchaseOrder.findFirstOrThrow({ where: { buyerId: buyer, promptId: prompt } });
     assert.deepEqual([order.status, order.provider, order.platformFeeMinor], ["paid", "wallet", 10_000]);
+    assert.equal(order.environment, "sandbox", "sandbox keys make a test order");
   });
 
   it("changes nothing when the balance is short, the price differs or it is one's own prompt", async () => {

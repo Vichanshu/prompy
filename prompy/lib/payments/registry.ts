@@ -33,6 +33,10 @@ export function getProviderByName(name: string): PaymentProvider | null {
 
 export type ActivePayments = { provider: PaymentProvider; feeBps: number };
 
+/** What is stored on a new order or top-up. Only "live" ones ever count as revenue. */
+export const storedEnvironment = (provider: PaymentProvider): "sandbox" | "live" =>
+  provider.environment === "production" ? "live" : "sandbox";
+
 /** The provider new checkouts use, with the fee rate, or null when payments are off or misconfigured. */
 export function getActivePayments(): ActivePayments | null {
   const config = readPaymentsConfig(process.env);

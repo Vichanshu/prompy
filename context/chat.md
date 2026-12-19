@@ -749,3 +749,9 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - Built the first page (issue #98) from existing records. It needed one small view for stars per day,
   applied to the Neon test branch `admin-database-role` only. Bars on the overview, Security and Search
   index pages moved from inline styles to SVG. Tests that read source files now also run on Windows.
+- Owner asked to do two or more issues at a time because review limits make each round slow, so #97, #99
+  and #100 were added to PR #115. Orders and top-ups now say whether they are tests; the event catalog,
+  its tables and the collection endpoint exist but stay off. All three migrations are on the Neon test
+  branch `admin-database-role` only. Production needs the owner's go-ahead, with a backup first.
+- Found while building #97: wallet balances from sandbox top-ups would still be spendable after payments
+  go live, so they have to be cleared first (see `architecture.md`).

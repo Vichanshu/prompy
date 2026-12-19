@@ -215,6 +215,8 @@ model User {
   followers         Follow[]         @relation("FollowFollowee")
   /// The admin website login of a staff member (issue #42), if they have one.
   adminUser         AdminUser?
+  analyticsDays     AnalyticsMemberDay[]
+  analyticsSource   AnalyticsSignupSource?
 
   @@map("user")
 }
@@ -345,6 +347,7 @@ model Hub {
 
   revisions       PromptRevision[]
   searchDocuments SearchDocument[]
+  analyticsEvents AnalyticsEvent[]
 
   @@map("hub")
 }
@@ -401,6 +404,7 @@ model Prompt {
   entitlements      Entitlement[]
   reports           Report[]
   searchDocument    SearchDocument?
+  analyticsEvents   AnalyticsEvent[]
 
   @@index([publishedAt(sort: Desc), id], map: "prompt_public_newest_idx", where: raw("visibility = 'public' AND status = 'published'"))
   @@index([starCount(sort: Desc), id], map: "prompt_public_stars_idx", where: raw("visibility = 'public' AND status = 'published'"))
@@ -631,6 +635,8 @@ model PurchaseOrder {
   feeBps               Int    @map("fee_bps")
   platformFeeMinor     Int    @map("platform_fee_minor")
   creatorEarningsMinor Int    @map("creator_earnings_minor")
+  /// "sandbox" (test money) or "live", set from the gateway settings at creation and fixed. Only live orders are revenue.
+  environment     String      @default("sandbox")
   paidAt          DateTime?   @map("paid_at") @db.Timestamptz(3)
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1178,6 +1184,8 @@ model WalletTopUp {
   providerPaymentId String?   @map("provider_payment_id")
   paidAt            DateTime? @map("paid_at") @db.Timestamptz(3)
   disputeLostAt     DateTime? @map("dispute_lost_at") @db.Timestamptz(3)
+  /// "sandbox" (test money) or "live", set from the gateway settings at creation and fixed.
+  environment       String    @default("sandbox")
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull, map: "wallet_topup_user_fkey")
@@ -1185,4 +1193,99 @@ model WalletTopUp {
   @@unique([provider, providerPaymentId], map: "wallet_topup_provider_payment_key")
   @@index([userId, createdAt(sort: Desc)], map: "wallet_topup_user_idx")
   @@map("wallet_topup")
+}
+
+/// One analytics event (issue #99, docs/analytics.md). Kept 30 days. Never an account id, address, search text or prompt text.
+model AnalyticsEvent {
+  id           String   @id @db.Uuid
+  name         String
+  version      Int      @db.SmallInt
+  at           DateTime @default(now()) @db.Timestamptz(3)
+  /// The UTC day of `at`.
+  day          DateTime @db.Date
+  /// HMAC with that day's salt. Unique per day only.
+  visitorKey   String   @map("visitor_key")
+  memberKey    String?  @map("member_key")
+  route        String?
+  promptId     String?  @map("prompt_id") @db.Uuid
+  hubId        String?  @map("hub_id") @db.Uuid
+  searchId     String?  @map("search_id") @db.Uuid
+  /// The member did this on their own prompt; left out of performance numbers.
+  isOwn        Boolean  @default(false) @map("is_own")
+  referrerHost String?  @map("referrer_host")
+  utmSource    String?  @map("utm_source")
+  utmMedium    String?  @map("utm_medium")
+  utmCampaign  String?  @map("utm_campaign")
+  device       String?
+  browser      String?
+  os           String?
+  country      String?
+  /// The event's other allowed fields.
+  props        Json     @default("{}")
+
+  prompt Prompt? @relation(fields: [promptId], references: [id], onDelete: SetNull)
+  hub    Hub?    @relation(fields: [hubId], references: [id], onDelete: SetNull)
+
+  @@index([day, name])
+  @@index([promptId])
+  @@index([hubId])
+  @@map("analytics_event")
+}
+
+/// A member used the app on a UTC day. Says nothing about what they did.
+model AnalyticsMemberDay {
+  userId String   @map("user_id")
+  day    DateTime @db.Date
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@index([day])
+  @@map("analytics_member_day")
+}
+
+/// Where a new account first came from, stored once at sign-up.
+model AnalyticsSignupSource {
+  userId       String   @id @map("user_id")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  route        String?
+  referrerHost String?  @map("referrer_host")
+  utmSource    String?  @map("utm_source")
+  utmMedium    String?  @map("utm_medium")
+  utmCampaign  String?  @map("utm_campaign")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("analytics_signup_source")
+}
+
+/// Daily totals, kept for good. No keys or account ids.
+model AnalyticsDaily {
+  day       DateTime @db.Date
+  metric    String
+  /// What the total is split by, or "" for the whole day.
+  dimension String   @default("")
+  label     String   @default("")
+  total     BigInt
+
+  @@id([day, metric, dimension, label])
+  @@map("analytics_daily")
+}
+
+/// The random value visitor and member keys are made with. One per UTC day, deleted after 48 hours.
+model AnalyticsSalt {
+  day  DateTime @id @db.Date
+  salt String
+
+  @@map("analytics_salt")
+}
+
+/// Days collection started or stopped, and days with missing events.
+model AnalyticsStatus {
+  day  DateTime @db.Date
+  kind String
+  at   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([day, kind])
+  @@map("analytics_status")
 }

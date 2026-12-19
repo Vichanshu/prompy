@@ -175,8 +175,9 @@ export default async function PromptPage({
         <>
           <h2>Sales and access</h2>
           <p>
-            {sales.orders} order{sales.orders === 1 ? "" : "s"} · {sales.paid} paid · {sales.activeAccess} active access grant{sales.activeAccess === 1 ? "" : "s"}
+            {sales.orders} live order{sales.orders === 1 ? "" : "s"} · {sales.paid} paid · {sales.activeAccess} active access grant{sales.activeAccess === 1 ? "" : "s"}
             {sales.revokedAccess ? ` · ${sales.revokedAccess} revoked` : ""}
+            {sales.tests ? ` · ${sales.tests} test order${sales.tests === 1 ? "" : "s"}, not counted` : ""}
           </p>
           <p>Paid in total: {sales.revenue.length ? sales.revenue.map((r) => formatMoney(r.amountMinor, r.currency)).join(" · ") : "nothing yet"}</p>
           <p><Link href={`/orders?prompt=${encodeURIComponent(prompt.slug)}`}>This prompt&apos;s orders</Link></p>

@@ -77,7 +77,7 @@ new work can avoid them up front.
       (including staff viewing their own prompt in `prompy_admin`) or other users.
 - [ ] **Search.** Index only published public text (`prompy_search_refresh`);
       per-user search limits (120 a minute, 30 meaning-based); a daily embedding
-      budget; the cron route `/api/internal/search-index` is the only sign-in
+      budget; the cron route `/api/internal/search-index` is a sign-in
       exception for a server route and answers 404 without `CRON_SECRET`
       (GET) or the separate `SEARCH_ADMIN_SECRET` (POST), constant-time
       compare, secrets under 32 characters rejected; admin search functions
@@ -443,3 +443,14 @@ change avoids it. Keep doing that in plans.
       stars per prompt and UTC day, never who starred. The page shows counts and the titles of prompts
       that are public now, never emails, names, private titles or prompt text. A failed query logs only
       the section, error name and code.
+- [ ] **Test orders** (issue #97). The payments environment comes from the server's own keys, never from the
+      browser, defaults to `sandbox`, and a trigger refuses any later change. Every money total and paid
+      count on the admin website must filter on `environment = 'live'`.
+- [ ] **Analytics events** (issues #99, #100). `/api/events` is open to signed-out visitors by one exact
+      exception in `proxy.ts`. It accepts our own origin only, 10 events and 8 KB at most, and only names,
+      fields and values in `lib/analytics/catalog.ts`; the database repeats the name, length and shape checks.
+      Nothing about the visitor is read from the body. Never stored: addresses, browser strings, emails,
+      account ids, query strings, search text, prompt text or titles, ids of prompts that are not public.
+      Keys are HMACs with a salt that changes daily. Staff, bots, Do Not Track and Global Privacy Control
+      are dropped. It always answers 204 with no body. The admin role can read daily totals and collection
+      status, and has no right on the raw tables.

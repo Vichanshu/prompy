@@ -103,6 +103,9 @@ Migrations on `main`:
 | `20261219010000_admin_security_fixes` | Issue #57 review fixes (applied to production 2026-12-19): `prompy_admin_revoke_staff_sessions` now also requires the target to still hold the reviewer or admin role (a removed person keeps a login row, so a revoke that raced with the removal succeeded and audited a wrong role). Same signature and privileges, no table or grant changes |
 | `20261219020000_admin_self_review` | Admins are reviewers too, and only admins act on their own prompts (applied to production 2026-12-19): helper `prompy_staff_may_decide_own`, the self check of `prompy_review_check_reviewer`, `prompy_admin_resolve_report` and `prompy_admin_record_test` made role-aware, `prompy_admin_bulk_dismiss_reporter` no longer skips the actor's own prompts, and the trigger `audit_log_mark_own` that adds `ownPrompt` to the audit entry. Same signatures and grants, no table changes |
 | `20261219030000_admin_self_review_fixes` | Review fix for the row above (applied to production 2026-12-19): `prompy_admin_bulk_dismiss_reporter` marks its batch audit entry `ownPrompt` when a report it actually dismissed is about the acting admin's own prompt (the trigger cannot, the entry has no promptId). Same signature and grants |
+| `20261219050000_admin_star_daily` | Issue #98 (**test branch only**): view `admin_star_daily` |
+| `20261219070000_order_environment` | Issue #97 (**test branch only**): `environment` (`sandbox` or `live`, default `sandbox`, fixed by a trigger) on `purchase_order` and `wallet_topup`; `admin_order_overview` gains the column; `orders_paid` in `admin_user_overview` counts live orders only |
+| `20261219080000_analytics_events` | Issue #99 (**test branch only**): tables `analytics_event`, `analytics_member_day`, `analytics_signup_source`, `analytics_daily`, `analytics_salt`, `analytics_status`; views `admin_analytics_daily` and `admin_analytics_status` |
 | `20261217040000_admin_reports_queue_fixes` | Issue #53 review fixes (applied to production 2026-12-17): bulk dismiss leaves out the acting admin's own prompts; `admin_content_matches` returns one row per other prompt with its newest matching title |
 
 ## Authentication and access
@@ -256,8 +259,15 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   (`PaymentProvider.closeOrder`; Cashfree terminate, then read back); if it cannot
   be confirmed, nothing is replaced. The return page also asks the provider about
   cancelled or expired orders, because a late payment is honoured.
-- **Environment cutover rule.** Orders and top-ups store the provider name but not
-  the Cashfree environment. Switch `CASHFREE_ENV` or the account keys only on a
+- **Test and live orders (issue #97).** `environment` on `purchase_order` and
+  `wallet_topup` is set by the server from the provider's keys (`storedEnvironment` in
+  `lib/payments/registry.ts`) and never changes. Only `live` orders count as revenue, paid
+  orders or buyers on the admin website; test orders are labelled and can be filtered.
+  **Before going live, clear wallet balances that came from sandbox top-ups:** a wallet
+  does not know which of its money was test money, so it could buy a prompt as a live order
+  and become a creator's withdrawable earnings.
+- **Environment cutover rule.** Orders and top-ups store which environment they came from,
+  but the app holds one set of keys. Switch `CASHFREE_ENV` or the account keys only on a
   database where no payment session was ever issued. Otherwise the old account's
   webhook and API path must be kept until every open session is closed or
   reconciled, and afterwards for later disputes on recorded payments, because
@@ -383,6 +393,10 @@ role (#41), so do not attach a public domain before #42 and #43 land.
   error message, never a zero) and `components/analytics/` (range picker, trend chart, metric tile,
   not-available and failed states) are shared by the later analytics pages. Stars come from the view
   `admin_star_daily` (migration `20261219050000_admin_star_daily`, not on production yet).
+- **Event collection (issues #99, #100), off by default.** `prompy/lib/analytics/catalog.ts` is the one list
+  of events and fields; `prompy/docs/analytics.md` explains it. `POST /api/events` (open to signed-out
+  visitors, always 204) runs `lib/server/analytics/collect.ts` (who and what is dropped) and `store.ts`
+  (keys, writes). Nothing in the app sends events yet (#101, #102) and nothing deletes old ones yet (#103).
 - Bars and charts are SVG (`components/bar.tsx`, `trend-chart.tsx`): sizes are attributes, because the
   CSP drops an inline `style` when a page first loads. A test fails on `style={` in a page or component.
 
@@ -452,6 +466,8 @@ Template: `prompy/.env.example`.
 | `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` | Cashfree keys; server only, never `NEXT_PUBLIC_`; sandbox keys outside production |
 | `CASHFREE_ENV` | `sandbox` (default) or `production`; production only on a production deployment |
 | `PAYMENT_WEBHOOK_ALLOWED_IPS` | Optional comma-separated IP allowlist for the webhook route |
+| `ANALYTICS_ENABLED` | `on` collects analytics events, on the Vercel production deployment only; unset keeps it off. Do not set before #103 and #108 are done |
+| `ANALYTICS_ALLOW_LOCAL` | `on` allows collection outside Vercel, for tests with a test database; ignored on Vercel |
 | `SEARCH_ADMIN_SECRET` | Secret the admin website's server sends (POST) to the same route to run queued embeddings now; optional |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Actions secrets for the deploy workflow |
 | `VERCEL_ADMIN_PROJECT_ID`, `VERCEL_ADMIN_TOKEN` | GitHub Actions secrets: the admin website's Vercel project and its own Vercel token (issue #40). The admin job never uses `VERCEL_TOKEN`; `VERCEL_ORG_ID` is shared |

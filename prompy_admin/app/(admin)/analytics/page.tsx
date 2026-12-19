@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { LoadFailed, NotAvailable } from "@/components/analytics/metric";
@@ -7,6 +8,7 @@ import { PublishingSection, ReviewSection, SignupSection, StarSection } from "@/
 import { parseRange } from "@/lib/analytics/range";
 import { can } from "@/lib/auth/permissions";
 import { dayText } from "@/lib/labels/rules";
+import { anyLiveOrders } from "@/lib/server/orders";
 import { load, publishingStats, reviewStats, signupStats, starStats } from "@/lib/server/analytics";
 import { requireStaff } from "@/lib/server/auth/staff";
 
@@ -17,11 +19,12 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   if (!can(staff.role, "analytics.view")) notFound();
   const now = new Date();
   const range = parseRange(await searchParams, now);
-  const [signups, publishing, reviews, stars] = await Promise.all([
+  const [signups, publishing, reviews, stars, live] = await Promise.all([
     load("signups", () => signupStats(range, range.previous)),
     load("publishing", () => publishingStats(range, range.previous)),
     load("reviews", () => reviewStats(range, range.previous)),
     load("stars", () => starStats(range, range.previous)),
+    load("live orders", anyLiveOrders),
   ]);
 
   return (
@@ -44,7 +47,9 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       {stars.ok ? <StarSection data={stars.data} range={range} /> : <LoadFailed what="Stars" />}
 
       <h2>Sales</h2>
-      <NotAvailable>Payments are not live yet. The orders on record are tests, so they are not shown here as sales.</NotAvailable>
+      {!live.ok ? <LoadFailed what="Sales" /> : live.data ? (
+        <p className="muted">Live orders and revenue are on the <Link href="/">overview</Link> and in <Link href="/orders?env=live">Orders</Link>.</p>
+      ) : <NotAvailable>Payments are not live yet. Any order on record is a test, so it is not shown here as a sale.</NotAvailable>}
 
       <h2>Visits, searches and copies</h2>
       <NotAvailable>Prompy does not record these yet. They start from the day tracking is switched on and cannot be filled in for earlier days.</NotAvailable>

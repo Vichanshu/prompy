@@ -56,15 +56,17 @@ the check again after a minute.)
 
 | View | Shows | Leaves out |
 | --- | --- | --- |
-| `admin_user_overview` | id, name, email, verified, role, ban state (`is_banned_now` ignores an expired ban), handle, official flag, follower counts, prompt, star, paid-order and active-session counts | passwords, tokens |
+| `admin_user_overview` | id, name, email, verified, role, ban state (`is_banned_now` ignores an expired ban), handle, official flag, follower counts, prompt, star, paid live order and active-session counts | passwords, tokens |
 | `admin_user_login_methods` | user id, provider (`credential`, `google`, `github`), linked date, `has_password` yes or no | password hash, access, refresh and id tokens, the provider's account id |
 | `admin_user_sessions` | session id, user id, created, updated, expires, active flag, IP, user agent, impersonated by | the session token |
 | `admin_prompt_overview` | prompt id, slug, owner, type, visibility, status, access, price, stars, takedown fields, published and newest version, title, hub | all prompt text |
-| `admin_order_overview` | order, buyer, prompt, amount, status, provider order id, entitlement status and dates, payment count, bought version number and title, entitlement `updated_at` (the revoke page's version) | |
+| `admin_order_overview` | order, buyer, prompt, amount, status, provider order id, entitlement status and dates, payment count, bought version number and title, entitlement `updated_at` (the revoke page's version), `environment` (`sandbox` or `live`) | |
 | `admin_staff_sessions` | session id, staff login id, Prompy user id, name, highest role, started, last seen, expires, address, browser, for sessions that have not expired | the session token |
 | `admin_security_changes` | audit entries about bans, unbans, sign-outs, role changes, official marks, staff invites, removals and logins switched off, session revokes and entitlement revokes (last 90 days), with actor and target names | the entry's data |
 | `admin_signin_daily` | staff sign-in events counted per UTC day and type for the last 31 days | addresses, browsers, who |
 | `admin_star_daily` | stars that exist now, counted per prompt and the UTC day they were added (issue #98) | who starred; stars given by staff accounts |
+| `admin_analytics_daily` | daily analytics totals: day, metric, dimension, label, total (issue #99) | the raw events, visitor and member keys |
+| `admin_analytics_status` | days collection started, stopped or is missing events (issue #99) | the salts; the role has no right on any `analytics_*` table |
 | `admin_order_webhooks` | order id, webhook event row id, provider, event type, status, error cut to 200 characters, received and processed times, for the events whose payload holds the order's or one of its payments' provider id as a whole value | the payload itself |
 | `admin_payment_log` | payment, order, buyer, provider payment id, status, amount, method, error code, captured date, `refunded_minor` (processed refunds only) and `pending_refund_minor` (refunds not yet processed; failed ones count in neither) | |
 | `admin_refund_log` | refund, payment, order, provider refund id, amount, status, reason | |

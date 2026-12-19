@@ -85,10 +85,10 @@ Plan: [analytics-plan.md](analytics-plan.md), approved 2026-12-19. In working or
 
 | # | Issue | Status |
 | --- | --- | --- |
-| 98 | Admin analytics: sign-ups, publishing and stars from existing data | PR open (migration `20261219050000_admin_star_daily` on the test branch only; apply it to production before merging) |
-| 97 | Keep sandbox orders out of revenue | Not started; must land before any real payment |
-| 99 | Event catalog, tables and admin views | Not started |
-| 100 | Event collection endpoint | Not started (needs #99) |
+| 98 | Admin analytics: sign-ups, publishing and stars from existing data | In PR #115 (migration `20261219050000_admin_star_daily` on the test branch only) |
+| 97 | Keep sandbox orders out of revenue | In PR #115 (migration `20261219070000_order_environment` on the test branch only); wallet test money has to be cleared before payments go live |
+| 99 | Event catalog, tables and admin views | In PR #115 (migration `20261219080000_analytics_events` on the test branch only) |
+| 100 | Event collection endpoint | In PR #115; off until `ANALYTICS_ENABLED` is set (#108) |
 | 101 | Page views, sessions and traffic sources | Not started (needs #100) |
 | 102 | Search, copy, star, sign-in and submission events | Not started (needs #100) |
 | 103 | Daily totals job and data retention | Not started (needs #99) |

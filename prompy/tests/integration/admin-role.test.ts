@@ -39,6 +39,8 @@ const AUTH_WRITES: Record<string, string[]> = {
 // Everything the role may read. Keep in step with docs/admin-database.md.
 const READABLE = [
   ...Object.keys(AUTH_WRITES),
+  "admin_analytics_daily",
+  "admin_analytics_status",
   "admin_content_matches",
   "admin_cron_runs",
   "admin_revision_labels",

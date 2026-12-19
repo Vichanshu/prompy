@@ -67,7 +67,7 @@ Every event also carries: event id, name, version, server time, visitor key, mem
 | `sign_in` | A session was created | Server | Members | method (email, Google, GitHub) | Successful sign-ins | One per created session |
 | `library_action` | A private prompt was created, copied or deleted | Server; browser for copies | Members | action only, no id | Private library totals | Only on success |
 | `prompt_submitted` | A submission was saved | Server | Members | new or update, free or paid | Submission trend | A retry that changes nothing sends nothing |
-| `web_vital` | The browser reports LCP, INP, CLS, FCP or TTFB | Browser | Both | metric name, value within limits, route, device | Page speed (75th percentile) | Metric's own id |
+| `web_vital` | The browser reports LCP, INP, CLS, FCP or TTFB | Browser | Both | vital name, amount within limits, route, device | Page speed (75th percentile) | Metric's own id |
 | `client_error` | The error page is shown | Browser | Both | route, kind from a fixed list | Error count | Event id |
 | `server_error` | An unexpected server error is caught | Server | Both | route pattern, kind (page, API, action) | Error count | Counted in one place only |
 
@@ -141,4 +141,4 @@ No new service. Each tracked event is one Vercel function call and one or two sm
 
 ## 8. Standing rules for every issue
 
-One issue, one PR, `context/` updated in it. Tests use `node:test` only. Migrations are tested on a Neon test branch and reach production only after the owner approves.
+Related issues share a PR (owner, 2026-12-19), `context/` updated in it. Tests use `node:test` only. Migrations are tested on a Neon test branch and reach production only after the owner approves.

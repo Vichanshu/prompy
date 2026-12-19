@@ -27,8 +27,13 @@ export const revokeReasonLabel = (reason: string | null | undefined): string =>
 export const entitlementLabel = (status: string | null | undefined): string =>
   status === "active" ? "Active" : status === "revoked" ? "Revoked" : "None";
 
+/** Which payments account an order came from. Sandbox orders are test money and never revenue. */
+export const ORDER_ENVIRONMENTS = ["live", "sandbox"] as const;
+export type OrderEnvironment = (typeof ORDER_ENVIRONMENTS)[number];
+export const ORDER_ENVIRONMENT_LABEL: Record<OrderEnvironment, string> = { live: "Live orders", sandbox: "Test orders" };
+
 export type OrderFilters = {
-  status: OrderStatus | null; from: string | null; to: string | null; paidFrom: string | null; buyer: string; prompt: string; ref: string; offset: number;
+  env: OrderEnvironment | null; status: OrderStatus | null; from: string | null; to: string | null; paidFrom: string | null; buyer: string; prompt: string; ref: string; offset: number;
 };
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
@@ -40,10 +45,12 @@ const day = (value: string | undefined): string | null => (value && isRealDay(va
 /** Anything unexpected falls back to the default (every status, no filter, first page); it is never an error. */
 export function parseOrderFilters(params: Record<string, string | string[] | undefined>): OrderFilters {
   const status = first(params.status);
+  const env = first(params.env);
   const from = first(params.from);
   const to = first(params.to);
   const offset = Number(first(params.offset));
   return {
+    env: (ORDER_ENVIRONMENTS as readonly string[]).includes(env ?? "") ? (env as OrderEnvironment) : null,
     status: (ORDER_STATUSES as readonly string[]).includes(status ?? "") ? (status as OrderStatus) : null,
     from: day(from),
     to: day(to),
@@ -60,6 +67,7 @@ export function orderQuery(filters: OrderFilters, change: Partial<OrderFilters> 
   const f = { ...filters, ...change };
   const query = new URLSearchParams();
   if (f.status) query.set("status", f.status);
+  if (f.env) query.set("env", f.env);
   if (f.from) query.set("from", f.from);
   if (f.to) query.set("to", f.to);
   if (f.paidFrom) query.set("paidFrom", f.paidFrom);
