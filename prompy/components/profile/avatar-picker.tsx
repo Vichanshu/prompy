@@ -1,15 +1,19 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ImageUp, RotateCcw, Shuffle } from "lucide-react";
+import { ImageUp, Loader2, RotateCcw, Shuffle } from "lucide-react";
 import { MAX_AVATAR_BYTES, type AvatarView } from "@/lib/profiles/avatar";
+import { preloadImage } from "@/lib/profiles/preload-image";
 import { AvatarCard } from "./avatar-card";
+import { AvatarUploadOverlay } from "./avatar-upload-overlay";
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 type Choice = { seed: string; src: string };
 
-async function call(url: string, init: RequestInit): Promise<{ avatar?: AvatarView; choices?: Choice[]; error?: string }> {
+type Result = { avatar?: AvatarView; choices?: Choice[]; error?: string; notice?: string };
+
+async function call(url: string, init: RequestInit): Promise<Result> {
   try {
     const response = await fetch(url, init);
     const body = (await response.json().catch(() => null)) as {
@@ -22,6 +26,17 @@ async function call(url: string, init: RequestInit): Promise<{ avatar?: AvatarVi
   } catch {
     return { error: "Could not reach Prompy. Check your connection." };
   }
+}
+
+/** Sends the photo, then waits until the saved picture can be shown. */
+async function uploadPhoto(file: File): Promise<Result> {
+  const result = await call("/api/me/avatar", {
+    method: "POST",
+    headers: { "Content-Type": file.type },
+    body: file,
+  });
+  if (!result.avatar || (await preloadImage(result.avatar.src))) return result;
+  return { ...result, notice: "Photo saved, but it is slow to load. Reload the page to see it." };
 }
 
 /**
@@ -40,26 +55,30 @@ export function AvatarPicker({
   const [avatar, setAvatar] = useState(initial);
   const [choices, setChoices] = useState<Choice[]>([]);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const latest = useRef(0);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  async function run(work: () => ReturnType<typeof call>, done: string) {
+  async function run(work: () => Promise<Result>, done: string, isUpload = false) {
     const request = ++latest.current;
     setBusy(true);
+    setUploading(isUpload);
     setError("");
-    setStatus("");
+    setStatus(isUpload ? "Uploading your photo…" : "");
     const result = await work();
     if (request !== latest.current) return;
     setBusy(false);
+    setUploading(false);
+    setStatus("");
     if (result.error) return setError(result.error);
     if (result.choices) setChoices(result.choices);
     if (result.avatar) {
       setAvatar(result.avatar);
       setChoices([]);
     }
-    if (done) setStatus(done);
+    if (result.notice || done) setStatus(result.notice ?? done);
   }
 
   const shuffle = () => run(() => call("/api/me/avatar/seed", { method: "GET" }), "");
@@ -80,15 +99,14 @@ export function AvatarPicker({
     if (!file) return;
     if (!IMAGE_TYPES.includes(file.type)) return setError("Choose a PNG, JPEG or WebP image.");
     if (file.size > MAX_AVATAR_BYTES) return setError("Choose an image under 2 MB.");
-    void run(
-      () => call("/api/me/avatar", { method: "POST", headers: { "Content-Type": file.type }, body: file }),
-      "Photo uploaded.",
-    );
+    void run(() => uploadPhoto(file), "Photo uploaded.", true);
   }
 
   return (
-    <div className="avatar-picker">
-      <AvatarCard avatar={avatar} name={name} size="medium" />
+    <div className="avatar-picker" aria-busy={busy}>
+      <AvatarCard avatar={avatar} name={name} size="medium">
+        {uploading && <AvatarUploadOverlay />}
+      </AvatarCard>
       <div className="avatar-picker-actions">
         <button type="button" className="button button-outline" onClick={() => void shuffle()} disabled={busy}>
           <Shuffle size={15} aria-hidden="true" /> Shuffle generated avatars
@@ -101,7 +119,12 @@ export function AvatarPicker({
               onClick={() => fileInput.current?.click()}
               disabled={busy}
             >
-              <ImageUp size={15} aria-hidden="true" /> Upload photo
+              {uploading ? (
+                <Loader2 size={15} className="spin" aria-hidden="true" />
+              ) : (
+                <ImageUp size={15} aria-hidden="true" />
+              )}
+              {uploading ? "Uploading…" : "Upload photo"}
             </button>
             <input
               ref={fileInput}

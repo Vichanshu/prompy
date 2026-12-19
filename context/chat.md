@@ -741,3 +741,8 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - Owner merged PR 113 and asked for the next step: built encrypted payout details (issue #89).
 - Owner approved the payout migration on production and asked for issues to be batched per pull request: withdrawals and admin screens (#90, #93) joined PR 114, with CodeRabbit fixes.
 - Owner asked that admins not be restricted on their own withdrawal requests.
+- Owner asked for a loading state while a profile photo uploads and a check of avatar upload on
+  production. Built the loading state in Settings. The Cloudinary key was refused with 403 (missing
+  `create` permission); the owner fixed its role the same day. Checked after that: a real upload,
+  display, reload and removal work on a local build with a Neon test branch, and production recorded
+  a successful photo upload (later removed by its owner).

@@ -128,3 +128,4 @@ Newest last. Each entry: date, decision, reason, and where it is recorded.
 | 2026-12-19 | Withdrawals: Rs 100 minimum, 7-day hold on sales, one open request, approve then mark paid with a transfer reference | Manual payouts | Issues #90, #93 |
 | 2026-12-19 | Related issues may share one pull request | Review limits make each extra pull request a long wait | Owner |
 | 2026-12-19 | Admins may approve, reject, pay and view their own withdrawal requests; audit entries are marked `ownRequest`. Accepted risk: one admin can pay themselves with no second check | Owner | Migration `20261219060000_withdrawals_admin_own` |
+| 2026-12-19 | The avatar picker shows an uploading state over the picture until the saved photo can be displayed, not just until the server answers | Owner asked for loading feedback; the first Cloudinary delivery can lag behind the upload | Avatar upload loading PR |
