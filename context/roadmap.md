@@ -67,7 +67,7 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 | 54 | Record prompt tests for Reviewed and Tested labels | D Trust | P2 | PR open (migration `20261217020000_admin_test_records` applied to production 2026-12-17: append-only test records, label views and one audited function; the app shows the labels with #18) |
 | 55 | Orders, entitlements and purchase history | E Commerce | P1 | PR open (migration `20261217060000_admin_orders` applied to production 2026-12-18: orders list with status tabs and filters, order page with payments, refunds and webhook events, admin-only revoke with step-up, purchase history on the user page, sales on the prompt page, real overview tile) |
 | 56 | Payment, refund and webhook logs | E Commerce | P1 | #15 |
-| 57 | Security signals and staff sign-in monitoring | F Security | P2 | PR open (migration `20261218010000_admin_security`, test branch only until approved: Security page with sign-in counts, needs-a-look list, active staff sessions with revoke by hierarchy, recent account and staff changes, sign-up bursts, address clusters, many-session accounts, lockout email alert, 180-day purge of sign-in records wired into the daily job) |
+| 57 | Security signals and staff sign-in monitoring | F Security | P2 | PR open (migration `20261218010000_admin_security` applied to production 2026-12-19: Security page with sign-in counts, needs-a-look list, active staff sessions with revoke by hierarchy, recent account and staff changes, sign-up bursts, address clusters, many-session accounts, lockout email alert, 180-day purge of sign-in records wired into the daily job) |
 | 58 | Security review and production launch checklist | F Security | P0 | before production |
 
 ## Known gaps on `main`
