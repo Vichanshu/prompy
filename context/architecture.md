@@ -486,3 +486,10 @@ their auth origin.
 
 On the owner's Windows machine Node is installed with fnm and may not be on PATH
 in non-interactive shells.
+
+## Payment check (issue #56)
+
+- `lib/server/wallet/settle.ts` asks the provider about unpaid top-ups: on
+  `/wallet`, before refusing a top-up for lack of room, and daily from
+  `GET /api/internal/payment-check` (Vercel Cron 01:00 UTC, `CRON_SECRET`).
+- Admin website: `/orders/webhooks` lists `admin_webhook_log` (summary only).

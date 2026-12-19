@@ -44,7 +44,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
               Last finished scheduled run: {job.lastScheduledFinished ? formatDateTime(job.lastScheduledFinished) : "none yet"}
               {job.latest ? ` · latest run of any kind: ${stateLabel(job.latest.state).toLowerCase()}, ${formatDateTime(job.latest.startedAt)}` : ""}
             </p>
-            {missed.state === "none" ? <p className="muted">Runs are recorded from the release that added this page. The first scheduled run (00:30 UTC) will appear here.</p> : null}
+            {missed.state === "none" ? <p className="muted">Runs are recorded from the release that added this page. The first daily run will appear here.</p> : null}
           </div>
         );
       })}

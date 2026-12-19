@@ -28,7 +28,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     <section className="page">
       <span className="eyebrow">ORDERS</span>
       <h1>Orders</h1>
-      <p><Link href="/orders/topups" className="link-button">Wallet top-ups</Link></p>
+      <p><Link href="/orders/topups" className="link-button">Wallet top-ups</Link>{" "}
+        <Link href="/orders/webhooks" className="link-button">Webhook log</Link></p>
       <p className="muted">
         Every purchase, newest first. Every order is in exactly one status tab. Amounts are in the order&apos;s own currency. This page only reads: access is unlocked only by a verified paid order.
       </p>
