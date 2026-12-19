@@ -738,3 +738,14 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - CodeRabbit reviewed PR 109; fixed the lost-response message, how top-up reservations are released, dispute attribution for top-ups and the payments section of the architecture notes.
 - Owner merged PRs 95 and 109 and asked for the next step: built the paid-listing limit (issue #88).
 - CodeRabbit reviewed PR 113; a paid prompt keeps its exemption across editor tabs and when an update goes free and back to paid.
+
+## 2026-12-19 (issue #96, first-party analytics)
+
+- Owner asked for first-party analytics kept in Prompy's own database and shown on the admin website,
+  with GitHub issues first. The audit found no tracking of any kind, and that the overview counts a
+  sandbox order as revenue (#97). Plan and sub-issues #97 to #108 were created and the owner approved them.
+- Owner confirmed that the dashboard goes in `prompy_admin/`. A separate `admin-context/` folder was
+  asked for and then dropped: admin notes stay here.
+- Built the first page (issue #98) from existing records. It needed one small view for stars per day,
+  applied to the Neon test branch `admin-database-role` only. Bars on the overview, Security and Search
+  index pages moved from inline styles to SVG. Tests that read source files now also run on Windows.

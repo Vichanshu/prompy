@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 import { ALL_PERMISSIONS, can, needsStepUp, type Permission } from "@/lib/auth/permissions";
@@ -160,7 +161,7 @@ describe("forms", () => {
 
 /** Every Server Action file under app/(admin) must use the wrapper. Sign-in pages are separate (they are not behind a session). */
 describe("no admin write skips the wrapper", () => {
-  const root = new URL("../../app/(admin)", import.meta.url).pathname;
+  const root = fileURLToPath(new URL("../../app/(admin)", import.meta.url));
   // Own-session security steps, not admin writes: each one checks the session itself.
   const OWN_SESSION = new Set(["actions.ts", "step-up/actions.ts"]);
   const files: string[] = [];
@@ -176,7 +177,7 @@ describe("no admin write skips the wrapper", () => {
   it("finds the action files", () => assert.ok(files.length >= 2));
 
   for (const file of files) {
-    const name = relative(root, file);
+    const name = relative(root, file).replaceAll("\\", "/");
     if (OWN_SESSION.has(name)) continue;
     it(`${name}: every exported action runs through adminAction or adminFormAction`, () => {
       const source = readFileSync(file, "utf8");
@@ -193,6 +194,6 @@ describe("no admin write skips the wrapper", () => {
   }
 
   it("lists the own-session files so a new one cannot be hidden here silently", () => {
-    for (const name of OWN_SESSION) assert.ok(files.some((file) => relative(root, file) === name), `${name} is allow-listed but missing`);
+    for (const name of OWN_SESSION) assert.ok(files.some((file) => relative(root, file).replaceAll("\\", "/") === name), `${name} is allow-listed but missing`);
   });
 });

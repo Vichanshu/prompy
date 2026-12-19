@@ -79,6 +79,25 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 | 57 | Security signals and staff sign-in monitoring | F Security | P2 | PR open (migration `20261218010000_admin_security` applied to production 2026-12-19: Security page with sign-in counts, needs-a-look list, active staff sessions with revoke by hierarchy, recent account and staff changes, sign-up bursts, address clusters, many-session accounts, lockout email alert, 180-day purge of sign-in records wired into the daily job) |
 | 58 | Security review and production launch checklist | F Security | P0 | PR open (review kept as tests, runbooks and launch checklist in `prompy_admin/docs/`, header check script, production grants checked read-only; owner sign-off and the live domain still to do; also loading screens and pressed-button feedback across the admin site) |
 
+## Analytics (tracking issue #96)
+
+Plan: [analytics-plan.md](analytics-plan.md), approved 2026-12-19. In working order.
+
+| # | Issue | Status |
+| --- | --- | --- |
+| 98 | Admin analytics: sign-ups, publishing and stars from existing data | PR open (migration `20261219050000_admin_star_daily` on the test branch only; apply it to production before merging) |
+| 97 | Keep sandbox orders out of revenue | Not started; must land before any real payment |
+| 99 | Event catalog, tables and admin views | Not started |
+| 100 | Event collection endpoint | Not started (needs #99) |
+| 101 | Page views, sessions and traffic sources | Not started (needs #100) |
+| 102 | Search, copy, star, sign-in and submission events | Not started (needs #100) |
+| 103 | Daily totals job and data retention | Not started (needs #99) |
+| 108 | Privacy notice and switch-on checklist | Not started; collection stays off until it is done |
+| 105 | Admin traffic, acquisition and engagement pages | Not started (needs #98, #103) |
+| 106 | Admin discovery, prompt performance and health pages | Not started (needs #98, #103) |
+| 104 | Page speed and error counts | Not started (needs #100) |
+| 107 | Admin CSV export | Not started (needs #105) |
+
 ## Known gaps on `main`
 
 - Reports are real now (issue #17, `POST /api/me/reports`; the staff moderation queue and resolution workflow are issue #53, PR 79). Stars are

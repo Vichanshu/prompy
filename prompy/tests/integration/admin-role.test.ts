@@ -65,6 +65,7 @@ const READABLE = [
   "admin_order_webhooks",
   "admin_security_changes",
   "admin_signin_daily",
+  "admin_star_daily",
   "admin_staff_sessions",
   "admin_payment_log",
   "admin_prompt_overview",

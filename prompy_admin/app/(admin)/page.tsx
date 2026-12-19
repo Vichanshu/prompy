@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { Bar } from "@/components/bar";
 import { UsageBar } from "@/components/usage-bar";
 import { can } from "@/lib/auth/permissions";
 import { formatDateTime, formatMoney } from "@/lib/format";
@@ -75,7 +76,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             {LOGIN_METHODS.map((method) => (
               <Link key={method} href={links.users([["method", method]])} className="bar-row">
                 <span>{METHOD_LABEL[method]}</span>
-                <span className="bar-track"><span className="bar-fill" style={{ width: `${barWidth(users.methods[method], methodMax)}%` }} /></span>
+                <Bar percent={barWidth(users.methods[method], methodMax)} />
                 <span className="bar-count">{users.methods[method]}</span>
               </Link>
             ))}
@@ -95,7 +96,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             {STATUS_FILTERS.map((status) => (
               <Link key={status} href={links.prompts(status, samples)} className="bar-row">
                 <span>{STATUS_LABEL[status]}</span>
-                <span className="bar-track"><span className="bar-fill" style={{ width: `${barWidth(content.byStatus[status] ?? 0, statusMax)}%` }} /></span>
+                <Bar percent={barWidth(content.byStatus[status] ?? 0, statusMax)} />
                 <span className="bar-count">{content.byStatus[status] ?? 0}</span>
               </Link>
             ))}

@@ -64,6 +64,7 @@ the check again after a minute.)
 | `admin_staff_sessions` | session id, staff login id, Prompy user id, name, highest role, started, last seen, expires, address, browser, for sessions that have not expired | the session token |
 | `admin_security_changes` | audit entries about bans, unbans, sign-outs, role changes, official marks, staff invites, removals and logins switched off, session revokes and entitlement revokes (last 90 days), with actor and target names | the entry's data |
 | `admin_signin_daily` | staff sign-in events counted per UTC day and type for the last 31 days | addresses, browsers, who |
+| `admin_star_daily` | stars that exist now, counted per prompt and the UTC day they were added (issue #98) | who starred; stars given by staff accounts |
 | `admin_order_webhooks` | order id, webhook event row id, provider, event type, status, error cut to 200 characters, received and processed times, for the events whose payload holds the order's or one of its payments' provider id as a whole value | the payload itself |
 | `admin_payment_log` | payment, order, buyer, provider payment id, status, amount, method, error code, captured date, `refunded_minor` (processed refunds only) and `pending_refund_minor` (refunds not yet processed; failed ones count in neither) | |
 | `admin_refund_log` | refund, payment, order, provider refund id, amount, status, reason | |

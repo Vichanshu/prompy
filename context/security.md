@@ -438,3 +438,8 @@ change avoids it. Keep doing that in plans.
       database functions, never only in a page). The audit entry is marked `ownPrompt` by a trigger
       so it can be found, and shown with a badge. Reports about their own prompts stay hidden from a
       reviewer so a creator who reviews cannot learn who reported them.
+- [ ] **Analytics page** (issue #98). Admins only (`analytics.view`); a reviewer gets the not-found page
+      and no query runs. Read-only through views. The one new grant is SELECT on `admin_star_daily`:
+      stars per prompt and UTC day, never who starred. The page shows counts and the titles of prompts
+      that are public now, never emails, names, private titles or prompt text. A failed query logs only
+      the section, error name and code.

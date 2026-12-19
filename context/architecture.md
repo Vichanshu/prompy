@@ -376,6 +376,16 @@ role (#41), so do not attach a public domain before #42 and #43 land.
   submit button) and `components/filter-form.tsx` (filters stay on the page). A test fails on a plain
   submit button or a `method="get"` form in a page.
 
+- **Analytics (issue #98).** `/analytics` (admins and the superadmin) counts sign-ups, publishing, review
+  results and stars from existing records on each load: no tracking yet. `lib/analytics/range.ts`
+  (7, 30, 90 or custom UTC days, up to 366, with the period before), `lib/analytics/definitions.ts`
+  (what each number means), `lib/server/analytics.ts` (queries; `load` turns a failed section into an
+  error message, never a zero) and `components/analytics/` (range picker, trend chart, metric tile,
+  not-available and failed states) are shared by the later analytics pages. Stars come from the view
+  `admin_star_daily` (migration `20261219050000_admin_star_daily`, not on production yet).
+- Bars and charts are SVG (`components/bar.tsx`, `trend-chart.tsx`): sizes are attributes, because the
+  CSP drops an inline `style` when a page first loads. A test fails on `style={` in a page or component.
+
 ## Deploys
 
 - `.github/workflows/deploy.yml` runs on every push to any branch, but **each
