@@ -23,13 +23,20 @@ const isPublicPage = (pathname: string) =>
  */
 const isCronRoute = (pathname: string) => pathname === "/api/internal/search-index";
 
+/**
+ * Payment gateways post webhooks here. They are not users, so there is no
+ * session; the route verifies the gateway's signature on the raw body instead
+ * and answers 400 without one (app/api/webhooks/[provider]/route.ts).
+ */
+const isWebhookRoute = (pathname: string) => pathname.startsWith("/api/webhooks/");
+
 /** Sign-in pages that a signed-in visitor should skip. */
 const SIGN_IN_PAGES = new Set(["/auth", "/auth/register", "/auth/forgot-password"]);
 
 export async function proxy(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
   if (isPublicPage(pathname) && !SIGN_IN_PAGES.has(pathname)) return NextResponse.next();
-  if (isCronRoute(pathname)) return NextResponse.next();
+  if (isCronRoute(pathname) || isWebhookRoute(pathname)) return NextResponse.next();
 
   const session = await auth.api.getSession({ headers: request.headers });
   const signedIn = Boolean(session?.user.emailVerified);

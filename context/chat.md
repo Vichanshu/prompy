@@ -388,6 +388,14 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - Fixed the CodeRabbit comments: the preview-copy check runs only for paid drafts and skips an oversized body; one visibility reading decides both who may see a listing and which version they see; a revoked entitlement must carry a reason; an order's buyer may be cleared only when the account is deleted.
 - The #41 admin test fixture now pays an order through a captured payment, because the database refuses an order inserted as `paid`.
 - Owner approved the production migration. Neon's snapshot and branch limits were both full, so no backup branch was made; production had no orders, payments or entitlements, and the restore point is 2026-12-16 02:14 UTC (Neon point-in-time restore). `20261216000000_entitlement_rules` was applied with `prisma migrate deploy`; drift is empty.
+
+## 2026-12-16: Payment gateway integration plan and build (issue #15)
+
+- Owner asked for the plan first, with clean, modular, secure code, built in the local folder. Owner then chose **Cashfree** instead of Razorpay (test mode for now) and asked for a design where the gateway can be swapped; after discussing the official SDK, chose to use it (`cashfree-pg`, pinned) behind a provider interface. Owner approved the plan on 2026-12-16.
+- Built: provider-neutral payments layer, Cashfree adapter, checkout, verified webhook, confirm path, return page, Purchases tab live, migration `20261217000000_payment_gateway`. Applied first to a Neon test branch, then to the main branch with the owner's approval the same day.
+- Checked: typecheck, unit tests, payments and full database tests on the test branch, build, drift. A sandbox end-to-end run needs the owner's Cashfree sandbox keys in `prompy/.env.local` (never in chat).
+- Sandbox run done: a ₹600 test purchase paid, fee split 20/80 recorded, one access grant; a failed ₹900 attempt stayed locked. Cashfree needs a customer id and phone, fixed in code. Owner approved applying the migration to the main Neon branch.
+- Open (older note, mostly resolved): confirm the signature scheme, phone requirement, failed-payment error path and dispute status names in the sandbox; payouts of creator earnings are undecided.
 - With the owner's approval the #46 migration was applied to production on
   2026-12-16 after the backup branch `backup-before-admin-user-actions-2026-12-16`.
   Production already had the entitlement rules migration from #14, so `main` was
@@ -655,6 +663,29 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   links to the paid list with a `paidFrom` filter that uses the same `paid_at` boundary, and the
   Orders date filters drop year 0 (PostgreSQL has no year zero, so the page would have thrown). No
   database change.
+- Issue #57 (security signals and staff sign-in monitoring) was planned and approved with one
+  change from the owner: admins sign out reviewers, only the superadmin signs out admins (and the
+  owner described the wider hierarchy: admins control users and reviewers, the superadmin controls
+  admins; role and permission changes by admins are a later, separate change). Built on branch
+  `admin-security`: a Security page, the revoke hierarchy, signals computed from real rows, a
+  lockout email alert, and the 180-day purge of sign-in records wired into the daily job.
+  Migration `20261218010000_admin_security` was applied to production on 2026-12-19 (see below).
+- With the owner's approval `20261218010000_admin_security` was applied to production on 2026-12-19
+  after the backup branch `backup-before-admin-security-2026-12-19` (the owner chose to delete the
+  older `backup-before-admin-prompt-directory-2026-12-16` branch to stay under Neon's 10-branch
+  limit). Checked: `prompy_admin_signin_attention` and the replaced
+  `prompy_admin_revoke_staff_sessions` are SECURITY DEFINER with a pinned search path, runnable by
+  the admin role and not PUBLIC, and the revoke function now holds the admin-versus-superadmin
+  rule; the owner-only purge function is not runnable by the role or PUBLIC; the three new views
+  keep their security barrier, are select-only, and have no token, entry data, password or
+  identifier hash column; the role still writes only the eight `admin_*` login tables. The drift
+  check showed only the unrelated payment-gateway changes.
+
+## 2026-12-19: Wallet plan
+
+- Owner changed the plan: a wallet that users top up and buy with; only sales earnings can be withdrawn; paid listings limited to eligible creators; payout details taken at first withdrawal; withdrawals paid by hand (no gateway split or payouts). Owner approved the plan (issue #92) and the PR 75 follow-up migration was applied to the main Neon branch.
+- Started the wallet ledger (issue #85).
+- Owner asked for the admin website side of withdrawals: added issue #93 and admin sections on issues #86 to #90. Then asked for `context/` to be audited for both apps; wallet rules, product spec, admin plan and migration notes were added.
 - Issue #58 (security review and launch checklist) was planned and approved, with one addition from
   the owner: the admin site gave no sign that a click did anything, so loading screens and pressed
   button feedback were added (a loading screen inside the page frame, a spinner on sidebar links,

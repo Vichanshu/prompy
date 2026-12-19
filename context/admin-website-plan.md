@@ -126,6 +126,9 @@ functions check the role again.
 | Embedding status and logs, cron logs, re-index, run now | | ✓ |
 | Orders, payments, refunds, webhook logs, revoke an entitlement | | ✓ |
 | Full audit log, staff sign-in events | | ✓ |
+| Security page: sign-in summary, staff sessions, account changes, member signals (issue #57) | | ✓ |
+| Sign a reviewer out everywhere | | ✓ |
+| Sign an admin out everywhere | | superadmin only |
 
 Rules: nobody acts on their own account (ban, role, review or takedown of
 their own prompt); the last admin cannot be demoted or banned; only admins can
@@ -189,6 +192,18 @@ full action x role table is `prompy_admin/lib/auth/permissions.ts`, with
 | Trust | **Reports** queue and resolution (#17); test records for Reviewed and Tested labels (#18) | D |
 | Commerce | **Orders, entitlements and purchase history**; **payments, refunds and webhook logs**; entitlement revoke. Read-only and labelled "not connected yet" until #15 | E |
 | Security | Staff sign-in events, staff sessions, recent bans, sign-up bursts; security review and launch checklist | F |
+
+### Wallet and withdrawals (planned, issue #93; decided 2026-12-19)
+
+Not built. Withdrawal queue and request page, read-only wallet and ledger views,
+and approve, reject, reveal payout details and mark paid (with the transfer
+reference). Creators are paid by hand. Proposed rules, open to the owner's
+change: admins and the superadmin only, not reviewers; step-up code to reveal,
+approve or mark paid; no action on one's own request; payout details encrypted by
+the app with a public key and readable only by the admin server; same pipeline as
+other writes (audited `prompy_admin_*` functions, no table writes). Related
+screens: top-ups in payment logs (#56), wallet purchases in orders, paid
+publishing eligibility on the user page.
 
 ## 8. Database work in the app repo (migrations)
 

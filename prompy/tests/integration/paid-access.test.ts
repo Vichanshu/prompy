@@ -88,6 +88,7 @@ describe("orders become paid only with a verified payment", () => {
         data: {
           buyerId: users.stranger, promptId: paid.promptId, revisionId: paid.revisionId,
           amountMinor: 49900, currency: "INR", status: "paid", paidAt: new Date(),
+          provider: "test", feeBps: 0, platformFeeMinor: 0, creatorEarningsMinor: 49900,
         },
       }),
       /prompy_order_bad_move/,

@@ -208,7 +208,7 @@ describe("deleting", () => {
   it("is refused when a purchase order exists, even for a draft", async () => {
     const made = await createDraft(owner, draft({ title: `Sold ${run}`, ...complete }));
     const revision = await db.promptRevision.findFirstOrThrow({ where: { promptId: made.id } });
-    await db.$executeRaw`INSERT INTO purchase_order (id, buyer_id, prompt_id, revision_id, amount_minor, currency, updated_at) VALUES (gen_random_uuid(), ${other}, ${made.id}::uuid, ${revision.id}::uuid, 100, 'INR', now())`;
+    await db.$executeRaw`INSERT INTO purchase_order (id, buyer_id, prompt_id, revision_id, amount_minor, currency, provider, fee_bps, platform_fee_minor, creator_earnings_minor, updated_at) VALUES (gen_random_uuid(), ${other}, ${made.id}::uuid, ${revision.id}::uuid, 100, 'INR', 'test', 0, 0, 100, now())`;
     assert.equal(await status(deletePrompt(owner, made.id)), 409);
     assert.equal(await db.prompt.count({ where: { id: made.id } }), 1);
     await db.$executeRaw`DELETE FROM purchase_order WHERE prompt_id = ${made.id}::uuid`;

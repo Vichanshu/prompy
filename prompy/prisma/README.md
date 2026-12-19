@@ -22,7 +22,7 @@ Server code imports the client from `lib/db.ts` (server-only).
 | Taxonomy | `hub`, `tag`, `revision_tag` |
 | Content | `prompt` (listing and lifecycle), `prompt_revision` (immutable snapshot), `prompt_revision_body` (full text, locked), `prompt_variant` and `prompt_variant_body` (versions for other AI models, locked), `example` |
 | Library | `star`, `collection`, `collection_item` |
-| Commerce | `purchase_order`, `payment`, `refund`, `entitlement`, `payment_webhook_event` |
+| Commerce | `purchase_order`, `payment`, `refund`, `entitlement`, `payment_webhook_event`, `wallet`, `wallet_entry` |
 | Trust | `review_decision`, `revision_test`, `report`, `audit_log` |
 | Search and jobs | `search_document` (tsvector), `search_embedding` (pgvector, one row per prompt and model), `search_query_embedding`, `api_rate_limit`, `job_outbox` |
 
@@ -109,6 +109,18 @@ Prisma does not read CHECK constraints or triggers, so later diffs leave them al
   functions `prompy_search_admin_reindex` and `prompy_search_admin_retry_failed`
   have EXECUTE revoked from PUBLIC. See `docs/search.md`.
 
+- Payment gateway (issue #15, migration `20261217000000_payment_gateway`): orders
+  and payments record their `provider`; provider order and payment ids are unique
+  per provider (not globally). An order freezes its fee split (`fee_bps`,
+  `platform_fee_minor`, `creator_earnings_minor`; CHECK `purchase_order_fee_split`:
+  the two parts add up to the amount). Provider, fee and `provider_order_id` are
+  fixed once set. A `cancelled` or `expired` order may still become `paid`, only
+  with a captured payment for the exact amount and currency (a late payment is
+  honoured). Payments: CHECK `payment_captured_at_state` (`captured_at` is set
+  exactly when captured), and trigger `prompy_payment_moves` (identity fixed,
+  status only moves forward, provider and currency must match the order).
+  Webhook event errors are at most 200 characters.
+
 - Admin database role (issue #41): `prompy_admin_site` (created `NOLOGIN`, no
   password in git) can read only named admin views and run a short list of
   audited functions; it has no table writes and cannot read `account`,
@@ -117,6 +129,11 @@ Prisma does not read CHECK constraints or triggers, so later diffs leave them al
   read prompt text and writes `revision.body_view` to `audit_log`.
   `prompy_search_refresh` is no longer executable by PUBLIC. Every grant is in
   `docs/admin-database.md` and checked by `tests/integration/admin-role.test.ts`.
+
+- Wallet (issue #85, migration `20261219000000_wallet_ledger`): balances move
+  only through `wallet_entry_apply` on an inserted entry; `wallet_guard` refuses
+  direct balance changes; entries cannot be updated or deleted; only a
+  `chargeback` may go below zero.
 
 ## Making a schema change
 

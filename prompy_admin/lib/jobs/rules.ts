@@ -34,7 +34,7 @@ export const TRIGGER_LABEL: Record<(typeof TRIGGERS)[number], string> = { "verce
 
 const LABELS: Record<string, string> = {
   claimed: "picked up", done: "done", retried: "to retry", failed: "gave up", budgetReached: "budget reached", pending: "still waiting",
-  prunedJobs: "old jobs removed", prunedLog: "log rows removed", prunedCache: "cached queries removed", prunedLimits: "counters removed", prunedRuns: "old runs removed",
+  prunedJobs: "old jobs removed", prunedLog: "log rows removed", prunedCache: "cached queries removed", prunedLimits: "counters removed", prunedSignIns: "old sign-in records removed", prunedRuns: "old runs removed",
 };
 
 /** Counts as readable lines. Only whole numbers and flags are shown, with a fixed wording for known keys. */

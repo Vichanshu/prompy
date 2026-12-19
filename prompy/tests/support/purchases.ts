@@ -1,5 +1,5 @@
 // Helpers for database tests that need a purchase. They follow the path the
-// payment webhook (issue 15) will take: an order, a captured payment for its
+// payment webhook (issue 15) takes: an order, a captured payment for its
 // exact amount, the order marked paid, then the entitlement service. No
 // trigger is switched off, so a test cannot build a state production refuses.
 import type { db as Db } from "@/lib/db";
@@ -14,14 +14,18 @@ export async function createOrderForTest(
   db: Client,
   input: { buyerId: string; promptId: string; revisionId: string; amountMinor?: number },
 ): Promise<TestOrder> {
+  const amount = input.amountMinor ?? 49900;
   const order = await db.purchaseOrder.create({
     data: {
       buyerId: input.buyerId,
       promptId: input.promptId,
       revisionId: input.revisionId,
-      amountMinor: input.amountMinor ?? 49900,
+      amountMinor: amount,
       currency: "INR",
       provider: "test",
+      feeBps: 0,
+      platformFeeMinor: 0,
+      creatorEarningsMinor: amount,
     },
     select: { id: true },
   });
@@ -34,6 +38,7 @@ export async function capturePaymentForTest(db: Client, orderId: string, amountM
   await db.payment.create({
     data: {
       orderId,
+      provider: "test",
       providerPaymentId: `test-pay-${crypto.randomUUID()}`,
       status: "captured",
       amountMinor: amountMinor ?? order.amountMinor,

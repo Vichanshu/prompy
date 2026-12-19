@@ -14,6 +14,7 @@ import { requireStaff } from "@/lib/server/auth/staff";
 import { jobSummary } from "@/lib/server/jobs";
 import { contentTiles, reportTiles, searchTiles, userTiles } from "@/lib/server/overview";
 import { orderTiles } from "@/lib/server/orders";
+import { flagCount } from "@/lib/server/security";
 import { getBudgetUsed } from "@/lib/server/search";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -35,7 +36,8 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const samples = parseSamples(await searchParams);
   const show = sectionsFor(staff.role);
   const now = new Date();
-  const [users, content, reports, search, budget, cron, orders] = await Promise.all([
+  const showSecurity = can(staff.role, "security.view");
+  const [users, content, reports, search, budget, cron, orders, flags] = await Promise.all([
     show.users ? userTiles(now, samples) : null,
     show.content ? contentTiles(now, samples) : null,
     show.reports ? reportTiles(samples) : null,
@@ -43,6 +45,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     show.search ? getBudgetUsed() : null,
     show.cron ? jobSummary("search-index") : null,
     show.commerce ? orderTiles(windowStart(now, 30)) : null,
+    showSecurity ? flagCount(staff.prompyUserId, now) : null,
   ]);
   const statusMax = content ? Math.max(0, ...Object.values(content.byStatus)) : 0;
   const methodMax = users ? Math.max(0, ...Object.values(users.methods)) : 0;
@@ -128,6 +131,15 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           {missed?.state === "missed" ? <p role="status" className="badge badge-red">Scheduled run missed</p> : null}
           {budget !== null ? <UsageBar used={budget} label="Embedding budget today" now={now} /> : null}
           <p className="muted">Search numbers cover every prompt, samples included, because they share one queue.</p>
+        </>
+      ) : null}
+
+      {flags !== null ? (
+        <>
+          <h2>Security</h2>
+          <div className="tiles">
+            <Tile label="Security flags" value={flags} note={flags ? "things to look at" : "nothing flagged"} href="/security" />
+          </div>
         </>
       ) : null}
 
