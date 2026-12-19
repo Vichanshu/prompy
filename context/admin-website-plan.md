@@ -126,6 +126,9 @@ functions check the role again.
 | Embedding status and logs, cron logs, re-index, run now | | ✓ |
 | Orders, payments, refunds, webhook logs, revoke an entitlement | | ✓ |
 | Full audit log, staff sign-in events | | ✓ |
+| Security page: sign-in summary, staff sessions, account changes, member signals (issue #57) | | ✓ |
+| Sign a reviewer out everywhere | | ✓ |
+| Sign an admin out everywhere | | superadmin only |
 
 Rules: nobody acts on their own account (ban, role, review or takedown of
 their own prompt); the last admin cannot be demoted or banned; only admins can

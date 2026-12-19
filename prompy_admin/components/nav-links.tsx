@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardCheck, FileText, History, LayoutDashboard, Layers, Flag, ListChecks, ScanSearch, ShoppingCart, Tag, UserSearch, UsersRound } from "lucide-react";
+import { ClipboardCheck, FileText, History, LayoutDashboard, Layers, Flag, ListChecks, ScanSearch, ShieldAlert, ShoppingCart, Tag, UserSearch, UsersRound } from "lucide-react";
 import { isActive, type NavItem } from "@/lib/nav";
 
-const ICONS = { overview: LayoutDashboard, staff: UsersRound, review: ClipboardCheck, audit: History, users: UserSearch, prompts: FileText, hubs: Layers, tags: Tag, search: ScanSearch, jobs: ListChecks, reports: Flag, orders: ShoppingCart } as const;
+const ICONS = { overview: LayoutDashboard, staff: UsersRound, review: ClipboardCheck, audit: History, users: UserSearch, prompts: FileText, hubs: Layers, tags: Tag, search: ScanSearch, jobs: ListChecks, reports: Flag, orders: ShoppingCart, security: ShieldAlert } as const;
 
 export function NavLinks({ items }: { items: NavItem[] }) {
   const pathname = usePathname();

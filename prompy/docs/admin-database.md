@@ -61,6 +61,9 @@ the check again after a minute.)
 | `admin_user_sessions` | session id, user id, created, updated, expires, active flag, IP, user agent, impersonated by | the session token |
 | `admin_prompt_overview` | prompt id, slug, owner, type, visibility, status, access, price, stars, takedown fields, published and newest version, title, hub | all prompt text |
 | `admin_order_overview` | order, buyer, prompt, amount, status, provider order id, entitlement status and dates, payment count, bought version number and title, entitlement `updated_at` (the revoke page's version) | |
+| `admin_staff_sessions` | session id, staff login id, Prompy user id, name, highest role, started, last seen, expires, address, browser, for sessions that have not expired | the session token |
+| `admin_security_changes` | audit entries about bans, unbans, sign-outs, role changes, official marks, staff invites, removals and logins switched off, session revokes and entitlement revokes (last 90 days), with actor and target names | the entry's data |
+| `admin_signin_daily` | staff sign-in events counted per UTC day and type for the last 31 days | addresses, browsers, who |
 | `admin_order_webhooks` | order id, webhook event row id, provider, event type, status, error cut to 200 characters, received and processed times, for the events whose payload holds the order's or one of its payments' provider id as a whole value | the payload itself |
 | `admin_payment_log` | payment, order, buyer, provider payment id, status, amount, method, error code, captured date, `refunded_minor` (processed refunds only) and `pending_refund_minor` (refunds not yet processed; failed ones count in neither) | |
 | `admin_refund_log` | refund, payment, order, provider refund id, amount, status, reason | |
@@ -258,4 +261,17 @@ The admin role has no write grant on `purchase_order`, `payment`, `refund`, `ent
 revoked from `PUBLIC`. Nothing grants access: an entitlement exists only for a verified paid order.
 The order stays paid after a revoke, nothing is refunded, and a revoked entitlement cannot be made
 active again (trigger `entitlement_moves`); buying again needs a new order.
+
+### Security signals (issue #57)
+
+| Function | Who | What it does |
+| --- | --- | --- |
+| `prompy_admin_signin_attention(actor, days)` | admin | Staff who need a look in the last 1 to 30 days: a lock that began, 5 or more wrong passwords or codes, or a sign-in from an address not seen for them in the 30 days before (only for someone who signed in then). Returns the address for the last kind, so it checks the actor instead of being a view. |
+| `prompy_admin_revoke_staff_sessions(actor, target)` | admin or superadmin | Signs a staff member out everywhere. An admin may do it for a reviewer; only the superadmin for an admin; never for the superadmin or oneself (`prompy_admin_superadmin_fixed`), and an admin acting on an admin gets `prompy_admin_not_superadmin`. Audited with the session count and the target's role. It was superadmin-only before. |
+
+Member signals (sign-up bursts, many accounts from one address, many active sessions) are plain
+queries over `admin_user_overview`, `admin_user_login_methods` and `admin_user_sessions`, so they
+need no new object. The owner-only `prompy_admin_purge_auth_events(days)` (never below 30) is now
+called once a day by the main app's search-index job and its count is recorded in the run log
+(`prunedSignIns`).
 

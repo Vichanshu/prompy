@@ -655,3 +655,11 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   links to the paid list with a `paidFrom` filter that uses the same `paid_at` boundary, and the
   Orders date filters drop year 0 (PostgreSQL has no year zero, so the page would have thrown). No
   database change.
+- Issue #57 (security signals and staff sign-in monitoring) was planned and approved with one
+  change from the owner: admins sign out reviewers, only the superadmin signs out admins (and the
+  owner described the wider hierarchy: admins control users and reviewers, the superadmin controls
+  admins; role and permission changes by admins are a later, separate change). Built on branch
+  `admin-security`: a Security page, the revoke hierarchy, signals computed from real rows, a
+  lockout email alert, and the 180-day purge of sign-in records wired into the daily job.
+  Migration `20261218010000_admin_security` is on the test branch only; it needs the owner's
+  approval before production.
