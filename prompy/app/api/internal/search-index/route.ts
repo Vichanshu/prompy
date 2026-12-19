@@ -11,6 +11,8 @@ import {
 import { pruneQueryVectors } from "@/lib/server/search/query-vector";
 import { pruneRateLimits } from "@/lib/server/rate-limit";
 import { bearerMatches } from "@/lib/server/search/route-auth";
+import { finishCronRun, pruneCronRuns, startCronRun } from "@/lib/server/cron-run";
+import { CRON_RETENTION_DAYS, SEARCH_INDEX_JOB } from "@/lib/cron-run";
 
 /**
  * /api/internal/search-index runs queued embedding jobs.
@@ -56,18 +58,36 @@ async function runJobs(source: IndexRunSource) {
 
 export async function GET(request: Request) {
   if (!authorized(request, serverEnv.cronSecret)) return new Response("Not found", { status: 404 });
-  const totals = await runJobs("cron");
-  const [jobs, log, cache, limits] = await Promise.all([
-    pruneFinishedJobs(),
-    pruneEmbedLog(EMBED_LOG_DAYS),
-    pruneQueryVectors(QUERY_CACHE_DAYS),
-    pruneRateLimits(),
-  ]);
-  return privateJson({ ...totals, backlog: await searchIndexBacklog(), pruned: { jobs, log, cache, limits } });
+  // Every run is recorded for the admin website. Recording never fails the run (see cron-run.ts).
+  const runId = await startCronRun(SEARCH_INDEX_JOB, "vercel-cron");
+  try {
+    const totals = await runJobs("cron");
+    const [jobs, log, cache, limits] = await Promise.all([
+      pruneFinishedJobs(),
+      pruneEmbedLog(EMBED_LOG_DAYS),
+      pruneQueryVectors(QUERY_CACHE_DAYS),
+      pruneRateLimits(),
+    ]);
+    const runs = await pruneCronRuns(CRON_RETENTION_DAYS);
+    const backlog = await searchIndexBacklog();
+    await finishCronRun(runId, totals, undefined, { prunedJobs: jobs, prunedLog: log, prunedCache: cache, prunedLimits: limits, prunedRuns: runs, pending: backlog.pending });
+    return privateJson({ ...totals, backlog, pruned: { jobs, log, cache, limits } });
+  } catch (error) {
+    await finishCronRun(runId, null, error);
+    throw error;
+  }
 }
 
 export async function POST(request: Request) {
   if (!authorized(request, serverEnv.searchAdminSecret)) return new Response("Not found", { status: 404 });
-  const totals = await runJobs("admin");
-  return privateJson({ ...totals, backlog: await searchIndexBacklog() });
+  const runId = await startCronRun(SEARCH_INDEX_JOB, "admin");
+  try {
+    const totals = await runJobs("admin");
+    const backlog = await searchIndexBacklog();
+    await finishCronRun(runId, totals, undefined, { pending: backlog.pending });
+    return privateJson({ ...totals, backlog });
+  } catch (error) {
+    await finishCronRun(runId, null, error);
+    throw error;
+  }
 }

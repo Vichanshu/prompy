@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { auditHref } from "@/lib/audit/filters";
 import { can } from "@/lib/auth/permissions";
 import { formatDateTime, formatMoney } from "@/lib/format";
+import { entitlementLabel, orderStatusLabel } from "@/lib/orders/rules";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { getUser, getUserParts, LIST_CAP, recordUserView } from "@/lib/server/users";
 import { messageFor } from "@/lib/review/decision";
@@ -151,20 +152,24 @@ export default async function UserPage({ params, searchParams }: { params: Promi
       )}
       {user.promptsTotal > parts.prompts.length ? <p className="muted">Showing the newest {parts.prompts.length} of {user.promptsTotal}.</p> : null}
 
-      <h2>Purchases and access</h2>
-      <p className="muted">Payments are not connected yet. This fills in when purchases go live.</p>
-      <p>{user.ordersPaid} paid orders · {parts.activeEntitlements} active access grants</p>
+      <h2>Purchase history</h2>
+      <p>
+        {user.ordersPaid} paid order{user.ordersPaid === 1 ? "" : "s"} · {parts.activeEntitlements} active access grant{parts.activeEntitlements === 1 ? "" : "s"}
+        {can(staff.role, "commerce.view") ? <> · <Link href={`/orders?buyer=${encodeURIComponent(user.userId)}`}>All of this member&apos;s orders</Link></> : null}
+      </p>
+      {parts.orders.length === 0 ? <p className="muted">This member has not placed an order.</p> : null}
       {parts.orders.length > 0 ? (
         <div className="table-wrap">
           <table className="table">
             <thead>
-              <tr><th scope="col">Date</th><th scope="col">Prompt</th><th scope="col">Amount</th><th scope="col">Order</th><th scope="col">Access</th></tr>
+              <tr><th scope="col">Date</th><th scope="col">Prompt</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Access</th><th scope="col"><span className="sr-only">Open</span></th></tr>
             </thead>
             <tbody>
               {parts.orders.map((order) => (
                 <tr key={order.orderId}>
                   <td className="nowrap">{formatDateTime(order.createdAt)}</td><td className="break">{order.promptSlug}</td>
-                  <td>{formatMoney(order.amountMinor, order.currency)}</td><td>{order.status}</td><td>{order.entitlementStatus ?? "-"}</td>
+                  <td>{formatMoney(order.amountMinor, order.currency)}</td><td>{orderStatusLabel(order.status)}</td><td>{entitlementLabel(order.entitlementStatus)}</td>
+                  <td>{can(staff.role, "commerce.view") ? <Link href={`/orders/${order.orderId}`} prefetch={false}>Open</Link> : null}</td>
                 </tr>
               ))}
             </tbody>

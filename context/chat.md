@@ -475,3 +475,191 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   pinned search path, runnable by the admin role and not by PUBLIC; the two usage
   views are readable and not writable (8 hubs, 34 tags); the role has no direct write
   on `hub` or `tag`, still writes only `admin_*`, and reads no secret table.
+
+## 2026-12-16 (issue #50, search operations)
+
+- Planned #50 with the owner and got approval, with one addition from the owner: the
+  daily embedding budget is shown as a usage bar like AI apps use, filling with use
+  and shifting from green through amber into deepening reds as it nears full.
+- Built the Search index page (Status, Jobs and Log tabs, filters, usage bar), the
+  re-index, retry failed and Run now actions, and the per-prompt log and re-index on
+  the prompt page (migration `20261216060000_admin_search_ops`). Tested on the Neon test
+  branch; not applied to production yet. Run now needs `SEARCH_ADMIN_SECRET` and
+  `PROMPY_APP_URL` set on the admin site by the owner; it is switched off, with a note,
+  until then.
+- With the owner's approval the #50 migration `20261216060000_admin_search_ops` was
+  applied to production on 2026-12-16 after the backup branch
+  `backup-before-admin-search-ops-2026-12-16` (the owner chose to delete the old
+  `backup-after-entitlement-rules-2026-12-16` branch to stay under Neon's 10-branch
+  limit). Checked: the log-run function is SECURITY DEFINER with a pinned search path,
+  runnable by the admin role and not by PUBLIC; the budget view is readable, not
+  writable, and shows only the count and day start; the role still cannot read
+  `api_rate_limit` directly; the existing re-index and retry wrappers still run and
+  the underlying search functions do not; the role writes only `admin_*` and reads no
+  secret table. The drift check on this branch also listed a `purchase_order` index
+  from the payment gateway migration (`20261217000000_payment_gateway`), which is on
+  production but not in this branch's folder; it is not part of #50.
+
+## 2026-12-16 (issue #50, code review fixes)
+
+- CodeRabbit's four comments on PR 74 were checked against the code and all held:
+  the prompt page's re-index button posted an extra `back` field that the strict form
+  schema refused, so every click failed (my tests called the server code directly and
+  missed the form); `finish` added `?notice=` to addresses that already had a query
+  string, so several redirects lost their message; the prompt page did not know the
+  `reindexed` notice; and the log search matched the address only although it says
+  title or address. Fixed without a migration (the title match reads the existing
+  status view), with tests that build each form's fields the way the page does.
+## 2026-12-16 (issue #51, cron and job run logs)
+
+- Planned #51 with the owner and got approval with the recommended answers: the
+  missed-run badge counts only scheduled runs and is neutral until the first one is
+  recorded; the page is admin-only and read-only with a new `jobs.view` permission;
+  apply the migration to production before merging (this one also changes the main
+  app's route; if the code merged first, logging would fail quietly and the cron would
+  still run); only the red badge for now, no alert emails.
+- Built the `cron_run` table and functions, the route and script instrumentation, the
+  views and the Cron and jobs page (migration `20261216070000_cron_run_log`). Tested on
+  the Neon test branch; not applied to production yet. This will also show whether
+  Vercel's daily cron actually fires.
+- With the owner's approval the #51 migration `20261216070000_cron_run_log` was
+  applied to production on 2026-12-16 after the backup branch
+  `backup-before-cron-run-log-2026-12-16` (the owner chose to delete the older
+  `backup-before-admin-user-actions-2026-12-16` branch to stay under Neon's 10-branch
+  limit). Checked: the three cron functions are SECURITY DEFINER with a pinned search
+  path and are runnable by nobody but the owner (not the admin role, not PUBLIC); the
+  admin role has no direct access to `cron_run` or `job_outbox`; the two views are
+  readable and not writable (the queue view shows kind, state, counts and times only);
+  all seven CHECKs exist; the role still writes only `admin_*` and reads no secret
+  table. The first drift check hit a transient connection error and was rerun: the only
+  difference is the payment gateway migration's `purchase_order` index, which is on
+  production but not in this branch's folder.
+
+## 2026-12-17 (issue #52, overview dashboard)
+
+- PR 76 (#51) had a merge conflict with `main` after #50 merged; resolved by keeping both
+  sides (sidebar, permissions, docs), checked on the test branch, and answered four
+  CodeRabbit comments (badge rule wording, strict run id, 5-second limit on the start
+  write, failure scope in the script). Owner then merged PR 76.
+- Planned #52 and got approval with the recommended answers: samples left out with a
+  switch, reviewers see content and reports, UTC day windows, commerce as "not
+  connected yet", no caching. Built it with no migration; tiles link to the lists behind
+  them; every number is tested against a direct SQL count on the Neon test branch.
+
+## 2026-12-16 (issue #17, prompt reporting system)
+
+- Planned #17 with the owner and got approval with these rules: buyers with an
+  active entitlement can also report owner-archived paid prompts; every report
+  requires written details (10 to 2,000 characters); rate limits are 10 reports
+  per rolling 24-hour window anchored to the user's first report (no timezone
+  dependency) and 2 reports for the same prompt in 24 hours; users do not see
+  report details or history, only an open-report status on the prompt page.
+- Built on branch `prompt-reporting`: migration `20261217030000_report_rules`
+  (`report_guard` and `report_prompt_immutable`), `addToAnchoredWindow` in
+  `lib/server/rate-limit.ts`, `lib/reports/validation.ts`,
+  `lib/reports/eligibility.ts`, `lib/server/reports.ts`, `POST /api/me/reports`,
+  real `ReportListing` component gated on `detail.viewer.canReport`, and cleanup
+  of legacy browser-local demo reports in `DemoProvider` / `demo-storage.ts`.
+  Staff moderation queue and resolution remain in #53.
+- Addressed all six CodeRabbit findings on PR #77 and merged `origin/main` (#51):
+  renamed migration to `20261217030000_report_rules` (past #51's `20261216070000`),
+  excluded banned creators from `canReportPrompt` (preserving buyer read access),
+  aligned JS validation and form counter to Unicode code points (`char_length`),
+  checked for an open report before quota rejections (409 without burning quota),
+  used canonical `listing.id` in the per-prompt counter key, validated `revisionId`
+  against the currently displayed revision (412 on stale), and hid reports in
+  `prompy_admin` when a staff member views their own prompt.
+
+## 2026-12-17 (PR 77 reconciled with the admin reports queue)
+
+- PR 77 (issue #17, from a contributor) also carried its own staff reports queue and
+  migration `20261217010000_admin_reports`, which duplicates the queue built for #53
+  (PR 79, migration `20261217010000_admin_reports_queue`, already applied to production).
+  With the owner's decision that the owner's PRs take priority, PR 77 was trimmed to the
+  member-facing reporting: the duplicate admin pages, permission, nav entry, migration and
+  tests were removed, the report rules migration was renamed `20261217030000_report_rules`
+  so it sorts after the migrations already on production, and the small privacy fix that
+  hides reports from staff viewing their own prompt was kept. #17's moderation queue and
+  resolution workflow are provided by PR 79 (#53).
+
+## 2026-12-17 (issue #53, reports moderation queue)
+
+- Planned #53 and #54 together and got approval with the recommended answers for both:
+  build before #17 and #18 land (against test fixtures), resolve with links to the
+  existing takedown and member pages, admin-only bulk dismiss, reporter handle only.
+- Built #53 first with the migration `20261217010000_admin_reports_queue` (three views,
+  two functions). Tested on the Neon test branch; not applied to production yet.
+- With the owner'"'"'s approval the #53 migration `20261217010000_admin_reports_queue` was applied to
+  production on 2026-12-17 after the backup branch `backup-before-admin-reports-queue-2026-12-17`
+  (the owner chose to delete the older `backup-before-prompt-directory-fixes-2026-12-16` branch to
+  stay under Neon'"'"'s 10-branch limit). Checked: both functions are SECURITY DEFINER with a pinned
+  search path and runnable by the admin role but not PUBLIC; the helper is runnable by nobody
+  but the owner; the three views are select-only for the role; the role has no access to the
+  `report` table; it still writes only the eight `admin_*` login tables. `report` holds no rows
+  yet (reports arrive with #17). The drift check showed only the unrelated payment-gateway
+  index and default.
+- CodeRabbit review of PR 79 (six comments, all valid) was fixed: the report page now shows model
+  variant text, the bulk-dismiss notice says whether all, some or none were dismissed, the report
+  tests read every page of the queue, `architecture.md` lists the migrations, and two database
+  fixes went into a new migration `20261217040000_admin_reports_queue_fixes` (bulk dismiss skips
+  the acting admin's own prompts; possible copies list each prompt once). That migration is on the
+  test branch only at that point.
+- With the owner's approval the #53 fixes migration `20261217040000_admin_reports_queue_fixes` was
+  applied to production on 2026-12-17 after the backup branch
+  `backup-before-reports-queue-fixes-2026-12-17` (the owner chose to delete the older
+  `backup-before-admin-hubs-tags-2026-12-16` branch to stay under Neon's 10-branch limit).
+  Checked: the bulk-dismiss function is still SECURITY DEFINER with a pinned search path, runnable
+  by the admin role and not PUBLIC, and now skips the actor's own prompts; the copies view is
+  select-only for the role, keeps its security barrier and returns one row per prompt; the role
+  still has no access to `report` and writes only the eight `admin_*` login tables. The drift
+  check showed only the unrelated payment-gateway changes.
+## 2026-12-17 (issue #54, test records for Reviewed and Tested labels)
+
+- Built #54 after #53 with the approved plan: records on the prompt and review pages,
+  append-only, one audited function, label views. Added the correction rule (a newer fail
+  for the same model takes "Tested" back) because records are never edited. The app
+  shows the labels with #18. Migration `20261217020000_admin_test_records` is on the test
+  branch only.
+- With the owner'"'"'s approval the #54 migration `20261217020000_admin_test_records` was applied to
+  production on 2026-12-17 after the backup branch `backup-before-admin-test-records-2026-12-17`
+  (the owner chose to delete the older `backup-before-admin-user-actions-fixes-2026-12-16` branch
+  to stay under Neon'"'"'s 10-branch limit). Checked: `prompy_admin_record_test` is SECURITY DEFINER
+  with a pinned search path and runnable by the admin role but not PUBLIC; the two views are
+  select-only for the role; the role has no access to `revision_test`; the append-only trigger is
+  enabled; the two CHECKs exist (not validated against old rows, by design; the table holds no
+  rows yet); the role still writes only the eight `admin_*` login tables. The drift check showed
+  only the unrelated payment-gateway changes.
+- CodeRabbit review of PR 80 (three comments) was checked against the code and fixed: a version
+  keeps its id when withdrawn, edited and submitted again, so a test record could mark changed
+  text as Tested. New migration `20261217050000_admin_test_records_bound` binds each record to the submission it was made for, makes the record form
+  carry the submission time and refuses a stale one, counts only current records in the labels,
+  and merges a double submit into the newest identical record. The form button now disables
+  itself while sending. `main` was merged into the branch (PR 79's files), keeping both sides.
+- With the owner's approval `20261217050000_admin_test_records_bound` was applied to production on
+  2026-12-18 after the backup branch `backup-before-test-records-bound-2026-12-18` (the owner chose
+  to delete the older `test-paid-prompt-access` branch to stay under Neon's 10-branch limit).
+  Checked: the new `prompy_admin_record_test` (with the submission time) is SECURITY DEFINER with a
+  pinned search path, runnable by the admin role and not PUBLIC, and the old signature is gone;
+  both views are select-only; the role still has no access to `revision_test`; the append-only
+  trigger is enabled; the role writes only the eight `admin_*` login tables. The drift check
+  showed only the unrelated payment-gateway changes.
+- Issue #55 (orders, entitlements and purchase history) was planned, approved and built on branch
+  `admin-orders`: a new Orders section (list with status tabs that add up to all, filters by buyer,
+  prompt, provider order id and date; order page with payments, refunds, access and the webhook
+  events that mention the order), an admin-only revoke page with step-up, purchase history on the
+  user page, sales on the prompt page and real numbers on the overview tile. Migration
+  `20261217060000_admin_orders` was applied to production on 2026-12-18 (see below). It builds only on columns already on `main`, so it works with or without the open
+  payment gateway PR (75).
+- With the owner's approval `20261217060000_admin_orders` was applied to production on 2026-12-18
+  after the backup branch `backup-before-admin-orders-2026-12-18` (the owner chose to delete the
+  older `backup-before-admin-search-ops-2026-12-16` branch to stay under Neon's 10-branch limit).
+  Checked: `prompy_admin_revoke_entitlement` is SECURITY DEFINER with a pinned search path,
+  runnable by the admin role and not PUBLIC; `admin_order_overview` and `admin_order_webhooks`
+  keep their security barrier and are select-only for the role; the role has no access to
+  `purchase_order`, `payment`, `refund`, `entitlement` or `payment_webhook_event` and writes only
+  the eight `admin_*` login tables. The drift check showed only the unrelated payment-gateway
+  changes.
+- CodeRabbit review of PR 81 (two comments, both valid) was fixed: the overview's paid tile now
+  links to the paid list with a `paidFrom` filter that uses the same `paid_at` boundary, and the
+  Orders date filters drop year 0 (PostgreSQL has no year zero, so the page would have thrown). No
+  database change.

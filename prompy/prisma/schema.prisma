@@ -757,6 +757,8 @@ model RevisionTest {
   testedOn   DateTime    @map("tested_on") @db.Date
   outcome    TestOutcome
   notes      String?
+  /// The submission (prompt_revision.submitted_at) this record was made for; a version submitted again no longer counts it.
+  submissionAt DateTime? @map("submission_at") @db.Timestamptz(3)
   createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
 
   revision PromptRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
@@ -1062,6 +1064,25 @@ model SearchEmbedEvent {
   @@index([createdAt], map: "search_embed_event_created_at_idx")
   @@index([promptId, createdAt], map: "search_embed_event_prompt_id_idx")
   @@map("search_embed_event")
+}
+
+/// One row per run of a background job (the daily search-index cron, a "run now" from the
+/// admin website, or the catch-up script). Written through prompy_cron_run_start / _finish;
+/// holds counts and a short reason only, never tokens, provider responses or prompt text.
+/// CHECKs on the values and lengths are in SQL (migration 20261216070000_cron_run_log).
+model CronRun {
+  id         String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  jobName    String    @map("job_name")
+  trigger    String
+  startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz(3)
+  status     String    @default("running")
+  counts     Json      @default("{}")
+  error      String?
+
+  @@index([jobName, startedAt(sort: Desc)], map: "cron_run_job_started_idx")
+  @@index([startedAt(sort: Desc)], map: "cron_run_started_idx")
+  @@map("cron_run")
 }
 
 /// Fixed-window counters for API limits and the daily embedding budget.

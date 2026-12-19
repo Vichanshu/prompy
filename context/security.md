@@ -59,6 +59,22 @@ new work can avoid them up front.
       same 404 for unknown, invalid and non-public ids; unstar answers the same
       whether a star existed; only counts are public, never who starred;
       banned creators' prompts unlisted everywhere.
+- [ ] **Prompt reports** (issue #17). Signed-in, verified users only (`withAuth`,
+      trusted origin, chunked 16 KB JSON cap, strict unknown-key refusal). Only
+      publicly listed prompts or owner-archived paid prompts of non-banned creators
+      for which the caller holds an active entitlement (API check via
+      `decidePromptAccess` + `canReportPrompt` plus `report_guard` trigger);
+      self-reporting refused (403 + SQL); unknown, private, draft, staff-taken-down,
+      hidden-sample and banned-creator prompts all return the same 404.
+      `reporter_id` comes from the session; `revision_id` is sent from the viewed
+      page and checked against `access.revisionId` (412 if a newer approved version
+      went live); details required (10–2,000 Unicode code points matching SQL
+      `char_length`) and never logged. One open report per `(reporter_id, prompt_id)`
+      checked before quota rejections (`409`, consumes no quota, `report_one_open_idx`
+      as final concurrency guard), plus rolling 24-hour limits anchored to the first
+      report (10 per user, 2 per canonical `listing.id`) committed atomically with
+      the insert. Reporter identity and report details are never exposed to creators
+      (including staff viewing their own prompt in `prompy_admin`) or other users.
 - [ ] **Search.** Index only published public text (`prompy_search_refresh`);
       per-user search limits (120 a minute, 30 meaning-based); a daily embedding
       budget; the cron route `/api/internal/search-index` is the only sign-in
@@ -303,3 +319,77 @@ change avoids it. Keep doing that in plans.
       kind is never sent or changed, and a hub picture comes only from the four
       shipped file names (the database pattern is the second wall). Refusals show
       fixed messages, never raw database text.
+
+- [ ] **Admin search operations** (issue #50). The Search index page reads only the
+      existing status, job and log views (short reasons and counts, never vectors,
+      embedded text, provider responses or emails) and a new `admin_search_budget`
+      view that shows only today's token count. Re-indexing one prompt, retrying
+      failed jobs and Run now need the admin role; re-indexing everything or dropping
+      and re-embedding (`search.force`) also needs a fresh emailed code, because it can
+      spend the daily budget. Re-index and retry are the audited wrappers from #41;
+      Run now writes `search.run_now` (counts only, bounded) through
+      `prompy_admin_search_log_run`, which takes integers and a flag and cannot write
+      free text. Run now is limited to one a minute per admin. Its secret
+      (`SEARCH_ADMIN_SECRET`) and the app's address are read on the admin server only,
+      sent only in the Authorization header of a server-to-server call (https, no
+      redirects, 55 s timeout), never put in a result, error, log or page; the route's
+      answer is accepted only as bounded whole numbers.
+      Review fixes: the redirect helper now merges the notice or error into an existing
+      query string (a shared `withParam`, tested), the prompt page's re-index form posts
+      only its target (the strict schema still refuses extra fields), and the log's
+      title search goes through the existing status view.
+- [ ] **Cron run log** (issue #51). `cron_run` is written only through
+      `prompy_cron_run_start` / `_finish` / `_prune` (SECURITY DEFINER, EXECUTE revoked
+      from PUBLIC, not granted to the admin role), with CHECKs on the job name, trigger,
+      status, error length (200), counts shape and size, and finish order. Counts keep
+      whole numbers and flags only, and a failed run stores the error's class name,
+      never its message (which could hold a token or a URL). Recording is wrapped so a
+      logging failure writes one plain log line and never fails the cron or "Run now".
+      The admin role reads two views only (`admin_cron_runs`, `admin_job_overview`: no
+      payloads, no per-job errors); the Cron and jobs page is admin-only
+      (`jobs.view`) and read-only. The missed-run badge counts only finished scheduled
+      runs, so a manual run cannot hide a broken schedule.
+- [ ] **Overview dashboard** (issue #52). Read-only, no migration and no new grant:
+      it reads only views the admin role already had (`admin_user_overview`,
+      `admin_user_login_methods`, `admin_prompt_overview`, `review_queue`,
+      `admin_prompt_reports`, `search_embedding_jobs`, `admin_search_budget`,
+      `admin_cron_runs`). Sections follow the existing permissions (reviewers get the
+      content and reports tiles only; user, search, jobs and commerce tiles need
+      `user.view`, `search.operate`, `jobs.view` and `commerce.view`), and a section a
+      role cannot see is not queried at all. Only counts, dates and fixed labels reach
+      the page: no emails, names, prompt text or error text. The samples switch is a
+      plain `?samples=1` flag read as on/off only.
+- [ ] **Reports queue** (issue #53). The admin role reads three views
+      (`admin_report_queue`, `admin_report_detail`, `admin_content_matches`) and runs two
+      `SECURITY DEFINER` functions (resolve, and admin-only bulk dismiss); it has no write
+      grant on `report`. Reporter identity is a handle and is shown on staff pages only. A
+      resolution is bound to the report's `updated_at`, so a stale form never overwrites
+      another reviewer; the note text is not copied into the audit entry; the prompt text on
+      the report page is read through the audited `prompy_admin_read_revision_body`; the
+      duplicate check shows other prompts but never the content hash. A staff member never
+      sees reports about their own prompts (queue, counts, report page, reporter list), so a
+      reviewer who is also a creator cannot learn who reported them; the database also
+      refuses their resolving one, one by one or through bulk dismiss (migration
+      `20261217040000_admin_reports_queue_fixes` closed a hole where bulk dismiss compared the
+      actor only with the reporter).
+- [ ] **Test records** (issue #54). `revision_test` is append-only (trigger; only the
+      tester can be cleared when an account is deleted) and the admin role has no write
+      grant on it; it reads two views and runs `prompy_admin_record_test`, which checks
+      the actor, the version's state, the day (UTC, not future, not before the version),
+      the model name (80), the notes (1,000, no control characters) and the outcome, and
+      audits the record. The tester is the function's actor, never a form field; `back`
+      and `promptId` on the form only choose where the person lands. A record is bound to
+      the version's submission (`submission_at`; migration
+      `20261217050000_admin_test_records_bound`): the form carries the `submitted_at` it was
+      opened with, the function refuses a stale one under a row lock, and labels count only
+      records for the current submission, so withdrawing, editing and resubmitting a version
+      starts it untested.
+- [ ] **Orders and revoke** (issue #55). The admin role reads the order, payment, refund and
+      webhook views only (never the raw tables or a webhook payload) and has no write grant on
+      any commerce table. `prompy_admin_revoke_entitlement` is the only change: admin only,
+      reason chargeback, fraud or staff, refuses an entitlement already revoked or changed since
+      the page was opened (`prompy_entitlement_stale`) and the admin's own purchase
+      (`prompy_entitlement_self`), writes the audit entry with ids and the reason (no email or
+      note), and the page needs a fresh emailed code. A revoked entitlement stays revoked (trigger
+      `entitlement_moves`); there is no grant and no refund action. Sales and purchase history
+      show only to admins (`commerce.view`), not reviewers.

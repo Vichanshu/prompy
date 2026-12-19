@@ -25,6 +25,7 @@ export const PERMISSIONS = {
   "test.record": rule("reviewer", false, "Record a test run (Reviewed and Tested labels)"),
   "audit.own": rule("reviewer", false, "See their own audit entries"),
   // Admin and above
+  "report.bulk_dismiss": rule("admin", false, "Dismiss open reports from one reporter in one step"),
   "prompt.restore": rule("admin", true, "Restore a staff takedown"),
   "user.view": rule("admin", false, "User directory and user details"),
   "user.view_network": rule("admin", false, "See IP addresses and user agents"),
@@ -33,7 +34,9 @@ export const PERMISSIONS = {
   "user.set_official": rule("admin", true, "Mark an account as official"),
   "taxonomy.manage": rule("admin", false, "Add and edit hubs, rename tags"),
   "taxonomy.delete": rule("admin", true, "Delete an unused hub or tag"),
-  "search.operate": rule("admin", false, "Embedding status, logs, re-index and run now"),
+  "search.operate": rule("admin", false, "Embedding status, logs, re-index prompts, retry failed and run now"),
+  "search.force": rule("admin", true, "Re-index every prompt, or drop and re-embed (spends the daily budget)"),
+  "jobs.view": rule("admin", false, "Cron run history and the background job queue"),
   "commerce.view": rule("admin", false, "Orders, payments, refunds and webhook logs"),
   "commerce.revoke": rule("admin", true, "Revoke an entitlement"),
   "audit.view_all": rule("admin", false, "The full audit log and staff sign-in events"),

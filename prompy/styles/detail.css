@@ -296,6 +296,23 @@
   display: flex;
   gap: 10px;
 }
+.report-hint,
+.report-counter {
+  margin: -6px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.report-note,
+.report-status {
+  margin-top: 20px;
+}
+.report-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
 .form-error {
   color: #9b3528;
   font-size: 12px;

@@ -94,6 +94,12 @@ Migrations on `main`:
 | `20261214030000_star_rules` | Issue #10: `star_guard` trigger, deadlock-safe per-statement star counts, star rows immutable (Neon test branch `starred-prompts`; production awaits approval and must come after `20261214020000`) |
 | `20261215010000_admin_database_role` | Issue #41: role `prompy_admin_site`, admin views (users, login methods, sessions, prompts, orders, payments, refunds, webhooks), `prompy_admin_read_revision_body`, grants (applied to production 2026-12-15, tested first on a Neon test branch) |
 | `20261215020000_admin_database_role_review_fixes` | Issue #41 PR review: `refunded_minor` counts processed refunds only (+ `pending_refund_minor`), audited admin-only wrappers for the two search functions, audit-boundary note on the body read (applied to production 2026-12-15 after `20261215010000`; tested on Neon test branch `admin-database-role`) |
+| `20261217010000_admin_reports_queue` | Issue #53 (applied to production 2026-12-17): views `admin_report_queue`, `admin_report_detail`, `admin_content_matches` (select-only for `prompy_admin_site`) and audited `SECURITY DEFINER` functions `prompy_admin_resolve_report` (reviewer and admin; stale, own-prompt and note rules in SQL) and `prompy_admin_bulk_dismiss_reporter` (admin; up to 50 ids); helper `prompy_admin_report_note`; no write grant on `report` |
+| `20261217030000_report_rules` | Issue #17: `report_guard` trigger (requires reporter, initial `open` state, details >= 10 chars, non-owner, publicly listed or entitled buyer on owner-archived paid prompt of non-banned creator) and `report_prompt_immutable` (pending Neon test branch & production approval) |
+| `20261217020000_admin_test_records` | Issue #54 (applied to production 2026-12-17): append-only `revision_test` trigger, views `admin_revision_tests` and `admin_revision_labels`, audited `prompy_admin_record_test` |
+| `20261217050000_admin_test_records_bound` | Issue #54 review fixes (applied to production 2026-12-18): records carry `submission_at`, labels count only the current submission, `prompy_admin_record_test` takes the submission time and merges a double submit |
+| `20261217060000_admin_orders` | Issue #55 (applied to production 2026-12-18): view `admin_order_webhooks`, three columns appended to `admin_order_overview`, audited `prompy_admin_revoke_entitlement` (admin only, reason chargeback, fraud or staff, stale and own-purchase refusals); no new write grant |
+| `20261217040000_admin_reports_queue_fixes` | Issue #53 review fixes (applied to production 2026-12-17): bulk dismiss leaves out the acting admin's own prompts; `admin_content_matches` returns one row per other prompt with its newest matching title |
 
 ## Authentication and access
 
@@ -264,6 +270,26 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
 - **Migration status:** `20261217000000_payment_gateway` is applied to the main
   Neon branch (owner approved 2026-12-16; no real orders existed).
 
+## Prompt reporting (issue #17)
+
+- `POST /api/me/reports` (`app/api/me/reports/route.ts`) through `withAuth`; logic
+  in `lib/server/reports.ts`; pure validation and eligibility rules in
+  `lib/reports/validation.ts` and `lib/reports/eligibility.ts`; form in
+  `components/prompt-detail/report-listing.tsx`. Legacy browser-local demo
+  reports are removed from `DemoProvider` and `prompy:demo:v1:reports` is
+  deleted on mount.
+- Eligible targets: publicly listed prompts, plus owner-archived paid prompts
+  for which the caller holds an active entitlement; never the caller's own
+  prompt. `revisionId` is pinned server-side from `decidePromptAccess`.
+- Every report requires a reason from `ReportReason` (`broken`, `misleading`,
+  `copied`, `unsafe`, `spam`, `other`) and written details (10 to 2,000 chars).
+- Rolling 24-hour rate limits anchored to the first report in the window
+  (timezone-independent, via `addToAnchoredWindow` in `lib/server/rate-limit.ts`):
+  10 reports per user and 2 reports for the same prompt, committed atomically
+  with the report row. Users see only whether they already have an open report
+  on a listing (`viewer.hasOpenReport`), never report details or resolution notes.
+- The staff moderation queue and resolution workflow live on `prompy_admin/` (issue #53, PR 79).
+
 ## Admin website (separate)
 
 Admin and moderation tools are a separate website with its own login. It writes
@@ -358,7 +384,7 @@ Template: `prompy/.env.example`.
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Avatar uploads (PR #29); never `NEXT_PUBLIC_` |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` | Workers AI embeddings for hybrid search (issue #9, free plan); without both, search is keyword-only and says so |
 | `SEARCH_SEMANTIC` | Optional; `off` forces keyword-only search |
-| `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` (daily, `prompy/vercel.json`) |
+| `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` (daily, `prompy/vercel.json`). Each run of that route (and of `npm run search:index`) is recorded in `cron_run` (issue #51); recording never fails the run |
 | `PAYMENT_PROVIDER` | Gateway folder name (`cashfree`); unset keeps purchases closed |
 | `PLATFORM_FEE_BPS` | Platform fee in basis points, 0 to 5000 (default 2000); a bad value turns payments off |
 | `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` | Cashfree keys; server only, never `NEXT_PUBLIC_`; sandbox keys outside production |
@@ -378,7 +404,8 @@ Admin website (`prompy_admin/.env.example`, set in its own Vercel project):
 | `ADMIN_AUTH_SECRET` | 32+ random characters; signs the admin sign-in cookies (separate from the app's secret). Separate Production and Preview values |
 | `RESEND_API_KEY` | Resend key that sends the sign-in codes, invites and resets (sending permission only) |
 | `ADMIN_EMAIL_FROM` | The sender line, for example `Prompy Admin <no-reply@prompy.tech>`; the domain must be verified in Resend |
-| `SEARCH_ADMIN_SECRET` | Same name as in the app's table above; used from issue #50 on, admin server only |
+| `SEARCH_ADMIN_SECRET` | Same value as in the app's table above (issue #50); admin server only, 32+ characters. Needed, with `PROMPY_APP_URL`, for the Run now button; without them that button is switched off and nothing else changes |
+| `PROMPY_APP_URL` | The main app's address, for example `https://www.prompy.tech` (https, or http only for localhost); where Run now sends its request |
 
 Vercel also provides `VERCEL_URL` / `VERCEL_BRANCH_URL`, which previews use as
 their auth origin.
