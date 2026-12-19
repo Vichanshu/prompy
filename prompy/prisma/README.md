@@ -22,7 +22,7 @@ Server code imports the client from `lib/db.ts` (server-only).
 | Taxonomy | `hub`, `tag`, `revision_tag` |
 | Content | `prompt` (listing and lifecycle), `prompt_revision` (immutable snapshot), `prompt_revision_body` (full text, locked), `prompt_variant` and `prompt_variant_body` (versions for other AI models, locked), `example` |
 | Library | `star`, `collection`, `collection_item` |
-| Commerce | `purchase_order`, `payment`, `refund`, `entitlement`, `payment_webhook_event`, `wallet`, `wallet_entry`, `wallet_topup` |
+| Commerce | `purchase_order`, `payment`, `refund`, `entitlement`, `payment_webhook_event`, `wallet`, `wallet_entry`, `wallet_topup`, `payout_detail`, `withdrawal` |
 | Trust | `review_decision`, `revision_test`, `report`, `audit_log` |
 | Search and jobs | `search_document` (tsvector), `search_embedding` (pgvector, one row per prompt and model), `search_query_embedding`, `api_rate_limit`, `job_outbox` |
 
@@ -138,6 +138,13 @@ Prisma does not read CHECK constraints or triggers, so later diffs leave them al
 - Wallet top-up (issue #86, migration `20261219010000_wallet_topup`):
   `wallet_topup_guard` starts every top-up unpaid and fixes its amount,
   currency, provider, owner and, once recorded, its payment.
+
+- Payouts (issues #89, #90, #93, migrations `20261219040000_payout_details` and
+  `20261219050000_withdrawals`): `payout_detail` CHECKs `method` is `bank` or
+  `upi` and `sealed` starts `v1.`. `withdrawal` has one open request per user,
+  a transfer reference used once, fixed amount and details, and
+  `withdrawal_guard` allows only requested, approved, paid or rejected moves.
+  Staff act through `prompy_admin_*_withdrawal` and `prompy_admin_reveal_payout`.
 
 ## Making a schema change
 

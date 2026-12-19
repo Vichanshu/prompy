@@ -738,11 +738,15 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - CodeRabbit reviewed PR 109; fixed the lost-response message, how top-up reservations are released, dispute attribution for top-ups and the payments section of the architecture notes.
 - Owner merged PRs 95 and 109 and asked for the next step: built the paid-listing limit (issue #88).
 - CodeRabbit reviewed PR 113; a paid prompt keeps its exemption across editor tabs and when an update goes free and back to paid.
+- Owner merged PR 113 and asked for the next step: built encrypted payout details (issue #89).
+- Owner approved the payout migration on production and asked for issues to be batched per pull request: withdrawals and admin screens (#90, #93) joined PR 114, with CodeRabbit fixes.
+- Owner asked that admins not be restricted on their own withdrawal requests.
 - Owner asked for a loading state while a profile photo uploads and a check of avatar upload on
   production. Built the loading state in Settings. The Cloudinary key was refused with 403 (missing
   `create` permission); the owner fixed its role the same day. Checked after that: a real upload,
   display, reload and removal work on a local build with a Neon test branch, and production recorded
   a successful photo upload (later removed by its owner).
+- Fixed the second CodeRabbit review of PR 114 (dispute warning, ban and top-up flags, queue paging, kept input across the emailed code).
 
 ## 2026-12-19 (issue #96, first-party analytics)
 
@@ -756,7 +760,10 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   index pages moved from inline styles to SVG. Tests that read source files now also run on Windows.
 - Owner asked to do two or more issues at a time because review limits make each round slow, so #97, #99
   and #100 were added to PR #115. Orders and top-ups now say whether they are tests; the event catalog,
-  its tables and the collection endpoint exist but stay off. All three migrations are on the Neon test
-  branch `admin-database-role` only. Production needs the owner's go-ahead, with a backup first.
+  its tables and the collection endpoint exist but stay off. With the owner's approval all three
+  migrations were applied to production on 2026-12-19, after deleting the backup branch
+  `backup-before-admin-test-records-2026-12-17` (Neon's 10-branch limit) and making
+  `backup-before-analytics-2026-12-19`. Checked: drift is empty, the admin role reads the five views and
+  none of the `analytics_*` tables, all three orders and the one top-up are marked `sandbox`, no events.
 - Found while building #97: wallet balances from sandbox top-ups would still be spendable after payments
   go live, so they have to be cleared first (see `architecture.md`).

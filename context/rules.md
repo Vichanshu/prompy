@@ -13,7 +13,8 @@ from a specific conversation, `decisions.md` and `chat.md` give the date.
    branch with a clean, readable name (for example `prompt-detail-page`). When
    another task already has uncommitted work in that folder, use a separate git
    worktree instead of touching its branch.
-3. **One issue, one pull request**, with a description that says what changed,
+3. **One pull request per issue, or per group of closely related issues** (owner,
+   2026-12-19: batch them so review limits cost less time), with a description that says what changed,
    how it was tested, and what is not done.
 4. **Update `context/` in the same pull request, every time.** Whenever a change
    lands or is decided (a feature, a fix, a migration, a rule or preference, a

@@ -103,9 +103,9 @@ Migrations on `main`:
 | `20261219010000_admin_security_fixes` | Issue #57 review fixes (applied to production 2026-12-19): `prompy_admin_revoke_staff_sessions` now also requires the target to still hold the reviewer or admin role (a removed person keeps a login row, so a revoke that raced with the removal succeeded and audited a wrong role). Same signature and privileges, no table or grant changes |
 | `20261219020000_admin_self_review` | Admins are reviewers too, and only admins act on their own prompts (applied to production 2026-12-19): helper `prompy_staff_may_decide_own`, the self check of `prompy_review_check_reviewer`, `prompy_admin_resolve_report` and `prompy_admin_record_test` made role-aware, `prompy_admin_bulk_dismiss_reporter` no longer skips the actor's own prompts, and the trigger `audit_log_mark_own` that adds `ownPrompt` to the audit entry. Same signatures and grants, no table changes |
 | `20261219030000_admin_self_review_fixes` | Review fix for the row above (applied to production 2026-12-19): `prompy_admin_bulk_dismiss_reporter` marks its batch audit entry `ownPrompt` when a report it actually dismissed is about the acting admin's own prompt (the trigger cannot, the entry has no promptId). Same signature and grants |
-| `20261219050000_admin_star_daily` | Issue #98 (**test branch only**): view `admin_star_daily` |
-| `20261219070000_order_environment` | Issue #97 (**test branch only**): `environment` (`sandbox` or `live`, default `sandbox`, fixed by a trigger) on `purchase_order` and `wallet_topup`; `admin_order_overview` gains the column; `orders_paid` in `admin_user_overview` counts live orders only |
-| `20261219080000_analytics_events` | Issue #99 (**test branch only**): tables `analytics_event`, `analytics_member_day`, `analytics_signup_source`, `analytics_daily`, `analytics_salt`, `analytics_status`; views `admin_analytics_daily` and `admin_analytics_status` |
+| `20261219050000_admin_star_daily` | Issue #98 (applied to production 2026-12-19): view `admin_star_daily` |
+| `20261219070000_order_environment` | Issue #97 (applied to production 2026-12-19): `environment` (`sandbox` or `live`, default `sandbox`, fixed by a trigger) on `purchase_order` and `wallet_topup`; `admin_order_overview` gains the column; `orders_paid` in `admin_user_overview` counts live orders only |
+| `20261219080000_analytics_events` | Issue #99 (applied to production 2026-12-19): tables `analytics_event`, `analytics_member_day`, `analytics_signup_source`, `analytics_daily`, `analytics_salt`, `analytics_status`; views `admin_analytics_daily` and `admin_analytics_status` |
 | `20261217040000_admin_reports_queue_fixes` | Issue #53 review fixes (applied to production 2026-12-17): bulk dismiss leaves out the acting admin's own prompts; `admin_content_matches` returns one row per other prompt with its newest matching title |
 
 ## Authentication and access
@@ -339,10 +339,19 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   prompts, or 5 approved public free prompts (`PAID_MIN_STARS`,
   `PAID_MIN_PROMPTS`). Checked when a price is first set and at submission; a
   prompt already sold as paid can still be updated.
-- Not built yet: payout details, withdrawals and their
-  admin screens (#89, #90, #93).
-- Database URLs use `sslmode=verify-full` (same security as `require` today, and
-  it stops the `pg` warning).
+- **Payout details (#89).** `payout_detail`: one row per creator, sealed with
+  the app's `PAYOUT_PUBLIC_KEY` (AES-256-GCM key wrapped by RSA-OAEP, owner id
+  bound in) plus a masked summary. The app cannot read it back; only the admin
+  website has `PAYOUT_PRIVATE_KEY`. `PUT /api/me/wallet/payout-details`: needs
+  earnings for a first save, a sign-in under an hour old, 5 saves a day.
+- **Withdrawals (#90).** `withdrawal`; `POST /api/me/wallet/withdrawals` holds the
+  amount with a `withdrawal_hold` entry. Minimum Rs 100, sales wait 7 days, debt
+  from reversed payments is subtracted, one open request, 48 hours after details
+  are replaced.
+- **Admin (#93).** `/withdrawals` (queue, request, payout details),
+  `/users/:id/wallet`, `/orders/topups`, eligibility on the user page. Staff act
+  through `prompy_admin_approve_|reject_|pay_withdrawal` and
+  `prompy_admin_reveal_payout`, all audited.
 
 ## Admin website (separate)
 
@@ -392,7 +401,7 @@ role (#41), so do not attach a public domain before #42 and #43 land.
   (what each number means), `lib/server/analytics.ts` (queries; `load` turns a failed section into an
   error message, never a zero) and `components/analytics/` (range picker, trend chart, metric tile,
   not-available and failed states) are shared by the later analytics pages. Stars come from the view
-  `admin_star_daily` (migration `20261219050000_admin_star_daily`, not on production yet).
+  `admin_star_daily` (migration `20261219050000_admin_star_daily`).
 - **Event collection (issues #99, #100), off by default.** `prompy/lib/analytics/catalog.ts` is the one list
   of events and fields; `prompy/docs/analytics.md` explains it. `POST /api/events` (open to signed-out
   visitors, always 204) runs `lib/server/analytics/collect.ts` (who and what is dropped) and `store.ts`
