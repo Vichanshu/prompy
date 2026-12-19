@@ -775,6 +775,8 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - 2026-12-20: merged `main` (payment check) into PR #115 and fixed CodeRabbit's review: old unbuilt days are
   retried, salts go the next night, formatted phone numbers are refused, missing pages count as `other`, and the
   database tests no longer touch rows they did not make.
+- Owner approved ("yes") and `20261220010000_analytics_first_week_copy` was applied to production, with
+  `backup-before-analytics-2026-12-19` as the backup. Drift is empty. Collection is still off.
 
 ## 2026-12-19 (issue #10, production record)
 

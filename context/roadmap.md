@@ -92,7 +92,7 @@ Plan: [analytics-plan.md](analytics-plan.md), approved 2026-12-19. In working or
 | 100 | Event collection endpoint | In PR #115; off until `ANALYTICS_ENABLED` is set (#108) |
 | 101 | Page views, sessions and traffic sources | In PR #115; sends nothing until collection is on (#108) |
 | 102 | Search, copy, star, sign-in and submission events | In PR #115; records nothing until collection is on (#108) |
-| 103 | Daily totals job and data retention | In PR #115 (migration `20261220010000_analytics_first_week_copy` on the test branch only; needed before collection is switched on) |
+| 103 | Daily totals job and data retention | In PR #115 (migration `20261220010000_analytics_first_week_copy` applied to production) |
 | 108 | Privacy notice and switch-on checklist | Not started; collection stays off until it is done |
 | 105 | Admin traffic, acquisition and engagement pages | Not started (needs #98, #103) |
 | 106 | Admin discovery, prompt performance and health pages | Not started (needs #98, #103) |
