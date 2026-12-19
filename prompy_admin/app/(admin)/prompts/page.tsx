@@ -7,6 +7,8 @@ import { formatDateTime, formatMoney } from "@/lib/format";
 import { displayStatus, parsePromptFilters, promptQuery, SEARCH_MAX, STATUS_FILTERS, STATUS_LABEL } from "@/lib/prompts/filters";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { listPromptHubs, listPrompts } from "@/lib/server/prompts";
+import { SubmitButton } from "@/components/submit-button";
+import { FilterForm } from "@/components/filter-form";
 
 export const metadata: Metadata = { title: "Prompts" };
 
@@ -21,7 +23,7 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
       <span className="eyebrow">PROMPTS</span>
       <h1>Prompts</h1>
       <p className="muted">Every prompt in every state, newest first. No prompt text is shown here.</p>
-      <form method="get" className="filters">
+      <FilterForm>
         <label className="field">
           <span>Search (title, slug, creator handle or id)</span>
           <input type="search" name="q" defaultValue={filters.q ?? ""} maxLength={SEARCH_MAX} autoComplete="off" />
@@ -75,8 +77,8 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
             <option value="yes">Banned now</option>
           </select>
         </label>
-        <button type="submit" className="button">Filter</button>
-      </form>
+        <SubmitButton pendingText="Loading…">Filter</SubmitButton>
+      </FilterForm>
 
       <div className="table-wrap">
         <table className="table">

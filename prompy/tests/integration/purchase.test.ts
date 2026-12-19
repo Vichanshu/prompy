@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
+import { config } from "dotenv";
+
+config({ path: ".env.local", quiet: true });
+config({ quiet: true });
 
 process.env.PAYMENT_PROVIDER ??= "cashfree";
 process.env.CASHFREE_CLIENT_ID ??= "test-id";

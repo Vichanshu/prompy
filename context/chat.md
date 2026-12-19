@@ -691,3 +691,24 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - With the owner's approval, the wallet ledger and top-up migrations were applied to the main Neon branch. Open pull requests: 75, 94 (ledger), 95 (top-up), to merge in that order.
 - The owner saw no wallet screen before top-up existed; the wallet page is on the `wallet-topup` branch and buying from it comes with issue #87.
 - Owner merged PRs 75 and 94 and said to continue. Built buying with the wallet (issue #87).
+- Issue #58 (security review and launch checklist) was planned and approved, with one addition from
+  the owner: the admin site gave no sign that a click did anything, so loading screens and pressed
+  button feedback were added (a loading screen inside the page frame, a spinner on sidebar links,
+  submit buttons that disable and spin, filters that stay on the page). Built on branch
+  `admin-launch-review` from `main`: the review as tests, a header-check script, the runbooks and the
+  checklist. No migration. The live domain does not exist yet, so the header check on it and the
+  owner items stay open in the checklist.
+- CodeRabbit's review of PR 84 (#57) was checked and its seven comments fixed on branch
+  `admin-security-fixes`: the Security page text, the alert cooldown and its concurrency, banned
+  admins as alert recipients, the address-cluster cutoff, the overview burst tile and the revoke
+  function's target role. The last one is a new migration `20261219010000_admin_security_fixes`,
+  applied to production on 2026-12-19 (see below).
+- With the owner's approval `20261219010000_admin_security_fixes` was applied to production on
+  2026-12-19 after the backup branch `backup-before-admin-security-fixes-2026-12-19` (the owner
+  chose to delete `backup-before-admin-reports-queue-2026-12-17` to stay under Neon's 10-branch
+  limit). Checked: `prompy_admin_revoke_staff_sessions` is still SECURITY DEFINER with a pinned
+  search path, runnable by the admin role and not PUBLIC, and now requires a current reviewer or
+  admin role; the role still runs the same 35 definer functions and writes only the eight `admin_*`
+  login tables. The drift check shows only the `wallet_topup` table from another branch's migration,
+  which this branch does not contain.
+- CodeRabbit reviewed PR 95; fixed closed-order rechecks, provider re-confirmation, lock key spelling, second-capture flagging, the wallet limit, test env loading and the cutover rule.

@@ -14,6 +14,8 @@ import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { getBudgetUsed, jobCounts, listJobs, listLog, listStatus } from "@/lib/server/search";
 import { runNowConfigured } from "@/lib/server/search-run";
 import { retryAction, runNowAction } from "./actions";
+import { SubmitButton } from "@/components/submit-button";
+import { FilterForm } from "@/components/filter-form";
 
 export const metadata: Metadata = { title: "Search index" };
 // "Run now" waits for the main app's route, which works for up to about 45 seconds.
@@ -53,11 +55,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
       <div className="actions-row">
         <form action={runNowAction}>
-          <button type="submit" className="button" disabled={!configured}>Run the queue now</button>
+          <SubmitButton disabled={!configured}>Run the queue now</SubmitButton>
         </form>
         <form action={retryAction}>
           <input type="hidden" name="confirm" value="yes" />
-          <button type="submit" className="button">Retry failed jobs{counts.failed ? ` (${counts.failed})` : ""}</button>
+          <SubmitButton>Retry failed jobs{counts.failed ? ` (${counts.failed})` : ""}</SubmitButton>
         </form>
         {forceAllowed ? <Link href="/search/reindex?target=all" className="link-button">Re-index everything…</Link> : null}
       </div>
@@ -70,7 +72,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         ))}
       </nav>
 
-      <form method="get" className="filters">
+      <FilterForm>
         <input type="hidden" name="tab" value={filters.tab} />
         <label className="field"><span>Prompt (title or address)</span><input type="search" name="q" defaultValue={filters.q ?? ""} maxLength={SEARCH_MAX} autoComplete="off" /></label>
         {filters.tab !== "jobs" ? (
@@ -96,8 +98,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             <label className="field"><span>To (UTC)</span><input type="date" name="to" defaultValue={filters.toText} /></label>
           </>
         )}
-        <button type="submit" className="button">Filter</button>
-      </form>
+        <SubmitButton pendingText="Loading…">Filter</SubmitButton>
+      </FilterForm>
       {filters.tab === "log" ? <p className="muted">The log is kept {LOG_RETENTION_DAYS} days.</p> : null}
 
       <div className="table-wrap">

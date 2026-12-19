@@ -102,20 +102,21 @@ describe("attention labels", () => {
 
 describe("the lockout alert", () => {
   it("sends only when email is configured and this is the first lock in the hour", () => {
-    assert.equal(lockoutAlertDecision({ configured: false, recentLockStarts: 1 }), "not_configured");
-    assert.equal(lockoutAlertDecision({ configured: true, recentLockStarts: 1 }), "send");
-    assert.equal(lockoutAlertDecision({ configured: true, recentLockStarts: 0 }), "send");
-    assert.equal(lockoutAlertDecision({ configured: true, recentLockStarts: 2 }), "already_alerted");
-    assert.equal(lockoutAlertDecision({ configured: false, recentLockStarts: 0 }), "not_configured");
+    const d = (configured: boolean, ownLockRecorded: boolean, earlierLockStarts: number) => lockoutAlertDecision({ configured, ownLockRecorded, earlierLockStarts });
+    assert.equal(d(false, true, 0), "not_configured");
+    assert.equal(d(true, true, 0), "send");
+    assert.equal(d(true, true, 1), "already_alerted");
+    assert.equal(d(true, true, 3), "already_alerted");
+    assert.equal(d(true, false, 0), "not_recorded");
+    assert.equal(d(false, false, 0), "not_configured");
   });
-  it("goes to active admins and the superadmin, not the person locked out, a reviewer or a switched-off login", () => {
-    const member = (adminUserId: string, role: string, disabledAt: Date | null = null) => ({ adminUserId, role, disabledAt });
+  it("goes to admins and the superadmin, not the person locked out or a reviewer (banned and switched-off logins are filtered by the access rules first)", () => {
+    const member = (adminUserId: string, role: string) => ({ adminUserId, role });
     assert.equal(isAlertRecipient(member("b", "admin"), "a"), true);
     assert.equal(isAlertRecipient(member("b", "superadmin"), "a"), true);
     assert.equal(isAlertRecipient(member("b", "admin, superadmin"), "a"), true);
     assert.equal(isAlertRecipient(member("a", "admin"), "a"), false);
     assert.equal(isAlertRecipient(member("b", "reviewer"), "a"), false);
-    assert.equal(isAlertRecipient(member("b", "admin", new Date()), "a"), false);
     assert.equal(isAlertRecipient(member("b", "user"), "a"), false);
   });
   it("writes an email with the name escaped, the time, a link and no address", () => {

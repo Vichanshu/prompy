@@ -67,10 +67,12 @@ async function closeOpenGatewayOrder(buyerId: string, promptId: string) {
   });
 }
 
-export async function buyWithWallet(buyerId: string, promptId: unknown, shownPriceMinor: unknown) {
+export async function buyWithWallet(buyerId: string, requestedId: unknown, shownPriceMinor: unknown) {
   const config = readPaymentsConfig(process.env);
   if (!config.ok) throw new HttpError(503, "Purchases are not open yet.");
-  if (typeof promptId !== "string" || !UUID.test(promptId)) throw new HttpError(404, "That prompt is not available.");
+  if (typeof requestedId !== "string" || !UUID.test(requestedId)) throw new HttpError(404, "That prompt is not available.");
+  // One spelling of the id, so two requests always take the same lock.
+  const promptId = requestedId.toLowerCase();
 
   await enforceLimits(buyerId);
 

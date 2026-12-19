@@ -8,6 +8,7 @@ import { hasFreshCode, requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { getTag } from "@/lib/server/taxonomy";
 import { deleteTagAction } from "../../actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Delete tag", referrer: "no-referrer" };
 
@@ -47,7 +48,7 @@ export default async function DeleteTagPage({ params, searchParams }: { params: 
         <label className="check">
           <input type="checkbox" name="confirm" value="yes" required /> Delete this tag.
         </label>
-        <button type="submit" className="button danger" disabled={!fresh}>Delete tag</button>
+        <SubmitButton className="button danger" disabled={!fresh}>Delete tag</SubmitButton>
       </form>
     </section>
   );

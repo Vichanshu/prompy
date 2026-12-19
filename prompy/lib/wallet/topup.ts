@@ -5,6 +5,8 @@ export const topUpPolicy = {
   /** ₹10 to ₹50,000 in paise. */
   minMinor: 1_000,
   maxMinor: 5_000_000,
+  /** The most added money a wallet may hold: ₹1,00,000. */
+  maxBalanceMinor: 10_000_000,
   limits: { perMinute: 5, perDay: 20 },
 } as const;
 

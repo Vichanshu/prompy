@@ -9,6 +9,7 @@ import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { listHubs } from "@/lib/server/taxonomy";
 import { HUB_IMAGES, TAXONOMY_NOTICES } from "@/lib/taxonomy/rules";
 import { createHubAction } from "./actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Hubs" };
 
@@ -86,7 +87,7 @@ export default async function HubsPage({ searchParams }: { searchParams: Promise
             <option value="false">Hidden</option>
           </select>
         </label>
-        <button type="submit" className="button">Add hub</button>
+        <SubmitButton>Add hub</SubmitButton>
       </form>
     </section>
   );

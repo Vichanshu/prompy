@@ -27,7 +27,7 @@ export type Balances = { spendMinor: number; earningsMinor: number };
 export type ApplyResult = { outcome: "applied" | "duplicate"; balanceAfterMinor: number };
 
 /** Creates the wallet if needed and locks it, so movements on one wallet run one at a time. */
-async function lockWallet(tx: Tx, userId: string): Promise<{ id: string } & Balances> {
+export async function lockWallet(tx: Tx, userId: string): Promise<{ id: string } & Balances> {
   await tx.wallet.createMany({ data: [{ userId }], skipDuplicates: true });
   const rows = await tx.$queryRaw<Array<{ id: string; spend_minor: number; earnings_minor: number }>>`
     SELECT "id", "spend_minor", "earnings_minor" FROM "wallet" WHERE "user_id" = ${userId} FOR UPDATE`;

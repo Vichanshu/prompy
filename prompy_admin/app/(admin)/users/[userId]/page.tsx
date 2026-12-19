@@ -13,6 +13,7 @@ import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { availableActions, USER_NOTICES } from "@/lib/users/actions";
 import { banLabel, initials } from "@/lib/users/filters";
 import { setOfficialAction } from "../actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "User", referrer: "no-referrer" };
 
@@ -76,7 +77,7 @@ export default async function UserPage({ params, searchParams }: { params: Promi
         <form action={setOfficialAction} className="form-inline">
           <input type="hidden" name="target" value={user.userId} />
           <input type="hidden" name="official" value={user.isOfficial ? "false" : "true"} />
-          <button type="submit" className="link-button">{user.isOfficial ? "Remove the official mark" : "Mark as an official account"}</button>
+          <SubmitButton className="link-button">{user.isOfficial ? "Remove the official mark" : "Mark as an official account"}</SubmitButton>
           <span className="muted"> (needs a fresh emailed code)</span>
         </form>
       ) : null}
