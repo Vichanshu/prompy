@@ -416,6 +416,15 @@ describe("checkout", () => {
     assert.equal((await checkoutAttempt(users.other, free.id)).status, 404);
   });
 
+  it("reports access that came from another order for the same prompt", async () => {
+    await cleanOrders();
+    const older = await newOrder();
+    await db.purchaseOrder.update({ where: { id: older }, data: { status: "cancelled" } });
+    const newer = await newOrder();
+    await record(payment(newer));
+    assert.equal((await getOrderStatus(users.buyer, older)).unlocked, true);
+  });
+
   it("never reveals another buyer's order", async () => {
     await cleanOrders();
     const orderId = await newOrder(users.buyer);

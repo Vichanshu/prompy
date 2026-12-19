@@ -2,6 +2,7 @@ import "server-only";
 import { Cashfree, CFEnvironment } from "cashfree-pg";
 import { ProviderError, type CheckoutSession, type ProviderOrder } from "../../types";
 import type { CashfreeConfig } from "./config";
+import { expiredOrderState } from "./finality";
 import { minorToRupees } from "./money";
 
 /**
@@ -109,8 +110,9 @@ export async function createCashfreeOrder(config: CashfreeConfig, input: Cashfre
 /**
  * Terminates our order at Cashfree so its payment session can no longer be
  * used. If Cashfree refuses (a payment is in progress or done), read the order
- * back: PAID means leave it alone, EXPIRED or TERMINATED or unknown means it
- * cannot be paid any more, anything else is an unknown state and fails.
+ * back: PAID means leave it alone; TERMINATED, or an order Cashfree does not
+ * have, cannot be paid; EXPIRED counts only when every attempt has ended.
+ * Anything else is an unknown state and fails.
  */
 export async function closeCashfreeOrder(config: CashfreeConfig, orderId: string): Promise<"closed" | "paid"> {
   const sdk = sdkFor(config);
@@ -124,7 +126,13 @@ export async function closeCashfreeOrder(config: CashfreeConfig, orderId: string
     const existing = await sdk.PGFetchOrder(orderId, orderId, undefined, REQUEST);
     const status = existing.data.order_status;
     if (status === "PAID") return "paid";
-    if (status === "EXPIRED" || status === "TERMINATED") return "closed";
+    if (status === "TERMINATED") return "closed";
+    if (status === "EXPIRED") {
+      // An attempt started before expiry can still succeed: ask what happened to every attempt.
+      const attempts = await sdk.PGOrderFetchPayments(orderId, undefined, undefined, REQUEST);
+      const state = expiredOrderState(attempts.data);
+      if (state !== "unknown") return state;
+    }
   } catch (error) {
     if (statusOf(error) === 404) return "closed";
     throw toProviderError("close order", error);

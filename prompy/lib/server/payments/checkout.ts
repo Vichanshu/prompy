@@ -10,6 +10,7 @@ import { serverEnv } from "../env";
 import { logServerError } from "../log";
 import { decidePromptAccess } from "../prompt-access";
 import { addToWindow } from "../rate-limit";
+import { confirmOrder } from "./confirm";
 import { PAYMENT_TX } from "./transaction";
 
 /**
@@ -95,13 +96,14 @@ export async function startCheckout(buyerId: string, promptId: unknown): Promise
         throw new HttpError(409, "This prompt changed. Reload the page and try again.");
       }
 
-      const owned = await tx.entitlement.findFirst({ where: { buyerId, promptId, status: "active" }, select: { id: true } });
-      if (owned) throw new HttpError(409, "You already own this prompt.");
-
       const open = await tx.purchaseOrder.findFirst({
         where: { buyerId, promptId, status: { in: ["created", "attempted"] } },
         select: { id: true, amountMinor: true, currency: true, revisionId: true, provider: true, createdAt: true, providerOrderId: true },
       });
+      // Checked after the open-order lookup on purpose: a payment that settles in between is then
+      // seen here, instead of leaving neither an entitlement nor an open order in view.
+      const owned = await tx.entitlement.findFirst({ where: { buyerId, promptId, status: "active" }, select: { id: true } });
+      if (owned) throw new HttpError(409, "You already own this prompt.");
       if (open) {
         const stillFresh = Date.now() < open.createdAt.getTime() + paymentPolicy.orderTtlMinutes * 60_000 - SAFETY_MARGIN_MS;
         const same =
@@ -112,7 +114,11 @@ export async function startCheckout(buyerId: string, promptId: unknown): Promise
         if (same && stillFresh) return { order: open };
         // Out of date or abandoned: it may be replaced only once the provider no longer accepts payment for it.
         if (open.id !== closedOrderId) return { stale: open.id };
-        await tx.purchaseOrder.update({ where: { id: open.id }, data: { status: "cancelled" } });
+        const cancelled = await tx.purchaseOrder.updateMany({
+          where: { id: open.id, status: { in: ["created", "attempted"] } },
+          data: { status: "cancelled" },
+        });
+        if (cancelled.count === 0) throw new HttpError(409, "Your earlier order just changed. Reload the page and try again.");
       }
 
       return {
@@ -144,6 +150,9 @@ export async function startCheckout(buyerId: string, promptId: unknown): Promise
       throw new HttpError(502, "Payments are unavailable right now. Try again in a moment.");
     }
     if (closed === "paid") {
+      // Record it now rather than wait for the webhook, which may never arrive.
+      const view = await confirmOrder(buyerId, staleId).catch(() => null);
+      if (view?.unlocked) throw new HttpError(409, "Your earlier payment went through. Reload the page to open the prompt.");
       throw new HttpError(409, "A payment for your earlier attempt is being confirmed. Check your purchases in a minute.");
     }
     prepared = await prepare(staleId);
@@ -162,14 +171,19 @@ export async function startCheckout(buyerId: string, promptId: unknown): Promise
       notifyUrl: origin.startsWith("https://") ? `${origin}/api/webhooks/${payments.provider.id}` : null,
       expiresAt: new Date(order.createdAt.getTime() + paymentPolicy.orderTtlMinutes * 60_000),
     });
-    if (order.providerOrderId === null) {
-      await db.purchaseOrder.updateMany({
-        where: { id: order.id, providerOrderId: null },
-        data: { providerOrderId: providerOrder.providerOrderId },
-      });
+    // Another checkout may have closed this order while the provider was being called. Its session
+    // is handed out only if the order is still open; otherwise it is closed at the provider too.
+    const stillOpen = await db.purchaseOrder.updateMany({
+      where: { id: order.id, status: { in: ["created", "attempted"] } },
+      data: { providerOrderId: order.providerOrderId ?? providerOrder.providerOrderId },
+    });
+    if (stillOpen.count === 0) {
+      await payments.provider.closeOrder(order.id).catch((error) => logServerError("checkout close error", error));
+      throw new HttpError(409, "This checkout was replaced. Reload the page and try again.");
     }
     return { orderId: order.id, amountMinor: order.amountMinor, currency: order.currency, checkout: providerOrder.checkout };
   } catch (error) {
+    if (error instanceof HttpError) throw error;
     logServerError("checkout provider error", error);
     if (error instanceof ProviderError && !error.retryable) {
       throw new HttpError(502, "Payments could not be started for this prompt. Please contact support.");
