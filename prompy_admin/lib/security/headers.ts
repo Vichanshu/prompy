@@ -37,15 +37,16 @@ export type CspOptions = { nonce: string; isDevelopment: boolean };
 /**
  * Strict policy: scripts and styles run only with this request's nonce, and
  * `strict-dynamic` lets those scripts load the bundles Next.js needs. No
- * `unsafe-inline`. `unsafe-eval` is allowed only in development, where React
- * uses eval for debugging. Because inline style attributes are blocked, never
+ * `unsafe-inline` in production. Development alone allows `unsafe-eval` (React
+ * debugging) and inline styles (Next.js's dev tools inject them). Because inline style attributes are blocked, never
  * use `style={...}` in this app: use classes.
  */
 export function buildCsp({ nonce, isDevelopment }: CspOptions): string {
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDevelopment ? " 'unsafe-eval'" : ""}`,
-    `style-src 'self' 'nonce-${nonce}'`,
+    // A nonce would make the browser ignore 'unsafe-inline', so development has one or the other.
+    `style-src 'self' ${isDevelopment ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     "img-src 'self' data: blob:",
     "font-src 'self'",
     "connect-src 'self'",

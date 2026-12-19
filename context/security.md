@@ -472,3 +472,5 @@ change avoids it. Keep doing that in plans.
   configured. Keep the old key until every such request is paid or rejected.
 - Rejecting an approved request asks the admin to confirm no money was sent.
   This is a reminder, not a lock: check with whoever is sending before rejecting.
+- [ ] **Admin CSP in development.** Only `next dev` allows inline styles, for Next.js's own tools; production keeps
+      the nonce. So an inline `style` that works locally is still blocked live: use classes.

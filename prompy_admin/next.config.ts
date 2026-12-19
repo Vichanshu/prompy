@@ -4,7 +4,7 @@ import { STATIC_SECURITY_HEADERS } from "./lib/security/headers";
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   poweredByHeader: false,
-  // The CSP blocks the inline styles of the dev badge, which then shows as stray text.
+  // No Next.js badge on the page in development.
   devIndicators: false,
   async headers() {
     // Content-Security-Policy and Cache-Control are set per request in
