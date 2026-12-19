@@ -60,7 +60,8 @@ the check again after a minute.)
 | `admin_user_login_methods` | user id, provider (`credential`, `google`, `github`), linked date, `has_password` yes or no | password hash, access, refresh and id tokens, the provider's account id |
 | `admin_user_sessions` | session id, user id, created, updated, expires, active flag, IP, user agent, impersonated by | the session token |
 | `admin_prompt_overview` | prompt id, slug, owner, type, visibility, status, access, price, stars, takedown fields, published and newest version, title, hub | all prompt text |
-| `admin_order_overview` | order, buyer, prompt, amount, status, provider order id, entitlement status and dates, payment count | |
+| `admin_order_overview` | order, buyer, prompt, amount, status, provider order id, entitlement status and dates, payment count, bought version number and title, entitlement `updated_at` (the revoke page's version) | |
+| `admin_order_webhooks` | order id, webhook event row id, provider, event type, status, error cut to 200 characters, received and processed times, for the events whose payload holds the order's or one of its payments' provider id as a whole value | the payload itself |
 | `admin_payment_log` | payment, order, buyer, provider payment id, status, amount, method, error code, captured date, `refunded_minor` (processed refunds only) and `pending_refund_minor` (refunds not yet processed; failed ones count in neither) | |
 | `admin_refund_log` | refund, payment, order, provider refund id, amount, status, reason | |
 | `admin_webhook_log` | provider, event id, event type, status, error cut to 200 characters, received and processed times | the raw payload (customer and provider details) |
@@ -245,3 +246,16 @@ submission and reports the rest as `earlier_records`; `admin_revision_tests` mar
 `is_current`. Earlier records stay as history. Recording the same result again right after it
 (a double click) returns the existing record, but only when it is the newest record of the
 version, so pass, fail, pass stays three records.
+
+### Orders and revoke (issue #55)
+
+| Function | Who | What it does |
+| --- | --- | --- |
+| `prompy_admin_revoke_entitlement(actor, entitlement, reason, expected)` | admin | Sets one active entitlement to `revoked` with reason `chargeback`, `fraud` or `staff` and returns the order id. Locks the row; refuses a reason outside those three (`prompy_entitlement_reason`), an unknown entitlement (`prompy_entitlement_not_found`), one already revoked or changed since the page showed it (`prompy_entitlement_stale`, bound to its `updated_at`) and the actor's own purchase (`prompy_entitlement_self`). Writes `entitlement.revoke` to the audit log with the order, prompt, buyer and reason. |
+
+The admin role has no write grant on `purchase_order`, `payment`, `refund`, `entitlement` or
+`payment_webhook_event`; the function is `SECURITY DEFINER` with a pinned search path and `EXECUTE`
+revoked from `PUBLIC`. Nothing grants access: an entitlement exists only for a verified paid order.
+The order stays paid after a revoke, nothing is refunded, and a revoked entitlement cannot be made
+active again (trigger `entitlement_moves`); buying again needs a new order.
+

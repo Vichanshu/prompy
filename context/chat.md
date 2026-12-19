@@ -635,3 +635,23 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   both views are select-only; the role still has no access to `revision_test`; the append-only
   trigger is enabled; the role writes only the eight `admin_*` login tables. The drift check
   showed only the unrelated payment-gateway changes.
+- Issue #55 (orders, entitlements and purchase history) was planned, approved and built on branch
+  `admin-orders`: a new Orders section (list with status tabs that add up to all, filters by buyer,
+  prompt, provider order id and date; order page with payments, refunds, access and the webhook
+  events that mention the order), an admin-only revoke page with step-up, purchase history on the
+  user page, sales on the prompt page and real numbers on the overview tile. Migration
+  `20261217060000_admin_orders` was applied to production on 2026-12-18 (see below). It builds only on columns already on `main`, so it works with or without the open
+  payment gateway PR (75).
+- With the owner's approval `20261217060000_admin_orders` was applied to production on 2026-12-18
+  after the backup branch `backup-before-admin-orders-2026-12-18` (the owner chose to delete the
+  older `backup-before-admin-search-ops-2026-12-16` branch to stay under Neon's 10-branch limit).
+  Checked: `prompy_admin_revoke_entitlement` is SECURITY DEFINER with a pinned search path,
+  runnable by the admin role and not PUBLIC; `admin_order_overview` and `admin_order_webhooks`
+  keep their security barrier and are select-only for the role; the role has no access to
+  `purchase_order`, `payment`, `refund`, `entitlement` or `payment_webhook_event` and writes only
+  the eight `admin_*` login tables. The drift check showed only the unrelated payment-gateway
+  changes.
+- CodeRabbit review of PR 81 (two comments, both valid) was fixed: the overview's paid tile now
+  links to the paid list with a `paidFrom` filter that uses the same `paid_at` boundary, and the
+  Orders date filters drop year 0 (PostgreSQL has no year zero, so the page would have thrown). No
+  database change.

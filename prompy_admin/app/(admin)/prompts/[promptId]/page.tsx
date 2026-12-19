@@ -13,6 +13,7 @@ import { messageFor } from "@/lib/review/decision";
 import { SEARCH_NOTICES } from "@/lib/search/run";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
+import { promptSales } from "@/lib/server/orders";
 import { getPrompt, getPromptParts } from "@/lib/server/prompts";
 import { listLog } from "@/lib/server/search";
 import { labelsForPrompt, testsForPrompt } from "@/lib/server/tests";
@@ -39,6 +40,7 @@ export default async function PromptPage({
   if (!prompt) notFound();
   const isOwnPrompt = prompt.ownerId !== null && prompt.ownerId === staff.prompyUserId;
   const parts = await getPromptParts(promptId, { hideReports: isOwnPrompt });
+  const sales = can(staff.role, "commerce.view") ? await promptSales(promptId) : null;
   const indexLog = can(staff.role, "search.operate") ? (await listLog(parseSearchFilters({}), promptId, 8)).rows : [];
   const [labels, tests] = await Promise.all([labelsForPrompt(promptId), testsForPrompt(promptId)]);
   const query = await searchParams;
@@ -167,9 +169,17 @@ export default async function PromptPage({
         </>
       ) : null}
 
-      <h2>Orders and access</h2>
-      <p className="muted">Payments are not connected yet. This fills in when purchases go live.</p>
-      <p>{parts.orders} orders · {parts.activeEntitlements} active access grants</p>
+      {sales ? (
+        <>
+          <h2>Sales and access</h2>
+          <p>
+            {sales.orders} order{sales.orders === 1 ? "" : "s"} · {sales.paid} paid · {sales.activeAccess} active access grant{sales.activeAccess === 1 ? "" : "s"}
+            {sales.revokedAccess ? ` · ${sales.revokedAccess} revoked` : ""}
+          </p>
+          <p>Paid in total: {sales.revenue.length ? sales.revenue.map((r) => formatMoney(r.amountMinor, r.currency)).join(" · ") : "nothing yet"}</p>
+          <p><Link href={`/orders?prompt=${encodeURIComponent(prompt.slug)}`}>This prompt&apos;s orders</Link></p>
+        </>
+      ) : null}
 
       <h2>Audit trail</h2>
       <p><Link href={auditHref("prompt", promptId)}>Actions staff took on this prompt</Link></p>

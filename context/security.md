@@ -366,3 +366,12 @@ change avoids it. Keep doing that in plans.
       opened with, the function refuses a stale one under a row lock, and labels count only
       records for the current submission, so withdrawing, editing and resubmitting a version
       starts it untested.
+- [ ] **Orders and revoke** (issue #55). The admin role reads the order, payment, refund and
+      webhook views only (never the raw tables or a webhook payload) and has no write grant on
+      any commerce table. `prompy_admin_revoke_entitlement` is the only change: admin only,
+      reason chargeback, fraud or staff, refuses an entitlement already revoked or changed since
+      the page was opened (`prompy_entitlement_stale`) and the admin's own purchase
+      (`prompy_entitlement_self`), writes the audit entry with ids and the reason (no email or
+      note), and the page needs a fresh emailed code. A revoked entitlement stays revoked (trigger
+      `entitlement_moves`); there is no grant and no refund action. Sales and purchase history
+      show only to admins (`commerce.view`), not reviewers.
