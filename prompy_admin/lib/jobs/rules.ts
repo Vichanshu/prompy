@@ -7,7 +7,7 @@ export const MISSED_AFTER_HOURS = 26;
 export const RUN_STATES = ["ok", "partial", "failed", "running", "did_not_finish"] as const;
 export const TRIGGERS = ["vercel-cron", "admin", "script"] as const;
 export const JOB_PAGE_SIZE = 50;
-export const JOB_NAMES = ["search-index"] as const;
+export const JOB_NAMES = ["search-index", "analytics-daily"] as const;
 
 export type MissedState = { state: "none" | "ok" | "missed"; since: Date | null };
 
@@ -35,6 +35,7 @@ export const TRIGGER_LABEL: Record<(typeof TRIGGERS)[number], string> = { "verce
 const LABELS: Record<string, string> = {
   claimed: "picked up", done: "done", retried: "to retry", failed: "gave up", budgetReached: "budget reached", pending: "still waiting",
   prunedJobs: "old jobs removed", prunedLog: "log rows removed", prunedCache: "cached queries removed", prunedLimits: "counters removed", prunedSignIns: "old sign-in records removed", prunedRuns: "old runs removed",
+  prunedEvents: "old analytics events removed", prunedMemberDays: "old activity days removed", prunedSalts: "old analytics keys removed",
 };
 
 /** Counts as readable lines. Only whole numbers and flags are shown, with a fixed wording for known keys. */

@@ -6,6 +6,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins";
 import { db } from "@/lib/db";
+import { recordEvent, recordSignupSource } from "@/lib/server/analytics/record";
 import { emailConfigured, runInBackground, sendAuthEmail } from "@/lib/server/email";
 import { serverEnv } from "@/lib/server/env";
 import { ensureProfile } from "@/lib/server/profiles";
@@ -17,6 +18,10 @@ const DAY = 24 * HOUR;
 
 const RESET_TOKEN_TTL = HOUR;
 const VERIFY_TOKEN_TTL = DAY;
+
+/** How a new session was made, for the sign_in event. An OAuth callback names its provider in the path. */
+const signInMethod = (path?: string, params?: Record<string, string | undefined>) =>
+  path === "/sign-in/email" || path === "/verify-email" ? "email" : path === "/callback/:id" ? params?.id : undefined;
 
 export const auth = betterAuth({
   appName: "Prompy",
@@ -162,12 +167,21 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        after: async (user) => {
+        after: async (user, ctx) => {
           // The public creator profile lives in Prompy's own table. If this
           // fails, it is created lazily the first time it is needed.
           await ensureProfile(user).catch((error: unknown) =>
             console.error("[prompy] profile creation failed:", error),
           );
+          if (ctx?.headers) recordSignupSource(ctx.headers, user.id);
+        },
+      },
+    },
+    session: {
+      create: {
+        after: async (session, ctx) => {
+          const method = signInMethod(ctx?.path, ctx?.params);
+          if (ctx?.headers && method) recordEvent(ctx.headers, session.userId, "sign_in", { method });
         },
       },
     },

@@ -21,7 +21,8 @@ const isPublicPage = (pathname: string) =>
  * Called by Vercel Cron, not by people. The route itself checks CRON_SECRET
  * and answers 404 without it.
  */
-const isCronRoute = (pathname: string) => pathname === "/api/internal/search-index";
+const CRON_ROUTES = new Set(["/api/internal/search-index", "/api/internal/analytics-daily"]);
+const isCronRoute = (pathname: string) => CRON_ROUTES.has(pathname);
 
 /**
  * Payment gateways post webhooks here. They are not users, so there is no

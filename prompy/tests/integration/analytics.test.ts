@@ -17,6 +17,8 @@ const { publishForTest } = await import("../support/workflow");
 const { collectEvents } = await import("@/lib/server/analytics/collect");
 const { DAY_KEY, LIMITS } = await import("@/lib/server/analytics/settings");
 const { utcDay } = await import("@/lib/server/analytics/store");
+const { keepSignupSource, storeServerEvent } = await import("@/lib/server/analytics/record");
+const { starPrompt, unstarPrompt } = await import("@/lib/server/stars");
 const { POST } = await import("@/app/api/events/route");
 
 const run = randomBytes(4).toString("hex");
@@ -199,6 +201,127 @@ describe("collecting events", () => {
       SELECT to_jsonb(a)::text AS "row" FROM "analytics_event" a WHERE a."id" = ANY(${ids}::uuid[])`;
     assert.ok(rows.length >= 2);
     for (const { row } of rows) for (const secret of secrets) assert.ok(!row.includes(secret), secret);
+  });
+});
+
+describe("events the server sees", () => {
+  const headers = (over: Record<string, string> = {}) => new Headers({ "user-agent": CHROME, "x-real-ip": `203.0.113.${address}`, ...over });
+  const starEvents = (promptId: string) => db.analyticsEvent.findMany({ where: { name: "star_changed", promptId }, orderBy: { at: "asc" } });
+
+  it("records a star only when a row was really added or removed", async () => {
+    const changes: string[] = [];
+    const star = () => starPrompt(member.id, prompts.public, () => void changes.push("added"));
+    const unstar = () => unstarPrompt(member.id, prompts.public, () => void changes.push("removed"));
+    await Promise.all([star(), star()]);
+    await star();
+    await unstar();
+    await unstar();
+    assert.deepEqual(changes, ["added", "removed"]);
+  });
+
+  it("stores the event with the same keys as the visitor's page views", async () => {
+    const e = view();
+    await send([e], { viewer: member });
+    await storeServerEvent(headers(), member.id, "star_changed", { promptId: prompts.public, change: "added" });
+    const [row] = await starEvents(prompts.public);
+    const [page] = await stored(e);
+    assert.deepEqual([row.visitorKey, row.memberKey, row.isOwn, row.props], [page.visitorKey, page.memberKey, false, { change: "added" }]);
+    await db.analyticsEvent.deleteMany({ where: { promptId: prompts.public, name: "star_changed" } });
+  });
+
+  it("skips staff, bots, privacy signals, hidden prompts and values off the list", async () => {
+    const count = () => db.analyticsEvent.count({ where: { name: { in: ["star_changed", "sign_in"] }, day: today } });
+    const first = await count();
+    await db.user.update({ where: { id: owner.id }, data: { role: "reviewer" } });
+    try {
+      await storeServerEvent(headers(), owner.id, "sign_in", { method: "email" });
+    } finally {
+      await db.user.update({ where: { id: owner.id }, data: { role: "user" } });
+    }
+    await storeServerEvent(headers({ dnt: "1" }), member.id, "sign_in", { method: "email" });
+    await storeServerEvent(headers({ "user-agent": "curl/8.0.1 something long" }), member.id, "sign_in", { method: "email" });
+    await storeServerEvent(headers(), member.id, "sign_in", { method: "carrier-pigeon" });
+    await storeServerEvent(headers(), member.id, "star_changed", { promptId: prompts.private, change: "added" });
+    assert.equal(await count(), first);
+  });
+
+  it("never holds which private prompt was used", async () => {
+    await storeServerEvent(headers(), member.id, "library_action", { action: "created", promptId: prompts.private, title: "Analytics test" });
+    const key = (await db.analyticsEvent.findFirst({ where: { name: "library_action" }, orderBy: { at: "desc" } }))!;
+    assert.deepEqual([key.promptId, key.props], [null, { action: "created" }]);
+    await db.analyticsEvent.delete({ where: { id: key.id } });
+  });
+});
+
+describe("a new account", () => {
+  const headers = () => new Headers({ "user-agent": CHROME, "x-real-ip": `203.0.113.${address}` });
+  const source = (userId: string) => db.analyticsSignupSource.findUnique({ where: { userId } });
+
+  it("keeps the day's first visit, once, and the page that was wanted", async () => {
+    const first = view({ route: "/auth", intended: "/prompt/[slug]", utmSource: "news", referrerHost: "mail.example" });
+    await send([first]);
+    await send([view({ route: "/auth/register", utmSource: "other" })]);
+    await keepSignupSource(headers(), member.id);
+    await send([view()]);
+    await keepSignupSource(headers(), member.id);
+    const row = await source(member.id);
+    assert.deepEqual([row?.route, row?.utmSource, row?.referrerHost], ["/prompt/[slug]", "news", "mail.example"]);
+  });
+
+  it("gets its source, and its sign-in counted, through the real sign-up and sign-in", async () => {
+    const { auth } = await import("@/lib/auth/server");
+    const email = `an-${run}-new@example.test`;
+    const password = randomBytes(12).toString("hex");
+    const call = (path: string, body: object) =>
+      auth.handler(new Request(`http://localhost:3000/api/auth${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost:3000", "user-agent": CHROME, "x-real-ip": `203.0.113.${address}` },
+        body: JSON.stringify(body),
+      }));
+    const eventually = async <T>(read: () => Promise<T | null>) => {
+      for (let tries = 0; tries < 40; tries++) {
+        const found = await read();
+        if (found) return found;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      return null;
+    };
+    await send([view({ route: "/auth/register", utmSource: "poster" })]);
+    const log = console.log;
+    console.log = () => undefined; // the development mailer prints the link
+    try {
+      assert.equal((await call("/sign-up/email", { name: "New", email, password })).status, 200);
+      const user = (await db.user.findUnique({ where: { email } }))!;
+      assert.equal((await eventually(() => source(user.id)))?.utmSource, "poster");
+      await db.user.update({ where: { email }, data: { emailVerified: true } });
+      assert.equal((await call("/sign-in/email", { email, password })).status, 200);
+      const visitor = (await stored(...ids.slice(-1).map((id) => ({ id }))))[0].visitorKey;
+      const signIn = await eventually(() => db.analyticsEvent.findFirst({ where: { name: "sign_in", visitorKey: visitor } }));
+      assert.deepEqual(signIn?.props, { method: "email" });
+      await db.analyticsEvent.delete({ where: { id: signIn!.id } });
+    } finally {
+      console.log = log;
+      await db.user.deleteMany({ where: { email } });
+    }
+  });
+
+  it("keeps an empty row when there was no visit", async () => {
+    await keepSignupSource(headers(), owner.id);
+    const row = await source(owner.id);
+    assert.ok(row);
+    assert.deepEqual([row.route, row.utmSource, row.referrerHost], [null, null, null]);
+  });
+
+  it("remembers only that someone else's prompt was copied in the first week", async () => {
+    const copy = () => event("prompt_copied", { promptId: prompts.public, part: "main" });
+    await send([copy()], { viewer: owner });
+    assert.equal((await source(owner.id))?.copiedInFirstWeek, false, "their own prompt");
+    await db.analyticsSignupSource.update({ where: { userId: member.id }, data: { createdAt: new Date(Date.now() - 8 * 86_400_000) } });
+    await send([copy()], { viewer: member });
+    assert.equal((await source(member.id))?.copiedInFirstWeek, false, "after the first week");
+    await db.analyticsSignupSource.update({ where: { userId: member.id }, data: { createdAt: new Date() } });
+    await send([copy()], { viewer: member });
+    assert.equal((await source(member.id))?.copiedInFirstWeek, true);
   });
 });
 

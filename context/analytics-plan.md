@@ -87,7 +87,7 @@ Source: **R** = existing records (full history), **E** = events (from switch-on)
 | Sign-ins | Sessions created, by method | E |
 | Active members (day, week, month) | Distinct members with a signed-in page view in 1, 7 or 30 UTC days | E |
 | Returning members | Active in the range and also active on an earlier day | E |
-| Activation | Verified members who, within 7 days of sign-up, copied someone else's prompt or created their first prompt, divided by verified members who signed up at least 7 days ago | R+E |
+| Activation | Verified members who, within 7 days of sign-up, copied someone else's prompt or created their first prompt, divided by verified members who signed up at least 7 days ago (only accounts made while collection is on) | R+E |
 | Retention | Weekly sign-up groups; share active in week N | R+E |
 | Search use, no-result rate | Searches; those with 0 results divided by all searches with text | E |
 | Search to prompt view | Searches followed by a prompt opened from those results, divided by searches. Opening in a new tab is not linked | E |

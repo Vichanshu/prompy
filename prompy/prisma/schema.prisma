@@ -1255,6 +1255,8 @@ model AnalyticsSignupSource {
   utmSource    String?  @map("utm_source")
   utmMedium    String?  @map("utm_medium")
   utmCampaign  String?  @map("utm_campaign")
+  /// Copied someone else's prompt within 7 days of signing up.
+  copiedInFirstWeek Boolean @default(false) @map("copied_in_first_week")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

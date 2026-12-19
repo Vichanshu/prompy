@@ -1,4 +1,5 @@
 import type { DetailExample, PromptDetail, PromptVersion } from "@/lib/prompt-detail/types";
+import { copyTarget } from "./copy-button";
 import { versionLabel } from "./model-select";
 import { outputKindLabel, outputRenderers } from "./outputs";
 import { VisitButton } from "./visit-button";
@@ -52,7 +53,7 @@ export function OutputPanel({
         Results vary with the AI tool and the input you give it.
       </p>
       {example && Renderer ? (
-        <Renderer key={example.id} example={example} />
+        <Renderer key={example.id} example={example} copyTarget={copyTarget(detail, "example")} />
       ) : (
         <div className="example-text">No example output has been saved for this prompt yet.</div>
       )}

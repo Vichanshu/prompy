@@ -25,6 +25,7 @@ import { withViewerStars } from "@/lib/server/stars";
 import { SearchRateLimitError } from "@/lib/server/search/hybrid";
 import { MAX_SEARCH_RESULTS } from "@/lib/search/config";
 import { unindexedText } from "@/lib/search/messages";
+import { TrackResults, type ResultsInfo } from "@/components/analytics/track-results";
 import { SearchStatus } from "@/components/browse/search-status";
 import { ActiveFilters } from "@/components/browse/active-filters";
 import { FilterForm } from "@/components/browse/filter-form";
@@ -42,6 +43,9 @@ const TYPE_TITLES: Record<PromptType, string> = {
   skill: "Skills",
   workflow: "Workflows",
 };
+
+const resultsBand = (total: number): ResultsInfo["results"] =>
+  total === 0 ? "0" : total <= 5 ? "1-5" : total <= 24 ? "6-24" : "25+";
 
 /** Most-used tags shown as quick filters on a hub page. */
 const HUB_TAG_CHIPS = 12;
@@ -194,6 +198,7 @@ export async function BrowsePage({
             names={{ hubs, tags: chosenTags, aiTools: options.aiTools }}
             inHub={Boolean(fixedHub)}
             inTag={Boolean(fixedTag)}
+            place={fixedHub ? "hub" : fixedTag ? "tag" : fixedType === "skill" ? "skills" : fixedType === "workflow" ? "workflows" : "explore"}
           />
         </Suspense>
       </div>
@@ -214,6 +219,7 @@ async function BrowseResults({
   names,
   inHub,
   inTag,
+  place,
 }: {
   query: BrowseQuery;
   userId: string;
@@ -222,6 +228,7 @@ async function BrowseResults({
   names: ActiveFilterNames;
   inHub: boolean;
   inTag: boolean;
+  place: ResultsInfo["place"];
 }) {
   const sort = query.sort;
   const found = await findPrompts(query, { userId }).catch((error: unknown) => {
@@ -234,8 +241,22 @@ async function BrowseResults({
   const page: BrowsePageData = found
     ? { ...found, prompts: await withViewerStars(found.prompts, userId) }
     : { prompts: [], total: 0, nextCursor: null, prevCursor: null, hasPrevious: false };
+  const used = Object.keys(chosen);
   return (
     <div className="browse-results">
+      {found && used.length > 0 && (
+        <TrackResults
+          searchKey={JSON.stringify(chosen)}
+          firstPage={!query.cursor && !query.searchCursor}
+          info={{
+            place,
+            hasText: Boolean(chosen.q),
+            filters: used.filter((name) => name !== "q"),
+            results: resultsBand(page.total),
+            mode: page.search?.mode ?? "keyword",
+          }}
+        />
+      )}
       <div className="results-top" role="status">
         {rateLimited ? (
           <span>You are searching very quickly. Wait a minute, then try again.</span>

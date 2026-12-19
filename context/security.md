@@ -456,6 +456,13 @@ change avoids it. Keep doing that in plans.
       Keys are HMACs with a salt that changes daily. Staff, bots, Do Not Track and Global Privacy Control
       are dropped. It always answers 204 with no body. The admin role can read daily totals and collection
       status, and has no right on the raw tables.
+- [ ] **Sending events** (issues #101, #102). The browser sends page patterns, never an address; from a
+      sign-in link it reads only the wanted page's pattern and campaign tags, so a reset or verify token
+      never leaves the page. An unlisted prompt's id is not sent, and a private prompt's use is an action
+      with no id. Analytics must never delay, change or fail the action it describes.
+- [ ] **Daily analytics job** (issue #103). `/api/internal/analytics-daily` is a sign-in exception by exact
+      path and answers 404 without `CRON_SECRET`. Totals hold no keys or account ids. New analytics data
+      needs a deletion rule in `daily.ts` and a line in `docs/analytics.md`.
 
 ## Payout keys and manual transfers
 

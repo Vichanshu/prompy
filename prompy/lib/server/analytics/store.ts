@@ -75,7 +75,10 @@ export async function storeEvents(
   const day = new Date(`${utcDay(now)}T00:00:00.000Z`);
   await db.analyticsEvent.createMany({
     skipDuplicates: true,
-    data: events.map(({ id, name, version, data, isOwn }) => {
+    data: events.map(({ id, name, version, data, isOwn }, index) => {
+      // A millisecond apart, so events sent together keep their order (but stay inside the day).
+      const later = new Date(now.getTime() + index);
+      const at = utcDay(later) === utcDay(now) ? later : now;
       const rule: EventRule = EVENTS[name];
       const props = { ...data };
       const columns: Partial<Record<(typeof COLUMNS)[number] | ContextField, string | null>> = {};
@@ -85,7 +88,7 @@ export async function storeEvents(
         delete props[column];
       }
       for (const field of rule.context ?? []) columns[field] = client[field];
-      return { id, name, version, isOwn, props, day, at: now, visitorKey, memberKey, ...columns };
+      return { id, name, version, isOwn, props, day, at, visitorKey, memberKey, ...columns };
     }),
   });
 }
@@ -93,3 +96,23 @@ export async function storeEvents(
 /** Records that a member used the app on this day, and nothing else about them. */
 export const storeMemberDay = (userId: string, day: string) => db.$executeRaw`
   INSERT INTO "analytics_member_day" ("user_id", "day") VALUES (${userId}, ${day}::date) ON CONFLICT DO NOTHING`;
+
+/**
+ * Keeps where a new account came from: the page and source of the first page
+ * view this browser sent today. Empty when there is none, which reads as unknown.
+ */
+export const storeSignupSource = (userId: string, day: string, visitorKey: string) => db.$executeRaw`
+  INSERT INTO "analytics_signup_source" ("user_id", "route", "referrer_host", "utm_source", "utm_medium", "utm_campaign")
+  SELECT ${userId}, f."route", f."referrer_host", f."utm_source", f."utm_medium", f."utm_campaign"
+    FROM (SELECT 1) one
+    LEFT JOIN LATERAL (
+      SELECT coalesce(e."props"->>'intended', e."route") AS "route", e."referrer_host", e."utm_source", e."utm_medium", e."utm_campaign"
+        FROM "analytics_event" e
+       WHERE e."day" = ${day}::date AND e."name" = 'page_view' AND e."visitor_key" = ${visitorKey}
+       ORDER BY e."at", e."id" LIMIT 1) f ON true
+  ON CONFLICT ("user_id") DO NOTHING`;
+
+/** Marks that a new member copied someone else's prompt in their first week. Says nothing about which or when. */
+export const storeFirstWeekCopy = (userId: string) => db.$executeRaw`
+  UPDATE "analytics_signup_source" SET "copied_in_first_week" = true
+   WHERE "user_id" = ${userId} AND NOT "copied_in_first_week" AND "created_at" > CURRENT_TIMESTAMP - interval '7 days'`;

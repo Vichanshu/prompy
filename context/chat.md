@@ -767,6 +767,10 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   none of the `analytics_*` tables, all three orders and the one top-up are marked `sandbox`, no events.
 - Found while building #97: wallet balances from sandbox top-ups would still be spendable after payments
   go live, so they have to be cleared first (see `architecture.md`).
+- Owner asked again for several issues at a time, so #101, #102 and #103 were added to PR #115 (still open
+  and not reviewed by CodeRabbit). The browser and server events and the daily job are built and checked in
+  a real browser against the Neon test branch; collection stays off. One more small migration,
+  `20261220010000_analytics_first_week_copy`, waits for the owner's approval on production.
 
 ## 2026-12-19 (issue #10, production record)
 

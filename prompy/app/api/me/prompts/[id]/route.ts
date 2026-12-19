@@ -2,6 +2,7 @@ import { MAX_REQUEST_BYTES } from "@/lib/drafts/limits";
 import { parseDraft } from "@/lib/drafts/validation";
 import { getOwnDraft, updateDraft } from "@/lib/server/drafts";
 import { deletePrompt } from "@/lib/server/library";
+import { recordEvent } from "@/lib/server/analytics/record";
 import { privateJson, readJson, withAuth } from "@/lib/server/api";
 import { HttpError } from "@/lib/server/http-error";
 
@@ -32,8 +33,9 @@ export const PATCH = withAuth<Context>(async ({ request, session, context }) => 
 });
 
 /** DELETE /api/me/prompts/:id: permanently remove a prompt that was never published or bought. Owner only. */
-export const DELETE = withAuth<Context>(async ({ session, context }) => {
+export const DELETE = withAuth<Context>(async ({ request, session, context }) => {
   const { id } = await context.params;
   await deletePrompt(session.user.id, id);
+  recordEvent(request.headers, session.user.id, "library_action", { action: "deleted" });
   return privateJson({ deleted: true });
 });

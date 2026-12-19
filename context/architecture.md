@@ -106,6 +106,7 @@ Migrations on `main`:
 | `20261219050000_admin_star_daily` | Issue #98 (applied to production 2026-12-19): view `admin_star_daily` |
 | `20261219070000_order_environment` | Issue #97 (applied to production 2026-12-19): `environment` (`sandbox` or `live`, default `sandbox`, fixed by a trigger) on `purchase_order` and `wallet_topup`; `admin_order_overview` gains the column; `orders_paid` in `admin_user_overview` counts live orders only |
 | `20261219080000_analytics_events` | Issue #99 (applied to production 2026-12-19): tables `analytics_event`, `analytics_member_day`, `analytics_signup_source`, `analytics_daily`, `analytics_salt`, `analytics_status`; views `admin_analytics_daily` and `admin_analytics_status` |
+| `20261220010000_analytics_first_week_copy` | Issue #103 (**test branch only**): `copied_in_first_week` on `analytics_signup_source` |
 | `20261217040000_admin_reports_queue_fixes` | Issue #53 review fixes (applied to production 2026-12-17): bulk dismiss leaves out the acting admin's own prompts; `admin_content_matches` returns one row per other prompt with its newest matching title |
 
 ## Authentication and access
@@ -404,8 +405,16 @@ role (#41), so do not attach a public domain before #42 and #43 land.
   `admin_star_daily` (migration `20261219050000_admin_star_daily`).
 - **Event collection (issues #99, #100), off by default.** `prompy/lib/analytics/catalog.ts` is the one list
   of events and fields; `prompy/docs/analytics.md` explains it. `POST /api/events` (open to signed-out
-  visitors, always 204) runs `lib/server/analytics/collect.ts` (who and what is dropped) and `store.ts`
-  (keys, writes). Nothing in the app sends events yet (#101, #102) and nothing deletes old ones yet (#103).
+  visitors, always 204) runs `lib/server/analytics/collect.ts`; `record.ts` holds the rules it shares with
+  the events the server sees itself, and `store.ts` the keys and writes.
+- **Who sends events (issues #101, #102).** In the browser, `components/analytics/` and `lib/analytics/visit.ts`
+  (page views, searches) and the copy button; the root layout loads the sender only while collection is on.
+  On the server, `recordEvent` after a star, sign-in, submission or private-library change, and
+  `recordSignupSource` when an account is created. Both run after the answer and swallow failures.
+- **Daily analytics job (issue #103).** `GET /api/internal/analytics-daily`, Vercel Cron at 02:00 UTC with
+  `CRON_SECRET`, recorded in `cron_run` as `analytics-daily`. `lib/server/analytics/daily.ts` builds each day's
+  totals into `analytics_daily`, catches up on missed days, and deletes raw events after 30 days, member days
+  after 400 and salts after 48 hours.
 - Bars and charts are SVG (`components/bar.tsx`, `trend-chart.tsx`): sizes are attributes, because the
   CSP drops an inline `style` when a page first loads. A test fails on `style={` in a page or component.
 
@@ -469,7 +478,7 @@ Template: `prompy/.env.example`.
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Avatar uploads (PR #29); never `NEXT_PUBLIC_`. The key needs a Cloudinary role that can create and delete media; without it uploads fail with "The photo could not be uploaded" |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` | Workers AI embeddings for hybrid search (issue #9, free plan); without both, search is keyword-only and says so |
 | `SEARCH_SEMANTIC` | Optional; `off` forces keyword-only search |
-| `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` (daily, `prompy/vercel.json`). Each run of that route (and of `npm run search:index`) is recorded in `cron_run` (issue #51); recording never fails the run |
+| `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` and `/api/internal/analytics-daily` (daily, `prompy/vercel.json`). Each run of that route (and of `npm run search:index`) is recorded in `cron_run` (issue #51); recording never fails the run |
 | `PAYMENT_PROVIDER` | Gateway folder name (`cashfree`); unset keeps purchases closed |
 | `PLATFORM_FEE_BPS` | Platform fee in basis points, 0 to 5000 (default 2000); a bad value turns payments off |
 | `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` | Cashfree keys; server only, never `NEXT_PUBLIC_`; sandbox keys outside production |

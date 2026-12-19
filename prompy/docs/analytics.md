@@ -4,8 +4,8 @@ First-party analytics, stored in Prompy's own database and read on the admin web
 cookies, nothing kept in the browser. The plan and its decisions: `context/analytics-plan.md`.
 
 **Collection is off.** It runs only when `ANALYTICS_ENABLED=on` *and* the app is the Vercel production deployment.
-The owner switches it on after a privacy notice is published (issue #108). The browser does not send anything yet
-(issue #101), and the server does not record its own events yet (issue #102).
+The owner switches it on after a privacy notice is published (issue #108). While it is off the browser sends nothing.
+`web_vital`, `client_error` and `server_error` are in the list but nothing sends them yet (issue #104).
 
 The code is the source of truth: `lib/analytics/catalog.ts`. A test fails when an event or field is missing here.
 
@@ -49,6 +49,25 @@ To add or change an event: change the catalog, this page and the name list in th
 - So a visitor is unique **per day only**. Two people on one network with the same browser count as one, and a
   person who changes network counts as two. Weekly or monthly unique visitors do not exist.
 
+## What the browser does
+
+`<Analytics />` is in the root layout only while collection is on. It sends one `page_view` for each page shown;
+prefetches, re-renders and new filters on the same page send none. The prompt and hub pages report themselves,
+because only they know the id. Events are sent about a second later, or when the page is left, and never retried.
+
+- `from`, and the search a prompt was opened from, are remembered in page memory only. A full page load forgets them.
+- Referrer and campaign tags are read on the first page of a visit. From a sign-in link (`/auth?next=...`) only the
+  wanted page's pattern and its campaign tags are read, never the rest of the address or a token.
+- A search counts once in a tab: not for the next page, coming back to it, or a refresh.
+- A copy counts after the clipboard accepted it; a second click while the button still says "Copied" does not.
+
+The server records stars, sign-ins, submissions and private-library actions after the change is saved and the
+answer is sent. A failure is logged and changes nothing. A repeated request that changes nothing records nothing.
+
+**Where a sign-up came from:** when an account is created, the server looks for the first page view this browser sent
+that day and keeps its page and source, once. With none (another device, an earlier day, a blocked request) the row is
+empty, which means unknown. Accounts made while collection is off, or by someone who asked not to be tracked, have no row.
+
 ## Never stored
 
 Search text, full addresses, query strings, full referrers, emails, names, IP addresses, full browser strings,
@@ -75,14 +94,42 @@ numbers never come from events.
 | --- | --- | --- |
 | `analytics_event` | The events above | 30 days |
 | `analytics_member_day` | Account and day, for active members and retention | 400 days, or until the account is deleted |
-| `analytics_signup_source` | Where an account first came from | Until the account is deleted |
+| `analytics_signup_source` | Where an account first came from, and whether it copied someone else's prompt in its first week (yes or no) | Until the account is deleted |
 | `analytics_daily` | Daily totals, with no keys or account ids | Kept |
 | `analytics_salt` | One random value per UTC day | 48 hours |
 | `analytics_status` | When collection started or stopped, and incomplete days | Kept |
 
-The daily job that fills `analytics_daily` and deletes old rows is issue #103. **Do not switch collection on before
-it is live**, or nothing is deleted on time. The admin website reads `admin_analytics_daily` and
+The admin website reads `admin_analytics_daily` and
 `admin_analytics_status` only; its role has no right on any of these tables.
+
+## The daily job
+
+`GET /api/internal/analytics-daily` (Vercel Cron, 02:00 UTC, `CRON_SECRET`) builds yesterday's totals, catches up on
+missed days while their events exist, and deletes old rows. It also deletes while collection is off.
+
+- A day is replaced in one transaction, so building it twice gives the same rows.
+- A day that fails keeps its old totals, is marked `incomplete`, and loses the mark when a later run succeeds. A day
+  marked while it was still running lost events for good and keeps the mark.
+- Raw events are never deleted before their day has totals.
+- A day with collection off has no rows at all: that is "not available", not zero.
+
+Each total is one row: day, metric, dimension, label, number. An empty dimension is the whole day. A list keeps its
+500 largest labels a day. `unknown` means the value was missing.
+
+| Metric | Counts | Dimensions |
+| --- | --- | --- |
+| `page_views`, `visitors` | Page views; different visitors that day (never add days together) | area, route, device, browser, os, country; device, country |
+| `sessions` | Visits: events of one visitor with gaps under 30 minutes, ending at midnight UTC, with a page view | channel (campaign, referral, direct), referrer, source, medium, campaign, landing, exit, device |
+| `timed_sessions`, `timed_session_seconds` | Sessions with two events or more, and their length; divide for the average | |
+| `sign_ins`, `signups` | Sessions created; accounts created, staff left out | method; channel, referrer, source, campaign, landing |
+| `active_members_1`, `_7`, `_30`, `returning_members` | Members with a signed-in page view in that many days; those also active on an earlier day | |
+| `searches`, `text_searches`, `text_searches_empty`, `searches_opened` | Searches; with text; with text and no result; followed by a prompt opened from the results | place, results, mode, filter |
+| `prompt_views`, `prompt_copies`, `stars_added`, `stars_removed`, `hub_views` | Events, without the creator's own | prompt, from, part; hub |
+| `prompt_viewers`, `prompt_viewers_copied`, `prompt_viewers_starred` | One per person and prompt viewed that day; those who also copied or starred it that day | prompt |
+| `submissions`, `library_actions`, `client_errors`, `server_errors` | Events | kind, access; action; kind, route |
+| `vital_p75`, `vital_samples` | 75th percentile in milliseconds (layout shift in thousandths), and how many were measured | `lcp`, `lcp_device`, `lcp_route` and so on |
+| `activation_members`, `activated_members` | Verified members with a sign-up row who joined 7 days before; those who copied someone else's prompt or created one within 7 days | |
+| `retention_members`, `retained_members` | Written on Sundays: the size of each weekly sign-up group, and how many were active that week, for 12 weeks | `week_N`, labelled by the group's Monday |
 
 ## Running it locally
 
@@ -93,4 +140,5 @@ database. The second setting is ignored on Vercel, so a preview never collects.
 
 - Staff who are signed out cannot be recognised, and a bot that behaves like a normal browser is counted.
 - An iPad in its default mode says it is a Mac, so it counts as a desktop.
+- Opening a search result in a new tab is not linked to the search.
 - Browsers that block the request, or ask not to be tracked, are missing.
