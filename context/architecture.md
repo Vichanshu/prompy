@@ -258,10 +258,11 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   cancelled or expired orders, because a late payment is honoured.
 - **Environment cutover rule.** Orders and top-ups store the provider name but not
   the Cashfree environment. Switch `CASHFREE_ENV` or the account keys only on a
-  database where no payment session was ever issued. Otherwise the old account's
-  webhook and API path must be kept until every open session is closed or
-  reconciled, and afterwards for later disputes on recorded payments, because
-  anything signed with the old secret fails verification.
+  database where no payment session was ever issued. From the first session
+  issuance, keep the old account's webhook verification and API processing in
+  service until every outstanding session and payment attempt is confirmed closed
+  or reconciled, even if no payment has been recorded yet. Keep that path
+  available afterwards for later disputes on recorded payments. <!-- coderabbit-ai-generated:v1 --><!-- coderabbit-ai-generated-section:v1:eb9e491a525b4baaad8ac4ad5695c416ff90dc3bc93cbe61d25064934b1c683f --><!-- /coderabbit-ai-generated:v1 -->
 - **Rollback rule.** Once payment sessions have been issued, do not roll the app back
   to a version without the webhook, confirm and dispute handlers. To stop new sales,
   keep this version deployed and remove the pay path (or close checkout), so

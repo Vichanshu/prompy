@@ -28,7 +28,7 @@ export const entitlementLabel = (status: string | null | undefined): string =>
   status === "active" ? "Active" : status === "revoked" ? "Revoked" : "None";
 
 export type OrderFilters = {
-  status: OrderStatus | null; from: string | null; to: string | null; paidFrom: string | null; buyer: string; prompt: string; ref: string; offset: number;
+  kind?: "purchase" | "topup"; status: OrderStatus | null; from: string | null; to: string | null; paidFrom: string | null; buyer: string; prompt: string; ref: string; offset: number;
 };
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
@@ -40,10 +40,12 @@ const day = (value: string | undefined): string | null => (value && isRealDay(va
 /** Anything unexpected falls back to the default (every status, no filter, first page); it is never an error. */
 export function parseOrderFilters(params: Record<string, string | string[] | undefined>): OrderFilters {
   const status = first(params.status);
+  const kind = first(params.kind);
   const from = first(params.from);
   const to = first(params.to);
   const offset = Number(first(params.offset));
   return {
+    ...(kind === "purchase" || kind === "topup" ? { kind } : {}),
     status: (ORDER_STATUSES as readonly string[]).includes(status ?? "") ? (status as OrderStatus) : null,
     from: day(from),
     to: day(to),
@@ -59,6 +61,7 @@ export function parseOrderFilters(params: Record<string, string | string[] | und
 export function orderQuery(filters: OrderFilters, change: Partial<OrderFilters> = {}): string {
   const f = { ...filters, ...change };
   const query = new URLSearchParams();
+  if (f.kind) query.set("kind", f.kind);
   if (f.status) query.set("status", f.status);
   if (f.from) query.set("from", f.from);
   if (f.to) query.set("to", f.to);

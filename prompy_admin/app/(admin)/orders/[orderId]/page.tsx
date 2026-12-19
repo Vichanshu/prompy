@@ -23,7 +23,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const query = await searchParams;
   const notice = messageFor(query.notice, ORDER_NOTICES);
   const error = messageFor(query.error, STAFF_ERRORS);
-  const parts = await orderParts(orderId);
+  const parts = await orderParts(orderId, order.kind);
+  const purchase = order.kind === "purchase";
   const revocable = can(staff.role, "commerce.revoke") && !!order.entitlementId
     && canRevoke({ status: order.entitlementStatus, buyerId: order.buyerId }, staff.prompyUserId);
 
@@ -31,7 +32,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     <section className="page review">
       <p><Link href="/orders" className="link-button">Back to orders</Link></p>
       <span className="eyebrow">ORDER · {orderStatusLabel(order.status).toUpperCase()}</span>
-      <h1>{order.promptTitle || order.promptSlug}</h1>
+      <h1>{purchase ? order.promptTitle || order.promptSlug : "Wallet top-up"}</h1>
       <p className="muted">
         {formatMoney(order.amountMinor, order.currency)} · created {formatDateTime(order.createdAt)}{order.paidAt ? ` · paid ${formatDateTime(order.paidAt)}` : ""}
       </p>
@@ -41,7 +42,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <h2>The order</h2>
       <ul className="plain-list">
         <li>Buyer: {order.buyerId ? <Link href={`/users/${order.buyerId}`}>{order.buyerHandle ? `@${order.buyerHandle}` : "member page"}</Link> : "the account was deleted"}</li>
-        <li>Prompt: <Link href={`/prompts/${order.promptId}`}>{order.promptTitle || order.promptSlug}</Link> · version {order.revisionVersion} was bought</li>
+        {purchase ? <li>Prompt: <Link href={`/prompts/${order.promptId}`}>{order.promptTitle || order.promptSlug}</Link> · version {order.revisionVersion} was bought</li> : null}
         <li>Status: {orderStatusLabel(order.status)}</li>
         <li>Gateway: {order.provider} · order id <span className="break">{order.providerOrderId ?? "none yet"}</span></li>
       </ul>
@@ -65,35 +66,37 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         </div>
       ) : <p className="muted">No payment attempt has been recorded for this order.</p>}
 
-      <h2>Refunds</h2>
-      {parts.refunds.length ? (
-        <ul className="plain-list">
-          {parts.refunds.map((r) => <li key={r.refundId} className="break">{formatMoney(r.amountMinor, order.currency)} · {r.status} · {formatDateTime(r.createdAt)} · {r.providerRefundId}{r.reason ? ` · ${r.reason}` : ""}</li>)}
-        </ul>
-      ) : <p className="muted">None. Prompy does not issue refunds; any shown here were made at the gateway.</p>}
+      {purchase ? (<>
+        <h2>Refunds</h2>
+        {parts.refunds.length ? (
+          <ul className="plain-list">
+            {parts.refunds.map((r) => <li key={r.refundId} className="break">{formatMoney(r.amountMinor, order.currency)} · {r.status} · {formatDateTime(r.createdAt)} · {r.providerRefundId}{r.reason ? ` · ${r.reason}` : ""}</li>)}
+          </ul>
+        ) : <p className="muted">None. Prompy does not issue refunds; any shown here were made at the gateway.</p>}
 
-      <h2>Access</h2>
-      <p>
-        {entitlementLabel(order.entitlementStatus)}
-        {order.grantedAt ? ` · granted ${formatDateTime(order.grantedAt)}` : ""}
-        {order.revokedAt ? ` · revoked ${formatDateTime(order.revokedAt)} (${revokeReasonLabel(order.revokeReason)})` : ""}
-      </p>
-      {!order.entitlementId ? <p className="muted">No access was granted: access starts only when the order is paid.</p> : null}
-      {revocable && order.entitlementUpdatedAt ? (
-        <p><Link href={`/orders/${order.orderId}/revoke`} className="link-button">Revoke access…</Link></p>
-      ) : null}
-      {order.entitlementStatus === "active" && order.buyerId === staff.prompyUserId ? <p className="muted">This is your own purchase; another admin has to handle it.</p> : null}
+        <h2>Access</h2>
+        <p>
+          {entitlementLabel(order.entitlementStatus)}
+          {order.grantedAt ? ` · granted ${formatDateTime(order.grantedAt)}` : ""}
+          {order.revokedAt ? ` · revoked ${formatDateTime(order.revokedAt)} (${revokeReasonLabel(order.revokeReason)})` : ""}
+        </p>
+        {!order.entitlementId ? <p className="muted">No access was granted: access starts only when the order is paid.</p> : null}
+        {revocable && order.entitlementUpdatedAt ? (
+          <p><Link href={`/orders/${order.orderId}/revoke`} className="link-button">Revoke access…</Link></p>
+        ) : null}
+        {order.entitlementStatus === "active" && order.buyerId === staff.prompyUserId ? <p className="muted">This is your own purchase; another admin has to handle it.</p> : null}
 
-      <h2>Webhook events for this order</h2>
-      {parts.webhooks.length ? (
-        <ul className="plain-list">
-          {parts.webhooks.map((w) => <li key={w.eventRowId} className="break">{w.eventType} · {w.status} · received {formatDateTime(w.receivedAt)}{w.processedAt ? ` · processed ${formatDateTime(w.processedAt)}` : ""}{w.error ? ` · ${w.error}` : ""}</li>)}
-        </ul>
-      ) : <p className="muted">No webhook event mentions this order.</p>}
-      <p className="muted">Only the type, status and time are shown; the event contents are never displayed.</p>
+        <h2>Webhook events for this order</h2>
+        {parts.webhooks.length ? (
+          <ul className="plain-list">
+            {parts.webhooks.map((w) => <li key={w.eventRowId} className="break">{w.eventType} · {w.status} · received {formatDateTime(w.receivedAt)}{w.processedAt ? ` · processed ${formatDateTime(w.processedAt)}` : ""}{w.error ? ` · ${w.error}` : ""}</li>)}
+          </ul>
+        ) : <p className="muted">No webhook event mentions this order.</p>}
+        <p className="muted">Only the type, status and time are shown; the event contents are never displayed.</p>
 
-      <h2>Audit trail</h2>
-      {order.entitlementId ? <p><Link href={auditHref("entitlement", order.entitlementId)}>Actions staff took on this access</Link></p> : <p className="muted">Nothing to show: no access was granted.</p>}
+        <h2>Audit trail</h2>
+        {order.entitlementId ? <p><Link href={auditHref("entitlement", order.entitlementId)}>Actions staff took on this access</Link></p> : <p className="muted">Nothing to show: no access was granted.</p>}
+      </>) : null}
     </section>
   );
 }

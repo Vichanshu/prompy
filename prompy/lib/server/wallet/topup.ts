@@ -57,22 +57,31 @@ export async function startTopUp(userId: string, amountMinor: unknown): Promise<
   }
 }
 
-/**
- * Records the top-up only if the wallet can hold it, counting other top-ups
- * that can still be paid. Checked before any money is taken: a payment the
- * provider accepted is always credited. The wallet lock keeps the sum steady.
- */
+const MAX_INTEGER_MINOR = 2_147_483_647;
+const configuredLimit = process.env.WALLET_MAX_BALANCE_MINOR?.trim();
+const maxBalanceMinor = configuredLimit && /^\d+$/.test(configuredLimit) &&
+  Number(configuredLimit) > 0 && Number(configuredLimit) <= MAX_INTEGER_MINOR
+  ? Number(configuredLimit) : topUpPolicy.maxBalanceMinor;
+
+/** Reserve space before sending the buyer to the gateway, under the same lock as credits. */
 async function createWithinLimit(userId: string, amountMinor: number, provider: string) {
   return db.$transaction(async (tx) => {
     const wallet = await lockWallet(tx, userId);
-    const payable = await tx.walletTopUp.aggregate({
-      where: { userId, paidAt: null, createdAt: { gt: new Date(Date.now() - paymentPolicy.orderTtlMinutes * 60_000) } },
-      _sum: { amountMinor: true },
-    });
-    if (Math.max(0, wallet.spendMinor) + (payable._sum.amountMinor ?? 0) + amountMinor > topUpPolicy.maxBalanceMinor) {
+    const cutoff = new Date(Date.now() - paymentPolicy.orderTtlMinutes * 60_000);
+    const [reserved] = await tx.$queryRaw<{ open_minor: bigint; unreconciled_minor: bigint }[]>`
+      SELECT coalesce(sum("amount_minor") FILTER (WHERE "created_at" > ${cutoff}), 0) AS "open_minor",
+             coalesce(sum("amount_minor"), 0) AS "unreconciled_minor"
+        FROM "wallet_topup" WHERE "user_id" = ${userId} AND "paid_at" IS NULL`;
+    const projected = BigInt(Math.max(0, wallet.spendMinor) + amountMinor);
+    // Local expiry stops checkout but doesn't prove the provider never took the money.
+    // Reserve storage for every unrecorded capture, even after the session expires.
+    if (projected + reserved.unreconciled_minor > BigInt(MAX_INTEGER_MINOR)) {
+      throw new HttpError(409, "This wallet cannot accept another top-up while earlier payments may still be confirmed.");
+    }
+    if (projected + reserved.open_minor > BigInt(maxBalanceMinor)) {
       throw new HttpError(
         409,
-        `A wallet can hold up to ₹${topUpPolicy.maxBalanceMinor / 100} of added money, including payments still open.`,
+        `A wallet can hold up to ₹${maxBalanceMinor / 100} of added money, including payments still open.`,
       );
     }
     return tx.walletTopUp.create({

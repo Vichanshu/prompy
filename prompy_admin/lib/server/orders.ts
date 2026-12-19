@@ -19,6 +19,7 @@ const str = (value: unknown): string | null => (value == null ? null : String(va
 /** The WHERE conditions for the filters, leaving the status out when asked (for the per-status counts). */
 function conditions(f: OrderFilters, withStatus: boolean): Prisma.Sql[] {
   const where: Prisma.Sql[] = [];
+  if (f.kind) where.push(Prisma.sql`"kind" = ${f.kind}`);
   if (withStatus && f.status) where.push(Prisma.sql`"status"::text = ${f.status}`);
   if (f.from) where.push(Prisma.sql`"created_at" >= (${f.from}::date)::timestamp AT TIME ZONE 'UTC'`);
   if (f.to) where.push(Prisma.sql`"created_at" < ((${f.to}::date + 1)::timestamp AT TIME ZONE 'UTC')`);
@@ -31,15 +32,15 @@ function conditions(f: OrderFilters, withStatus: boolean): Prisma.Sql[] {
 const whereSql = (where: Prisma.Sql[]) => (where.length ? Prisma.sql`WHERE ${Prisma.join(where, " AND ")}` : Prisma.empty);
 
 export type OrderRow = {
-  orderId: string; buyerId: string | null; buyerHandle: string | null; promptId: string; promptSlug: string; promptTitle: string | null;
+  orderId: string; buyerId: string | null; buyerHandle: string | null; kind: "purchase" | "topup"; promptId: string | null; promptSlug: string | null; promptTitle: string | null;
   amountMinor: number; currency: string; status: string; providerOrderId: string | null; paidAt: Date | null; createdAt: Date; entitlementStatus: string | null;
 };
 const toRow = (r: Row): OrderRow => ({
-  orderId: String(r.order_id), buyerId: str(r.buyer_id), buyerHandle: str(r.buyer_handle), promptId: String(r.prompt_id), promptSlug: String(r.prompt_slug),
+  orderId: String(r.order_id), buyerId: str(r.buyer_id), buyerHandle: str(r.buyer_handle), kind: r.kind === "topup" ? "topup" : "purchase", promptId: str(r.prompt_id), promptSlug: str(r.prompt_slug),
   promptTitle: str(r.prompt_title), amountMinor: n(r.amount_minor), currency: String(r.currency), status: String(r.status), providerOrderId: str(r.provider_order_id),
   paidAt: (r.paid_at as Date | null) ?? null, createdAt: r.created_at as Date, entitlementStatus: str(r.entitlement_status),
 });
-const ORDER_COLUMNS = Prisma.sql`"order_id", "buyer_id", "buyer_handle", "prompt_id", "prompt_slug", "prompt_title", "amount_minor", "currency", "status"::text AS "status",
+const ORDER_COLUMNS = Prisma.sql`"kind", "order_id", "buyer_id", "buyer_handle", "prompt_id", "prompt_slug", "prompt_title", "amount_minor", "currency", "status"::text AS "status",
   "provider_order_id", "paid_at", "created_at", "entitlement_status"::text AS "entitlement_status"`;
 
 /** One page of orders, newest first. `more` says whether another page follows. */
@@ -64,7 +65,7 @@ export async function anyOrders(): Promise<boolean> {
 }
 
 export type OrderDetail = OrderRow & {
-  provider: string; revisionId: string; revisionVersion: number; entitlementId: string | null; grantedAt: Date | null; revokedAt: Date | null; revokeReason: string | null;
+  provider: string; revisionId: string | null; revisionVersion: number | null; entitlementId: string | null; grantedAt: Date | null; revokedAt: Date | null; revokeReason: string | null;
   entitlementUpdatedAt: Date | null; paymentCount: number;
 };
 export async function getOrder(orderId: string): Promise<OrderDetail | null> {
@@ -75,7 +76,7 @@ export async function getOrder(orderId: string): Promise<OrderDetail | null> {
   const r = rows[0];
   if (!r) return null;
   return {
-    ...toRow(r), provider: String(r.provider), revisionId: String(r.revision_id), revisionVersion: n(r.revision_version), entitlementId: str(r.entitlement_id),
+    ...toRow(r), provider: String(r.provider), revisionId: str(r.revision_id), revisionVersion: r.revision_version == null ? null : n(r.revision_version), entitlementId: str(r.entitlement_id),
     grantedAt: (r.granted_at as Date | null) ?? null, revokedAt: (r.revoked_at as Date | null) ?? null, revokeReason: str(r.revoke_reason),
     entitlementUpdatedAt: (r.entitlement_updated_at as Date | null) ?? null, paymentCount: n(r.payment_count),
   };
@@ -86,15 +87,15 @@ export type RefundRow = { refundId: string; providerRefundId: string; amountMino
 export type WebhookRow = { eventRowId: string; provider: string; eventType: string; status: string; error: string | null; receivedAt: Date; processedAt: Date | null };
 
 /** The payments, refunds and webhook events of one order (newest webhook events first, at most 20). */
-export async function orderParts(orderId: string): Promise<{ payments: PaymentRow[]; refunds: RefundRow[]; webhooks: WebhookRow[] }> {
+export async function orderParts(orderId: string, kind: OrderRow["kind"] = "purchase"): Promise<{ payments: PaymentRow[]; refunds: RefundRow[]; webhooks: WebhookRow[] }> {
   const [payments, refunds, webhooks] = await Promise.all([
     db.$queryRaw<Row[]>`
       SELECT "payment_id", "provider_payment_id", "status"::text AS "status", "amount_minor", "currency", "method", "error_code", "captured_at", "created_at", "refunded_minor"
-        FROM "admin_payment_log" WHERE "order_id" = ${orderId}::uuid ORDER BY "created_at", "payment_id"`,
-    db.$queryRaw<Row[]>`
+        FROM "admin_payment_log" WHERE "kind" = ${kind} AND "order_id" = ${orderId}::uuid ORDER BY "created_at", "payment_id"`,
+    kind === "topup" ? [] : db.$queryRaw<Row[]>`
       SELECT "refund_id", "provider_refund_id", "amount_minor", "status"::text AS "status", "reason", "created_at"
         FROM "admin_refund_log" WHERE "order_id" = ${orderId}::uuid ORDER BY "created_at", "refund_id"`,
-    db.$queryRaw<Row[]>`
+    kind === "topup" ? [] : db.$queryRaw<Row[]>`
       SELECT "event_row_id", "provider", "event_type", "status", "error", "received_at", "processed_at"
         FROM "admin_order_webhooks" WHERE "order_id" = ${orderId}::uuid ORDER BY "received_at" DESC, "event_row_id" DESC LIMIT 20`,
   ]);
@@ -132,15 +133,15 @@ export type OrderTiles = { total: number; byStatus: Record<string, number>; paid
 /** The overview's orders and revenue numbers, counted from the order view on each load. `since` starts the recent window. */
 export async function orderTiles(since: Date): Promise<OrderTiles> {
   const [statuses, money, access] = await Promise.all([
-    db.$queryRaw<{ status: string; n: number }[]>`SELECT "status"::text AS "status", count(*)::int AS n FROM "admin_order_overview" GROUP BY 1`,
+    db.$queryRaw<{ status: string; n: number }[]>`SELECT "status"::text AS "status", count(*)::int AS n FROM "admin_order_overview" WHERE "kind" = 'purchase' GROUP BY 1`,
     db.$queryRaw<{ currency: string; all_minor: number; recent_minor: number; recent_n: number }[]>`
       SELECT "currency", coalesce(sum("amount_minor"), 0)::bigint AS all_minor,
              coalesce(sum("amount_minor") FILTER (WHERE "paid_at" >= ${since}), 0)::bigint AS recent_minor,
              (count(*) FILTER (WHERE "paid_at" >= ${since}))::int AS recent_n
-        FROM "admin_order_overview" WHERE "status"::text = 'paid' GROUP BY 1 ORDER BY 1`,
+        FROM "admin_order_overview" WHERE "kind" = 'purchase' AND "status" = 'paid' GROUP BY 1 ORDER BY 1`,
     db.$queryRaw<{ active: number; revoked: number }[]>`
       SELECT (count(*) FILTER (WHERE "entitlement_status"::text = 'active'))::int AS active, (count(*) FILTER (WHERE "entitlement_status"::text = 'revoked'))::int AS revoked
-        FROM "admin_order_overview"`,
+        FROM "admin_order_overview" WHERE "kind" = 'purchase'`,
   ]);
   const byStatus = Object.fromEntries(statuses.map((r) => [r.status, r.n]));
   return {
