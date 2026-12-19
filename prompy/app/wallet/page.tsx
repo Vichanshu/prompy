@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { PayoutForm } from "@/components/wallet/payout-form";
 import { TopUpForm } from "@/components/wallet/top-up-form";
+import { WithdrawForm } from "@/components/wallet/withdraw-form";
 import { requireSession } from "@/lib/auth/session";
 import { formatPrice } from "@/lib/config";
 import { getActivePayments } from "@/lib/payments/registry";
@@ -9,6 +10,8 @@ import { recentEntries } from "@/lib/server/wallet/history";
 import { getBalances } from "@/lib/server/wallet/ledger";
 import { getPayoutSummary } from "@/lib/server/wallet/payout";
 import { payoutKey } from "@/lib/server/wallet/payout-crypto";
+import { getWithdrawalState } from "@/lib/server/wallet/withdrawals";
+import { payoutPolicy } from "@/lib/wallet/payout";
 
 export const metadata: Metadata = { title: "Wallet", robots: { index: false } };
 
@@ -25,10 +28,11 @@ const KIND_LABELS: Record<string, string> = {
 export default async function WalletPage() {
   await connection();
   const session = await requireSession("/wallet");
-  const [balances, entries, payout] = await Promise.all([
+  const [balances, entries, payout, withdrawals] = await Promise.all([
     getBalances(session.user.id),
     recentEntries(session.user.id),
     getPayoutSummary(session.user.id),
+    getWithdrawalState(session.user.id),
   ]);
   // Asked for only once there is something to withdraw.
   const showPayout = payoutKey() !== null && (balances.earningsMinor > 0 || payout !== null);
@@ -48,8 +52,32 @@ export default async function WalletPage() {
       {showPayout && (
         <>
           <h2>Payout details</h2>
-          <p>Where your earnings are sent. Withdrawals are not open yet.</p>
+          <p>Where your earnings are sent.</p>
           <PayoutForm saved={payout?.masked ?? null} />
+        </>
+      )}
+      {(payout !== null || withdrawals.requests.length > 0) && (
+        <>
+          <h2>Withdraw</h2>
+          <p>
+            Available now: {formatPrice(withdrawals.availableMinor)}. Money from a sale can be withdrawn after{" "}
+            {payoutPolicy.earningsHoldDays} days.
+          </p>
+          {withdrawals.open ? (
+            <p>Your request is being handled.</p>
+          ) : payout && withdrawals.availableMinor >= payoutPolicy.minWithdrawalMinor ? (
+            <WithdrawForm availableMinor={withdrawals.availableMinor} />
+          ) : (
+            <p>The smallest withdrawal is {formatPrice(payoutPolicy.minWithdrawalMinor)}.</p>
+          )}
+          <ul>
+            {withdrawals.requests.map((request) => (
+              <li key={request.id}>
+                {day.format(request.requestedAt)}: {formatPrice(request.amountMinor)}, {request.status}
+                {request.rejectReason ? ` (${request.rejectReason})` : ""}
+              </li>
+            ))}
+          </ul>
         </>
       )}
       <h2>Recent activity</h2>

@@ -329,15 +329,19 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   prompts, or 5 approved public free prompts (`PAID_MIN_STARS`,
   `PAID_MIN_PROMPTS`). Checked when a price is first set and at submission; a
   prompt already sold as paid can still be updated.
-- **Payout details (#89).** `payout_detail`: one row per creator, AES-256-GCM
-  sealed values (`PAYOUT_ENCRYPTION_KEY`, owner id bound in) plus a masked
-  summary. `PUT /api/me/wallet/payout-details`; the form shows on `/wallet` once
-  there are earnings. Needs a sign-in under an hour old, 5 saves a day; the
-  48-hour wait after a change is enforced with withdrawals (#90).
-- Not built yet: withdrawals and their
-  admin screens (#89, #90, #93).
-- Database URLs use `sslmode=verify-full` (same security as `require` today, and
-  it stops the `pg` warning).
+- **Payout details (#89).** `payout_detail`: one row per creator, sealed with
+  the app's `PAYOUT_PUBLIC_KEY` (AES-256-GCM key wrapped by RSA-OAEP, owner id
+  bound in) plus a masked summary. The app cannot read it back; only the admin
+  website has `PAYOUT_PRIVATE_KEY`. `PUT /api/me/wallet/payout-details`: needs
+  earnings for a first save, a sign-in under an hour old, 5 saves a day.
+- **Withdrawals (#90).** `withdrawal`; `POST /api/me/wallet/withdrawals` holds the
+  amount with a `withdrawal_hold` entry. Minimum Rs 100, sales wait 7 days, debt
+  from reversed payments is subtracted, one open request, 48 hours after details
+  are replaced.
+- **Admin (#93).** `/withdrawals` (queue, request, payout details),
+  `/users/:id/wallet`, `/orders/topups`, eligibility on the user page. Staff act
+  through `prompy_admin_approve_|reject_|pay_withdrawal` and
+  `prompy_admin_reveal_payout`, all audited.
 
 ## Admin website (separate)
 

@@ -291,3 +291,10 @@ The bulk dismiss writes one entry for the whole batch, so it marks `ownPrompt` i
 `20261219030000_admin_self_review_fixes`), and only when a report it actually dismissed is about a prompt the
 actor owns.
 
+## Withdrawals and wallets (issues #90, #93, migration `20261219050000_withdrawals`)
+
+Views: `admin_withdrawal_overview`, `admin_wallet_overview`, `admin_wallet_entries`,
+`admin_topup_log`, `admin_creator_eligibility`. Functions (admins only):
+`prompy_admin_approve_withdrawal`, `prompy_admin_reject_withdrawal`,
+`prompy_admin_pay_withdrawal`, `prompy_admin_reveal_payout` (returns the sealed
+value and writes an audit entry each time).

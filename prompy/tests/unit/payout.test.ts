@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
 import { describe, it } from "node:test";
-import { open, payoutKey, seal } from "@/lib/server/wallet/payout-crypto";
-import { checkPayoutDetails, maskPayout } from "@/lib/wallet/payout";
+import { payoutKey, seal } from "@/lib/server/wallet/payout-crypto";
+import { openSealed, testKeys } from "../support/payout-keys";
+import { checkPayoutDetails, maskPayout, withdrawableMinor } from "@/lib/wallet/payout";
 
 const bank = { method: "bank", holderName: "  Asha   Rao ", phone: "+91 98765 43210", accountNumber: "1234 5678 9012", ifsc: "hdfc0001234" };
 
@@ -17,6 +17,10 @@ describe("payout details", () => {
     assert.equal(maskPayout(upi.details), "UPI as•••@okhdfc");
   });
 
+  it("hides part of a very short UPI name", () => {
+    assert.equal(maskPayout({ method: "upi", holderName: "Al", phone: "9876543210", upiId: "ab@okhdfc" }), "UPI a•••@okhdfc");
+  });
+
   it("refuses bad values", () => {
     for (const patch of [{ holderName: "A" }, { phone: "12345" }, { accountNumber: "12ab" }, { ifsc: "HDFC1001234" }, { method: "cash" }]) {
       assert.equal(checkPayoutDetails({ ...bank, ...patch }).ok, false, JSON.stringify(patch));
@@ -24,14 +28,20 @@ describe("payout details", () => {
     assert.equal(checkPayoutDetails(null).ok, false);
   });
 
-  it("opens only with the same key and owner", () => {
-    const key = randomBytes(32);
-    const sealed = seal("secret", "user-a", key);
-    assert.equal(open(sealed, "user-a", key), "secret");
+  it("seals so only the private key and the same owner open it", () => {
+    const keys = testKeys();
+    const sealed = seal("secret", "user-a", payoutKey(keys.publicKey)!);
+    assert.equal(openSealed(sealed, "user-a", keys.privateKey), "secret");
     assert.ok(!sealed.includes("secret"));
-    assert.throws(() => open(sealed, "user-b", key));
-    assert.throws(() => open(sealed, "user-a", randomBytes(32)));
+    assert.throws(() => openSealed(sealed, "user-b", keys.privateKey));
+    assert.throws(() => openSealed(sealed, "user-a", testKeys().privateKey));
     assert.equal(payoutKey("short"), null);
     assert.equal(payoutKey(""), null);
+  });
+
+  it("holds back recent sales and anything owed", () => {
+    assert.equal(withdrawableMinor({ earningsMinor: 50_000, spendMinor: 0, recentSalesMinor: 20_000 }), 30_000);
+    assert.equal(withdrawableMinor({ earningsMinor: 50_000, spendMinor: -15_000, recentSalesMinor: 0 }), 35_000);
+    assert.equal(withdrawableMinor({ earningsMinor: 10_000, spendMinor: 500, recentSalesMinor: 20_000 }), 0);
   });
 });

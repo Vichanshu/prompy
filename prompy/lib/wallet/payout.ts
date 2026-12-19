@@ -9,6 +9,10 @@ export const payoutPolicy = {
   /** After a change, withdrawals wait this long (enforced with withdrawals, #90). */
   changeWaitHours: 48,
   savesPerDay: 5,
+  /** The smallest withdrawal. */
+  minWithdrawalMinor: 10_000,
+  /** Money from a sale can be withdrawn after this many days, to cover disputes. */
+  earningsHoldDays: 7,
 } as const;
 
 export type PayoutDetails = { holderName: string; phone: string } & (
@@ -51,5 +55,14 @@ export function maskPayout(details: PayoutDetails): string {
     return `Bank account ending ${details.accountNumber.slice(-4)}, IFSC ${details.ifsc}`;
   }
   const [name = "", bank = ""] = details.upiId.split("@");
-  return `UPI ${name.slice(0, 2)}•••@${bank}`;
+  // At least one character of the name stays hidden, however short it is.
+  return `UPI ${name.slice(0, Math.min(2, name.length - 1))}•••@${bank}`;
+}
+
+/**
+ * What may be withdrawn now: earnings, less sales still inside the hold period,
+ * less anything owed after a reversed payment (a negative added-money balance).
+ */
+export function withdrawableMinor(input: { earningsMinor: number; spendMinor: number; recentSalesMinor: number }): number {
+  return Math.max(0, input.earningsMinor - input.recentSalesMinor - Math.max(0, -input.spendMinor));
 }

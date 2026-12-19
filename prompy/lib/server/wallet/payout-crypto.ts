@@ -1,31 +1,30 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { constants, createCipheriv, createPublicKey, publicEncrypt, randomBytes, type KeyObject } from "node:crypto";
 
 /**
- * AES-256-GCM for payout details. The key is PAYOUT_ENCRYPTION_KEY (32 bytes,
- * base64) and never leaves the server. The owner's id is bound into each value,
- * so a sealed value copied to another user does not open.
+ * Payout details are sealed with a public key: a fresh AES-256-GCM key per
+ * value, itself wrapped with RSA-OAEP. Only the admin website holds the private
+ * key, so this app cannot read what it stored. The owner's id is bound into
+ * each value, so a sealed value copied to another user does not open.
  */
 
-export function payoutKey(value = process.env.PAYOUT_ENCRYPTION_KEY): Buffer | null {
-  if (!value) return null;
-  const key = Buffer.from(value.trim(), "base64");
-  return key.length === 32 ? key : null;
+/** PAYOUT_PUBLIC_KEY: base64 of a DER (SPKI) RSA public key of 2048 bits or more. */
+export function payoutKey(value = process.env.PAYOUT_PUBLIC_KEY): KeyObject | null {
+  if (!value?.trim()) return null;
+  try {
+    const key = createPublicKey({ key: Buffer.from(value.trim(), "base64"), format: "der", type: "spki" });
+    return key.asymmetricKeyType === "rsa" && (key.asymmetricKeyDetails?.modulusLength ?? 0) >= 2048 ? key : null;
+  } catch {
+    return null;
+  }
 }
 
-export function seal(plain: string, ownerId: string, key: Buffer): string {
+export function seal(plain: string, ownerId: string, key: KeyObject): string {
+  const secret = randomBytes(32);
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const cipher = createCipheriv("aes-256-gcm", secret, iv);
   cipher.setAAD(Buffer.from(ownerId));
   const body = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
-  return ["v1", iv, cipher.getAuthTag(), body].map((part) => (typeof part === "string" ? part : part.toString("base64"))).join(".");
-}
-
-export function open(sealed: string, ownerId: string, key: Buffer): string {
-  const [version, iv, tag, body] = sealed.split(".");
-  if (version !== "v1" || !iv || !tag || body === undefined) throw new Error("Unreadable payout details.");
-  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64"), { authTagLength: 16 });
-  decipher.setAAD(Buffer.from(ownerId));
-  decipher.setAuthTag(Buffer.from(tag, "base64"));
-  return Buffer.concat([decipher.update(Buffer.from(body, "base64")), decipher.final()]).toString("utf8");
+  const wrapped = publicEncrypt({ key, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: "sha256" }, secret);
+  return ["v1", wrapped, iv, cipher.getAuthTag(), body].map((part) => (typeof part === "string" ? part : part.toString("base64"))).join(".");
 }

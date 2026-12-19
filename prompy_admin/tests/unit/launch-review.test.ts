@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -9,7 +10,7 @@ import { PERMISSIONS } from "@/lib/auth/permissions";
  * The launch review (issue #58) kept as tests. These read the source on purpose: a new page or action
  * that skips a check fails here, so the review does not go stale after launch.
  */
-const root = new URL("../../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 function walk(dir: string, match: RegExp, out: string[] = []): string[] {

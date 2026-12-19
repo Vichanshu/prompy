@@ -16,6 +16,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/prompts", label: "Prompts", icon: "prompts", permission: "prompt.view" },
   { href: "/users", label: "Users", icon: "users", permission: "user.view" },
   { href: "/orders", label: "Orders", icon: "orders", permission: "commerce.view" },
+  { href: "/withdrawals", label: "Withdrawals", icon: "orders", permission: "wallet.view" },
   { href: "/hubs", label: "Hubs", icon: "hubs", permission: "taxonomy.manage" },
   { href: "/tags", label: "Tags", icon: "tags", permission: "taxonomy.manage" },
   { href: "/search", label: "Search index", icon: "search", permission: "search.operate" },

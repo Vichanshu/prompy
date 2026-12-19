@@ -26,7 +26,11 @@ export function PayoutForm({ saved }: { saved: string | null }) {
         inputMode={inputMode}
         autoComplete="off"
         value={values[name]}
-        onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))}
+        required
+        onChange={(event) => {
+          setError("");
+          setValues((current) => ({ ...current, [name]: event.target.value }));
+        }}
       />
     </>
   );
@@ -81,10 +85,14 @@ export function PayoutForm({ saved }: { saved: string | null }) {
 
   return (
     <form className="pay-box" onSubmit={submit} noValidate>
+      <fieldset className="editor-fieldset" disabled={busy}>
       <div role="radiogroup" aria-label="Payout method">
         {(["bank", "upi"] as const).map((choice) => (
           <label key={choice}>
-            <input type="radio" name="payout-method" checked={method === choice} onChange={() => setMethod(choice)} />{" "}
+            <input type="radio" name="payout-method" checked={method === choice} onChange={() => {
+              setError("");
+              setMethod(choice);
+            }} />{" "}
             {choice === "bank" ? "Bank account" : "UPI"}
           </label>
         ))}
@@ -100,6 +108,7 @@ export function PayoutForm({ saved }: { saved: string | null }) {
       ) : (
         field("upiId", "UPI ID")
       )}
+      </fieldset>
       <button type="submit" className="button button-dark" aria-busy={busy}>
         {busy ? "Saving…" : "Save payout details"}
       </button>

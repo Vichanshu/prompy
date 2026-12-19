@@ -28,7 +28,11 @@ export async function savePayoutDetails(userId: string, signedInAt: Date, input:
 
   return db.$transaction(async (tx) => {
     // The wallet lock serialises saves, so the daily count holds.
-    await lockWallet(tx, userId);
+    const wallet = await lockWallet(tx, userId);
+    // Nothing to collect until there is something to pay; saved details can still be changed.
+    if (wallet.earningsMinor <= 0 && !(await tx.payoutDetail.count({ where: { userId } }))) {
+      throw new HttpError(409, "Payout details are asked for once you have earnings.");
+    }
     const window = `payout:${userId}`;
     if ((await readWindow(window, DAY_SECONDS, tx)) >= payoutPolicy.savesPerDay) {
       throw new HttpError(429, "You changed your payout details too often. Try again tomorrow.");
@@ -37,7 +41,7 @@ export async function savePayoutDetails(userId: string, signedInAt: Date, input:
     return tx.payoutDetail.upsert({
       where: { userId },
       create: { userId, ...data },
-      update: { ...data, changedAt: new Date() },
+      update: { ...data, changedAt: new Date(), replacedAt: new Date() },
       select: { masked: true, changedAt: true },
     });
   }, PAYMENT_TX);
