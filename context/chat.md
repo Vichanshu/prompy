@@ -686,3 +686,8 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - Owner changed the plan: a wallet that users top up and buy with; only sales earnings can be withdrawn; paid listings limited to eligible creators; payout details taken at first withdrawal; withdrawals paid by hand (no gateway split or payouts). Owner approved the plan (issue #92) and the PR 75 follow-up migration was applied to the main Neon branch.
 - Started the wallet ledger (issue #85).
 - Owner asked for the admin website side of withdrawals: added issue #93 and admin sections on issues #86 to #90. Then asked for `context/` to be audited for both apps; wallet rules, product spec, admin plan and migration notes were added.
+- CodeRabbit's review of PR 84 (#57) was checked and its seven comments fixed on branch
+  `admin-security-fixes`: the Security page text, the alert cooldown and its concurrency, banned
+  admins as alert recipients, the address-cluster cutoff, the overview burst tile and the revoke
+  function's target role. The last one is a new migration `20261219010000_admin_security_fixes`,
+  on the test branch only until the owner approves it for production.

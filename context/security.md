@@ -410,3 +410,7 @@ change avoids it. Keep doing that in plans.
       is sent only when email is configured, at most once per person per hour, to other active
       admins, with no address, IP or password in it. Staff sign-in records are deleted after 180
       days by the daily job (`prompy_admin_purge_auth_events`, owner only, never below 30 days).
+- [ ] **Security page review fixes** (issue #57, after review). The lockout email goes only to logins
+      that pass the normal access rules (a banned admin is excluded), once per person per hour, from
+      the request whose own lock event came first. `prompy_admin_revoke_staff_sessions` refuses a
+      target who no longer holds a reviewer or admin role, even if a login row remains.
