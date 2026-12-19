@@ -47,7 +47,7 @@ async function prompt(label: string) {
 }
 
 /** An order made the way checkout and the webhook do: created, optionally attempted, captured payment, paid, entitlement. */
-async function order(label: string, buyer: string, promptLabel: string, status: (typeof ORDER_STATUSES)[number], amount = 49900) {
+async function order(label: string, buyer: string, promptLabel: string, status: (typeof ORDER_STATUSES)[number], amount = 49900, paidDaysAgo = 0) {
   const extras = orderExtras ? `, "fee_bps", "platform_fee_minor", "creator_earnings_minor"` : "";
   const extraValues = orderExtras ? `, 0, 0, ${amount}` : "";
   const id = (await pool.query(
@@ -62,7 +62,8 @@ async function order(label: string, buyer: string, promptLabel: string, status: 
     await pool.query(
       `INSERT INTO "payment" ("id", "order_id", ${paymentProvider ? `"provider", ` : ""}"provider_payment_id", "status", "amount_minor", "currency", "method", "captured_at", "updated_at")
        VALUES (uuidv7(), $1, ${paymentProvider ? `'test', ` : ""}$2, 'captured', $3, 'INR', 'upi', now(), now())`, [id, `${tag}-pay-${label}`, amount]);
-    await pool.query(`UPDATE "purchase_order" SET "status" = 'paid', "paid_at" = now() WHERE "id" = $1`, [id]);
+    // paid_at is fixed once an order is paid, so an older payment date is set at the moment it becomes paid.
+    await pool.query(`UPDATE "purchase_order" SET "status" = 'paid', "paid_at" = now() - ($2 || ' days')::interval WHERE "id" = $1`, [id, String(paidDaysAgo)]);
     E[label] = (await pool.query(
       `INSERT INTO "entitlement" ("id", "buyer_id", "prompt_id", "revision_id", "order_id", "updated_at") VALUES (uuidv7(), $1, $2, $3, $4, now()) RETURNING "id"`,
       [buyer, P[promptLabel], REV[promptLabel], id])).rows[0].id as string;
@@ -170,6 +171,46 @@ describe("lists", () => {
   });
   it("says whether any order exists", async () => {
     assert.equal(await orders.anyOrders(), true);
+  });
+});
+
+describe("the payment window", () => {
+  it("the paid-since list agrees with the overview tile on the same paid_at boundary", async () => {
+    // paid3 was created 30 days ago but paid just now; another order is created now but was paid 40 days ago.
+    await order("oldpaid", U.b3, "p2", "paid", 7700, 40);
+    const since = new Date(Date.now() - 29 * 86_400_000);
+    const sinceDay = since.toISOString().slice(0, 10);
+    const start = new Date(`${sinceDay}T00:00:00.000Z`);
+    const tiles = await orders.orderTiles(start);
+    const everything: Awaited<ReturnType<typeof orders.listOrders>>["rows"] = [];
+    for (let offset = 0, guard = 0; guard < 400; guard += 1) {
+      const page = await orders.listOrders({ ...filters({ status: "paid", paidFrom: sinceDay }), offset });
+      everything.push(...page.rows);
+      if (!page.more) break;
+      offset += page.rows.length;
+    }
+    assert.equal(everything.length, tiles.paid30);
+    assert.ok(everything.every((r) => r.paidAt && r.paidAt >= start));
+    assert.ok(!everything.some((r) => r.orderId === O.oldpaid));
+    assert.ok(everything.some((r) => r.orderId === O.paid3), "an old order paid recently is in both");
+    const lastDay = Object.fromEntries(tiles.revenue30.map((r) => [r.currency, r.amountMinor]));
+    assert.equal(everything.reduce((sum, r) => sum + r.amountMinor, 0), lastDay.INR ?? 0);
+    // Without the window the old payment is back.
+    assert.ok((await orders.listOrders(filters({ ref: `${tag}-ord-oldpaid`, status: "paid" }))).rows.length === 1);
+    assert.equal((await orders.listOrders(filters({ ref: `${tag}-ord-oldpaid`, status: "paid", paidFrom: sinceDay }))).rows.length, 0);
+  });
+  it("tabs and counts follow the window too", async () => {
+    const sinceDay = new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10);
+    const counts = await orders.statusCounts(filters({ prompt: `${tag}-p2`, paidFrom: sinceDay }));
+    assert.deepEqual(Object.keys(counts).filter((s) => s !== "paid"), []);
+  });
+  it("year zero is dropped and the edge days work, so a bad link never throws", async () => {
+    const f = filters({ from: "0000-01-01", to: "0000-12-31", paidFrom: "0000-01-01", ref: `${tag}-ord-expired` });
+    assert.deepEqual([f.from, f.to, f.paidFrom], [null, null, null]);
+    assert.equal((await orders.listOrders(f)).rows.length, 1);
+    const wide = filters({ from: "0001-01-01", to: "9999-12-31", ref: `${tag}-ord-expired` });
+    assert.equal((await orders.listOrders(wide)).rows.length, 1);
+    assert.deepEqual(Object.values(await orders.statusCounts(wide)), [1]);
   });
 });
 

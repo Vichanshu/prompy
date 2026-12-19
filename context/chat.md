@@ -651,3 +651,7 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   `purchase_order`, `payment`, `refund`, `entitlement` or `payment_webhook_event` and writes only
   the eight `admin_*` login tables. The drift check showed only the unrelated payment-gateway
   changes.
+- CodeRabbit review of PR 81 (two comments, both valid) was fixed: the overview's paid tile now
+  links to the paid list with a `paidFrom` filter that uses the same `paid_at` boundary, and the
+  Orders date filters drop year 0 (PostgreSQL has no year zero, so the page would have thrown). No
+  database change.

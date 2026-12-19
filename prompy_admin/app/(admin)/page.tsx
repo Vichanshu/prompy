@@ -7,6 +7,7 @@ import { can } from "@/lib/auth/permissions";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { MISSED_AFTER_HOURS, missedState } from "@/lib/jobs/rules";
 import { barWidth, LOGIN_METHODS, links, METHOD_LABEL, parseSamples, samplesToggle, sectionsFor, share, waitText, windowStart } from "@/lib/overview/rules";
+import { dayText } from "@/lib/labels/rules";
 import { ORDER_STATUSES, ORDER_STATUS_LABEL } from "@/lib/orders/rules";
 import { STATUS_FILTERS, STATUS_LABEL } from "@/lib/prompts/filters";
 import { requireStaff } from "@/lib/server/auth/staff";
@@ -139,7 +140,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             <>
               <div className="tiles">
                 <Tile label="Orders" value={orders.total} note="every status" href={links.orders()} />
-                <Tile label="Paid, last 30 days" value={orders.paid30} note={orders.revenue30.length ? orders.revenue30.map((r) => formatMoney(r.amountMinor, r.currency)).join(" · ") : "no revenue"} href={links.orders("paid")} />
+                <Tile label="Paid, last 30 days" value={orders.paid30} note={orders.revenue30.length ? orders.revenue30.map((r) => formatMoney(r.amountMinor, r.currency)).join(" · ") : "no revenue"} href={links.orders("paid", dayText(windowStart(now, 30)))} />
                 <Tile label="Revenue, all time" value={orders.revenueAll.length ? orders.revenueAll.map((r) => formatMoney(r.amountMinor, r.currency)).join(" · ") : "none"} note="paid orders only" href={links.orders("paid")} />
                 <Tile label="Active access" value={orders.activeAccess} note={orders.revokedAccess ? `${orders.revokedAccess} revoked` : "none revoked"} href={links.orders()} />
               </div>

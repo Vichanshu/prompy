@@ -33,15 +33,27 @@ describe("statuses", () => {
 
 describe("filters", () => {
   it("defaults to every status, no filter and the first page", () => {
-    assert.deepEqual(parseOrderFilters({}), { status: null, from: null, to: null, buyer: "", prompt: "", ref: "", offset: 0 });
+    assert.deepEqual(parseOrderFilters({}), { status: null, from: null, to: null, paidFrom: null, buyer: "", prompt: "", ref: "", offset: 0 });
   });
   it("keeps good values and drops bad ones without an error", () => {
-    const f = parseOrderFilters({ status: "paid", from: "2026-12-01", to: "2026-12-31", buyer: " alice ", prompt: "my-prompt", ref: "order_123", offset: "100" });
-    assert.deepEqual(f, { status: "paid", from: "2026-12-01", to: "2026-12-31", buyer: "alice", prompt: "my-prompt", ref: "order_123", offset: 100 });
+    const f = parseOrderFilters({ status: "paid", from: "2026-12-01", to: "2026-12-31", paidFrom: "2026-11-20", buyer: " alice ", prompt: "my-prompt", ref: "order_123", offset: "100" });
+    assert.deepEqual(f, { status: "paid", from: "2026-12-01", to: "2026-12-31", paidFrom: "2026-11-20", buyer: "alice", prompt: "my-prompt", ref: "order_123", offset: 100 });
     const bad = parseOrderFilters({ status: "refunded", from: "2026-02-31", to: "yesterday", buyer: "a b; DROP", prompt: "x".repeat(200), ref: "<script>", offset: "-5" });
-    assert.deepEqual(bad, { status: null, from: null, to: null, buyer: "", prompt: "", ref: "", offset: 0 });
+    assert.deepEqual(bad, { status: null, from: null, to: null, paidFrom: null, buyer: "", prompt: "", ref: "", offset: 0 });
     assert.equal(parseOrderFilters({ status: ["paid", "failed"] }).status, "paid");
     assert.equal(parseOrderFilters({ offset: "1.5" }).offset, 0);
+  });
+  it("drops year zero, which PostgreSQL cannot cast, in every date filter", () => {
+    const f = parseOrderFilters({ from: "0000-01-01", to: "0000-12-31", paidFrom: "0000-06-15" });
+    assert.deepEqual([f.from, f.to, f.paidFrom], [null, null, null]);
+    const edge = parseOrderFilters({ from: "0001-01-01", to: "9999-12-31", paidFrom: "0001-02-03" });
+    assert.deepEqual([edge.from, edge.to, edge.paidFrom], ["0001-01-01", "9999-12-31", "0001-02-03"]);
+  });
+  it("carries the payment window into the query string and back", () => {
+    const f = parseOrderFilters({ status: "paid", paidFrom: "2026-11-20" });
+    assert.equal(orderQuery(f), "?status=paid&paidFrom=2026-11-20");
+    assert.deepEqual(parseOrderFilters(Object.fromEntries(new URLSearchParams(orderQuery(f)))), f);
+    assert.equal(orderQuery(f, { paidFrom: null }), "?status=paid");
   });
   it("builds a query string that round-trips and leaves defaults out", () => {
     assert.equal(orderQuery(parseOrderFilters({})), "");

@@ -22,6 +22,7 @@ function conditions(f: OrderFilters, withStatus: boolean): Prisma.Sql[] {
   if (withStatus && f.status) where.push(Prisma.sql`"status"::text = ${f.status}`);
   if (f.from) where.push(Prisma.sql`"created_at" >= (${f.from}::date)::timestamp AT TIME ZONE 'UTC'`);
   if (f.to) where.push(Prisma.sql`"created_at" < ((${f.to}::date + 1)::timestamp AT TIME ZONE 'UTC')`);
+  if (f.paidFrom) where.push(Prisma.sql`"paid_at" >= (${f.paidFrom}::date)::timestamp AT TIME ZONE 'UTC'`);
   if (f.buyer) where.push(Prisma.sql`("buyer_id" = ${f.buyer} OR lower("buyer_handle") = lower(${f.buyer}))`);
   if (f.prompt) where.push(Prisma.sql`"prompt_slug" = ${f.prompt}`);
   if (f.ref) where.push(Prisma.sql`"provider_order_id" = ${f.ref}`);

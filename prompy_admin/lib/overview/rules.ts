@@ -69,7 +69,8 @@ export const links = {
   reports: () => "/reports",
   search: (job: "pending" | "failed") => `/search${query([["tab", "jobs"], ["job", job]])}`,
   jobs: () => "/jobs",
-  orders: (status: string | null = null) => `/orders${query([["status", status]])}`,
+  /** `paidFrom` is the first UTC day of the window, so the list uses the same paid_at boundary as the tile. */
+  orders: (status: string | null = null, paidFrom: string | null = null) => `/orders${query([["status", status], ["paidFrom", paidFrom]])}`,
 };
 
 /** The toggle's address: flips samples and keeps nothing else. */

@@ -33,6 +33,13 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       {notice ? <p role="status" className="form-notice">{notice}</p> : null}
       {error ? <p role="alert" className="form-error">{error}</p> : null}
 
+      {filters.paidFrom ? (
+        <p className="form-notice">
+          Showing orders paid on or after {filters.paidFrom} (UTC), the same window as the overview tile.{" "}
+          <Link href={`/orders${orderQuery(filters, { paidFrom: null, offset: 0 })}`}>Show every payment date</Link>
+        </p>
+      ) : null}
+
       <nav aria-label="Order status" className="tabs">
         <Link href={`/orders${orderQuery(filters, { status: null, offset: 0 })}`} aria-current={filters.status === null ? "page" : undefined} className="link-button">All ({total})</Link>
         {ORDER_STATUSES.map((status) => (
@@ -44,13 +51,14 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
 
       <form method="get" className="filters">
         {filters.status ? <input type="hidden" name="status" value={filters.status} /> : null}
+        {filters.paidFrom ? <input type="hidden" name="paidFrom" value={filters.paidFrom} /> : null}
         <label className="field"><span>Buyer (handle or id)</span><input type="text" name="buyer" defaultValue={filters.buyer} maxLength={80} /></label>
         <label className="field"><span>Prompt (slug)</span><input type="text" name="prompt" defaultValue={filters.prompt} maxLength={80} /></label>
         <label className="field"><span>Provider order id</span><input type="text" name="ref" defaultValue={filters.ref} maxLength={80} /></label>
         <label className="field"><span>From (UTC)</span><input type="date" name="from" defaultValue={filters.from ?? ""} /></label>
         <label className="field"><span>To (UTC)</span><input type="date" name="to" defaultValue={filters.to ?? ""} /></label>
         <button type="submit" className="button">Filter</button>
-        <Link href={`/orders${filters.status ? `?status=${filters.status}` : ""}`} className="link-button">Clear</Link>
+        <Link href={`/orders${filters.status ? `?status=${filters.status}` : ""}${filters.status && filters.paidFrom ? `&paidFrom=${filters.paidFrom}` : filters.paidFrom ? `?paidFrom=${filters.paidFrom}` : ""}`} className="link-button">Clear</Link>
       </form>
 
       <div className="table-wrap">

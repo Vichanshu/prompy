@@ -28,12 +28,14 @@ export const entitlementLabel = (status: string | null | undefined): string =>
   status === "active" ? "Active" : status === "revoked" ? "Revoked" : "None";
 
 export type OrderFilters = {
-  status: OrderStatus | null; from: string | null; to: string | null; buyer: string; prompt: string; ref: string; offset: number;
+  status: OrderStatus | null; from: string | null; to: string | null; paidFrom: string | null; buyer: string; prompt: string; ref: string; offset: number;
 };
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 const TEXT = /^[A-Za-z0-9_.@:-]{1,80}$/;
 const text = (value: string | undefined): string => (value && TEXT.test(value.trim()) ? value.trim() : "");
+/** A real day the database can cast: PostgreSQL has no year 0, so "0000-01-01" is a real day to JavaScript but an error there. */
+const day = (value: string | undefined): string | null => (value && isRealDay(value) && !value.startsWith("0000-") ? value : null);
 
 /** Anything unexpected falls back to the default (every status, no filter, first page); it is never an error. */
 export function parseOrderFilters(params: Record<string, string | string[] | undefined>): OrderFilters {
@@ -41,12 +43,11 @@ export function parseOrderFilters(params: Record<string, string | string[] | und
   const from = first(params.from);
   const to = first(params.to);
   const offset = Number(first(params.offset));
-  const f = from && isRealDay(from) ? from : null;
-  const t = to && isRealDay(to) ? to : null;
   return {
     status: (ORDER_STATUSES as readonly string[]).includes(status ?? "") ? (status as OrderStatus) : null,
-    from: f,
-    to: t,
+    from: day(from),
+    to: day(to),
+    paidFrom: day(first(params.paidFrom)),
     buyer: text(first(params.buyer)),
     prompt: text(first(params.prompt)),
     ref: text(first(params.ref)),
@@ -61,6 +62,7 @@ export function orderQuery(filters: OrderFilters, change: Partial<OrderFilters> 
   if (f.status) query.set("status", f.status);
   if (f.from) query.set("from", f.from);
   if (f.to) query.set("to", f.to);
+  if (f.paidFrom) query.set("paidFrom", f.paidFrom);
   if (f.buyer) query.set("buyer", f.buyer);
   if (f.prompt) query.set("prompt", f.prompt);
   if (f.ref) query.set("ref", f.ref);
