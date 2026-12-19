@@ -110,6 +110,9 @@ export function SiteHeader() {
                   <Link href="/dashboard" role="menuitem" onClick={() => setMenu(false)}>
                     Dashboard
                   </Link>
+                  <Link href="/wallet" role="menuitem" onClick={() => setMenu(false)}>
+                    Wallet
+                  </Link>
                   <Link href="/dashboard/starred" role="menuitem" onClick={() => setMenu(false)}>
                     Starred prompts
                   </Link>

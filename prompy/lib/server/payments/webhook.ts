@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import type { PaymentProvider } from "@/lib/payments/provider";
 import type { NormalizedEvent, VerifiedWebhook } from "@/lib/payments/types";
 import { EntitlementError, revokeEntitlementForOrder } from "../entitlements";
+import { reverseTopUp } from "../wallet/topup-record";
 import { recordPayment } from "./record";
 import { PAYMENT_TX } from "./transaction";
 
@@ -64,6 +65,9 @@ async function dispatch(tx: Prisma.TransactionClient, provider: string, event: N
     }
     case "dispute_lost": {
       const order = await tx.purchaseOrder.findUnique({ where: { id: event.orderId }, select: { provider: true } });
+      if (!order && (await reverseTopUp(tx, provider, event.orderId, event.disputeId))) {
+        return { status: "processed", error: null, result: { result: "processed" } };
+      }
       if (!order || order.provider !== provider) {
         return { status: "failed", error: "unknown_order", result: { result: "refused", code: "unknown_order" } };
       }

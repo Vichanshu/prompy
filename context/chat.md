@@ -685,7 +685,12 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 
 - Owner changed the plan: a wallet that users top up and buy with; only sales earnings can be withdrawn; paid listings limited to eligible creators; payout details taken at first withdrawal; withdrawals paid by hand (no gateway split or payouts). Owner approved the plan (issue #92) and the PR 75 follow-up migration was applied to the main Neon branch.
 - Started the wallet ledger (issue #85).
+- Built wallet top-up (issue #86): a wallet page, top-up through the gateway, credit once, reversal on a lost dispute. Top-up limits ₹10 to ₹50,000.
 - Owner asked for the admin website side of withdrawals: added issue #93 and admin sections on issues #86 to #90. Then asked for `context/` to be audited for both apps; wallet rules, product spec, admin plan and migration notes were added.
+- A second CodeRabbit round on PR 75 was fixed (expired-order finality, checkout races, access from another order, cutover and rollback rules).
+- With the owner's approval, the wallet ledger and top-up migrations were applied to the main Neon branch. Open pull requests: 75, 94 (ledger), 95 (top-up), to merge in that order.
+- The owner saw no wallet screen before top-up existed; the wallet page is on the `wallet-topup` branch and buying from it comes with issue #87.
+
 - Issue #58 (security review and launch checklist) was planned and approved, with one addition from
   the owner: the admin site gave no sign that a click did anything, so loading screens and pressed
   button feedback were added (a loading screen inside the page frame, a spinner on sidebar links,
@@ -706,3 +711,4 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   admin role; the role still runs the same 35 definer functions and writes only the eight `admin_*`
   login tables. The drift check shows only the `wallet_topup` table from another branch's migration,
   which this branch does not contain.
+- CodeRabbit reviewed PR 95; fixed closed-order rechecks, provider re-confirmation, lock key spelling, second-capture flagging, the wallet limit, test env loading and the cutover rule.

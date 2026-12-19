@@ -256,11 +256,12 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   (`PaymentProvider.closeOrder`; Cashfree terminate, then read back); if it cannot
   be confirmed, nothing is replaced. The return page also asks the provider about
   cancelled or expired orders, because a late payment is honoured.
-- **Environment cutover rule.** Orders store the provider name but not the Cashfree
-  environment. Switch `CASHFREE_ENV` or the account keys only on a database with no
-  historical payments. Once a database holds paid orders, a switch needs a retained
-  path for the old account's callbacks first, because a later dispute or callback
-  signed with the old secret fails verification and cannot revoke access.
+- **Environment cutover rule.** Orders and top-ups store the provider name but not
+  the Cashfree environment. Switch `CASHFREE_ENV` or the account keys only on a
+  database where no payment session was ever issued. Otherwise the old account's
+  webhook and API path must be kept until every open session is closed or
+  reconciled, and afterwards for later disputes on recorded payments, because
+  anything signed with the old secret fails verification.
 - **Rollback rule.** Once payment sessions have been issued, do not roll the app back
   to a version without the webhook, confirm and dispute handlers. To stop new sales,
   keep this version deployed and remove the pay path (or close checkout), so
@@ -307,7 +308,20 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   may go below zero; each kind is tied to its balance and direction.
 - `lib/wallet/rules.ts` (pure) and `lib/server/wallet/ledger.ts` (`applyEntry`
   in the caller's transaction, `getBalances`) are the only write path.
-- Next: top-up (#86), buy with wallet (#87), manual withdrawals (#89, #90).
+- **Top-up (#86).** Table `wallet_topup` (migration `20261219010000_wallet_topup`);
+  its id is the order id sent to the gateway. Routes
+  `/api/me/wallet/topups[/<id>[/confirm]]`, pages `/wallet` and
+  `/wallet/topup/<id>`. The same webhook and `recordPayment` credit `spend` once;
+  a lost dispute adds a `chargeback` entry. Limits: ₹10 to ₹50,000, 5 a minute,
+  20 a day, and at most ₹1,00,000 of added money in a wallet, counting
+  payments still open (`lib/wallet/topup.ts`).
+- Both wallet migrations are applied to the main Neon branch (2026-12-19, owner
+  approved). PRs are stacked and merge in order: 75, 94, 95.
+- Not built yet: buying with the balance (#87; a prompt's "Pay" still opens the
+  gateway directly), paid-listing limit (#88), payout details, withdrawals and
+  their admin screens (#89, #90, #93).
+- Database URLs use `sslmode=verify-full` (same security as `require` today, and
+  it stops the `pg` warning).
 
 ## Admin website (separate)
 
