@@ -690,4 +690,12 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   `admin-security-fixes`: the Security page text, the alert cooldown and its concurrency, banned
   admins as alert recipients, the address-cluster cutoff, the overview burst tile and the revoke
   function's target role. The last one is a new migration `20261219010000_admin_security_fixes`,
-  on the test branch only until the owner approves it for production.
+  applied to production on 2026-12-19 (see below).
+- With the owner's approval `20261219010000_admin_security_fixes` was applied to production on
+  2026-12-19 after the backup branch `backup-before-admin-security-fixes-2026-12-19` (the owner
+  chose to delete `backup-before-admin-reports-queue-2026-12-17` to stay under Neon's 10-branch
+  limit). Checked: `prompy_admin_revoke_staff_sessions` is still SECURITY DEFINER with a pinned
+  search path, runnable by the admin role and not PUBLIC, and now requires a current reviewer or
+  admin role; the role still runs the same 35 definer functions and writes only the eight `admin_*`
+  login tables. The drift check shows only the `wallet_topup` table from another branch's migration,
+  which this branch does not contain.
