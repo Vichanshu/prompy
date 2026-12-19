@@ -77,9 +77,10 @@ new work can avoid them up front.
       (including staff viewing their own prompt in `prompy_admin`) or other users.
 - [ ] **Search.** Index only published public text (`prompy_search_refresh`);
       per-user search limits (120 a minute, 30 meaning-based); a daily embedding
-      budget; the cron route `/api/internal/search-index` is a sign-in
-      exception for a server route and answers 404 without `CRON_SECRET`
-      (GET) or the separate `SEARCH_ADMIN_SECRET` (POST), constant-time
+      budget; the cron routes `/api/internal/search-index`, `GET
+      /api/internal/payment-check` and `GET /api/internal/analytics-daily` are the only sign-in exceptions
+      besides webhooks, and answer 404 without `CRON_SECRET` (GET) or, for search, the
+      separate `SEARCH_ADMIN_SECRET` (POST), constant-time
       compare, secrets under 32 characters rejected; admin search functions
       have EXECUTE revoked from PUBLIC and are granted to the admin role only;
       every SECURITY DEFINER function sets `search_path = public, pg_temp`

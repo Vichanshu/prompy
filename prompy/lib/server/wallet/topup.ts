@@ -12,6 +12,7 @@ import { recordPayment } from "../payments/record";
 import { PAYMENT_TX } from "../payments/transaction";
 import { addToWindow } from "../rate-limit";
 import { lockWallet } from "./ledger";
+import { settleExpiredTopUps } from "./settle";
 
 /**
  * Starting and checking a wallet top-up. The browser sends only an amount;
@@ -38,7 +39,7 @@ export async function startTopUp(userId: string, amountMinor: unknown): Promise<
 
   let topUp = await createWithinLimit(userId, amountMinor, payments.provider);
   if (!topUp) {
-    await settleOldTopUps(userId);
+    await settleExpiredTopUps(userId);
     topUp = await createWithinLimit(userId, amountMinor, payments.provider);
   }
   if (!topUp) {
@@ -91,40 +92,6 @@ async function createWithinLimit(userId: string, amountMinor: number, provider: 
       select: { id: true, createdAt: true },
     });
   }, PAYMENT_TX);
-}
-
-/**
- * Old unpaid top-ups stop counting only once the provider settles them: a paid
- * one is credited, one that can no longer be paid is removed. When the
- * provider cannot say, it stays.
- */
-async function settleOldTopUps(userId: string) {
-  const old = await db.walletTopUp.findMany({
-    where: {
-      userId,
-      paidAt: null,
-      disputeLostAt: null,
-      createdAt: { lt: new Date(Date.now() - paymentPolicy.orderTtlMinutes * 60_000) },
-    },
-    orderBy: { createdAt: "asc" },
-    take: 10,
-    select: { id: true, provider: true },
-  });
-  for (const topUp of old) {
-    const provider = getProviderByName(topUp.provider);
-    if (!provider) continue;
-    try {
-      if ((await provider.closeOrder(topUp.id)) === "closed") {
-        await db.walletTopUp.deleteMany({ where: { id: topUp.id, paidAt: null } });
-        continue;
-      }
-      for (const payment of await provider.listOrderPayments(topUp.id)) {
-        if (payment.outcome === "captured") await db.$transaction((tx) => recordPayment(tx, provider.id, payment), PAYMENT_TX);
-      }
-    } catch (error) {
-      logServerError("topup settle error", error);
-    }
-  }
 }
 
 /** The user's own top-up, or 404 (also for someone else's). */

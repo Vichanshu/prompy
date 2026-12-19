@@ -1189,6 +1189,8 @@ model WalletTopUp {
   /// "sandbox" (test money) or "live", set from the gateway settings at creation and fixed.
   environment       String    @default("sandbox")
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// When the payment check last asked the provider about it.
+  lastCheckedAt     DateTime? @map("last_checked_at") @db.Timestamptz(3)
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull, map: "wallet_topup_user_fkey")
 

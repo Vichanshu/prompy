@@ -10,6 +10,7 @@ export const CRON_RETENTION_DAYS = 180;
 export const AUTH_EVENT_RETENTION_DAYS = 180;
 export const SEARCH_INDEX_JOB = "search-index";
 export const ANALYTICS_DAILY_JOB = "analytics-daily";
+export const PAYMENT_CHECK_JOB = "payment-check";
 
 export type CronRunTotals = { claimed: number; done: number; retried: number; failed: number; budgetReached: boolean };
 

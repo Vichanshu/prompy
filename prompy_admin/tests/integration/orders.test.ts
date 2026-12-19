@@ -341,3 +341,11 @@ describe("revoking access", () => {
     assert.equal(await activeAccess(U.b1, "p1"), 1);
   });
 });
+
+it("links a lost dispute to its order by our own order id", async () => {
+  const webhooks = await import("@/lib/server/webhooks");
+  await pool.query(`INSERT INTO "payment_webhook_event" ("id", "provider", "event_id", "event_type", "payload", "status") VALUES (uuidv7(), 'test', $1, $2, $3::jsonb, 'processed')`,
+    [`${tag}-ev-dispute`, `${tag}-DISPUTE`, JSON.stringify({ orderId: O.paid1, disputeId: `${tag}-d1` })]);
+  const { rows } = await webhooks.listWebhooks("processed", null);
+  assert.equal(rows.find((row) => row.eventType === `${tag}-DISPUTE`)?.orderId, O.paid1);
+});
