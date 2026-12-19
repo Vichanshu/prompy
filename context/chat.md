@@ -709,6 +709,14 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - Design change from the owner: every admin is also a reviewer, and admins (and, as recommended, the
   superadmin) may review their own prompts while a reviewer may not; reports about their own prompts
   must also be visible to admins and the superadmin. Built on branch `admin-reviewer-self-review`:
-  migration `20261219020000_admin_self_review` (test branch only until the owner approves it), role
+  migration `20261219020000_admin_self_review` (applied to production 2026-12-19, see below), role
   helper `mayActOnOwn`, pages and messages made role-aware, the `ownPrompt` audit mark and badge,
   role labels. Owner's answers to the plan questions: proceed with the recommended answers.
+- With the owner's approval `20261219020000_admin_self_review` was applied to production on
+  2026-12-19 after the backup branch `backup-before-admin-self-review-2026-12-19` (the owner chose to
+  delete `backup-before-test-records-bound-2026-12-18` to stay under Neon's 10-branch limit). Checked:
+  the helper and the replaced functions keep their pinned search path and grants (the admin role runs
+  the same 35 definer functions, PUBLIC runs none of the new ones), the append-only trigger and the new
+  `audit_log_mark_own` trigger are both enabled on `audit_log`, and the role still writes only the
+  eight `admin_*` login tables. The drift check shows only the `wallet_topup` table from another
+  branch's migration, which this branch does not contain.
