@@ -204,6 +204,7 @@ model User {
   collections       Collection[]
   orders            PurchaseOrder[]
   wallet            Wallet?
+  walletTopUps WalletTopUp[]
   entitlements      Entitlement[]
   reviewDecisions   ReviewDecision[]
   revisionTests     RevisionTest[]
@@ -1164,4 +1165,24 @@ model WalletEntry {
 
   @@index([walletId, createdAt(sort: Desc)])
   @@map("wallet_entry")
+}
+
+/// A wallet top-up paid through the gateway (issue #86). Its id is the order id sent to the provider.
+model WalletTopUp {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String?   @map("user_id")
+  amountMinor       Int       @map("amount_minor")
+  currency          String    @default("INR")
+  provider          String
+  providerOrderId   String?   @map("provider_order_id")
+  providerPaymentId String?   @map("provider_payment_id")
+  paidAt            DateTime? @map("paid_at") @db.Timestamptz(3)
+  disputeLostAt     DateTime? @map("dispute_lost_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull, map: "wallet_topup_user_fkey")
+
+  @@unique([provider, providerPaymentId], map: "wallet_topup_provider_payment_key")
+  @@index([userId, createdAt(sort: Desc)], map: "wallet_topup_user_idx")
+  @@map("wallet_topup")
 }

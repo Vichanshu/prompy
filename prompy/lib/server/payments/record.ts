@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import type { NormalizedPayment } from "@/lib/payments/types";
 import { EntitlementError, grantEntitlementForPaidOrder, type GrantResult } from "../entitlements";
+import { recordTopUp } from "../wallet/topup-record";
 
 /**
  * The one place a payment becomes a purchase. The webhook and the buyer's
@@ -27,6 +28,8 @@ type Tx = Prisma.TransactionClient;
 export type RecordOutcome =
   /** The order is now paid and the buyer holds an entitlement. */
   | { outcome: "paid"; grant: GrantResult["outcome"] | "blocked_dispute" }
+  /** A wallet top-up was added to the balance. */
+  | { outcome: "topped_up" }
   /** Nothing new: the payment or the paid order was already recorded. */
   | { outcome: "unchanged" }
   /** A failed attempt was recorded; the order stays open so the buyer can retry. */
@@ -73,7 +76,12 @@ export async function recordPayment(tx: Tx, providerId: string, payment: Normali
   if (payment.outcome === "pending") return { outcome: "ignored" };
 
   const order = await lockOrder(tx, payment.orderId);
-  if (!order) return refused("unknown_order");
+  if (!order) {
+    const topUp = await recordTopUp(tx, providerId, payment);
+    if (!topUp) return refused("unknown_order");
+    if (topUp.outcome === "refused") return refused(topUp.code);
+    return topUp.outcome === "credited" ? { outcome: "topped_up" } : { outcome: "unchanged" };
+  }
   if (order.provider !== providerId) return refused("provider_mismatch");
   if (order.currency !== payment.currency) return refused("currency_mismatch");
 

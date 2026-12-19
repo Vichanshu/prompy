@@ -272,6 +272,8 @@ new work can avoid them up front.
 - [ ] **Wallet (issue #85).** Money moves only through `applyEntry` in a
       transaction with a unique idempotency key; never update `wallet` balances or
       edit `wallet_entry`. Top-up money must never become withdrawable.
+      A top-up adds balance only from a verified webhook or the provider's API,
+      for the exact amount.
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern

@@ -305,7 +305,13 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   may go below zero; each kind is tied to its balance and direction.
 - `lib/wallet/rules.ts` (pure) and `lib/server/wallet/ledger.ts` (`applyEntry`
   in the caller's transaction, `getBalances`) are the only write path.
-- Next: top-up (#86), buy with wallet (#87), manual withdrawals (#89, #90).
+- **Top-up (#86).** Table `wallet_topup` (migration `20261219010000_wallet_topup`);
+  its id is the order id sent to the gateway. Routes
+  `/api/me/wallet/topups[/<id>[/confirm]]`, pages `/wallet` and
+  `/wallet/topup/<id>`. The same webhook and `recordPayment` credit `spend` once;
+  a lost dispute adds a `chargeback` entry. Limits: ₹10 to ₹50,000, 5 a minute,
+  20 a day (`lib/wallet/topup.ts`).
+- Next: buy with wallet (#87), manual withdrawals (#89, #90).
 
 ## Admin website (separate)
 
