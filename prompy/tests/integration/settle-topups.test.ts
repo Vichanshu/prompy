@@ -72,6 +72,23 @@ describe("checking unpaid top-ups", () => {
     assert.equal((await settleTopUps([topUp], { ...broken, deadline: Date.now() - 1 })).budgetReached, true);
   });
 
+  it("counts a refused payment as a failure", async () => {
+    const topUp = await newTopUp(2);
+    const wrong = gateway({ listOrderPayments: async (id) => [{ ...paid(id), amountMinor: 1 }] }).options;
+    assert.equal((await settleTopUps([topUp], wrong)).failed, 1);
+  });
+
+  it("stops waiting on a slow gateway and notes that it asked", async () => {
+    const topUp = await newTopUp(2);
+    const slow = gateway({ listOrderPayments: () => new Promise((resolve) => setTimeout(() => resolve([]), 4000)) }).options;
+    const started = Date.now();
+    const totals = await settleTopUps([topUp], { ...slow, deadline: Date.now() + 1500 });
+    assert.deepEqual([totals.failed, totals.budgetReached], [1, true]);
+    assert.ok(Date.now() - started < 3500);
+    const row = await db.walletTopUp.findUnique({ where: { id: topUp.id }, select: { lastCheckedAt: true } });
+    assert.ok(row?.lastCheckedAt);
+  });
+
   it("hides the daily route without the secret", async () => {
     const response = await route.GET(new Request("https://example.test/api/internal/payment-check"));
     assert.equal(response.status, 404);

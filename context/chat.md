@@ -755,4 +755,4 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   Neon backup branch was taken, then `20261214020000_search_review_fixes` and
   `20261214030000_star_rules` were applied to production (drift empty) and the
   10 production samples were moved to the Prompy Samples profile.
-
+- Fixed the CodeRabbit review of PR 118 (queue rotation, time limit, refusals, dispute links); issue #56 stays open for the rest.
