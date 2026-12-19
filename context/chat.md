@@ -739,7 +739,7 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - Owner merged PRs 95 and 109 and asked for the next step: built the paid-listing limit (issue #88).
 - CodeRabbit reviewed PR 113; a paid prompt keeps its exemption across editor tabs and when an update goes free and back to paid.
 - Owner asked for a loading state while a profile photo uploads and a check of avatar upload on
-  production. Built the loading state in Settings. Checked: the production routes answer and refuse
-  signed-out uploads, no production profile has an uploaded photo, and the local Cloudinary key is
-  refused with 403 (missing `create` permission), so real uploads fail with that key. Whether
-  production uses the same key is not confirmed; the owner has to check the key's role.
+  production. Built the loading state in Settings. The Cloudinary key was refused with 403 (missing
+  `create` permission); the owner fixed its role the same day. Checked after that: a real upload,
+  display, reload and removal work on a local build with a Neon test branch, and production recorded
+  a successful photo upload (later removed by its owner).
