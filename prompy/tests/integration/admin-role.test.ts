@@ -41,6 +41,7 @@ const READABLE = [
   ...Object.keys(AUTH_WRITES),
   "admin_analytics_daily",
   "admin_analytics_status",
+  "admin_analytics_today",
   "admin_content_matches",
   "admin_cron_runs",
   "admin_revision_labels",

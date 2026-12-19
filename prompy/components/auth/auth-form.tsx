@@ -282,6 +282,11 @@ export function AuthForm({ mode, next, token, googleEnabled, githubEnabled = fal
             {error}
           </p>
         )}
+        {mode === "register" && (
+          <span className="field-hint">
+            <Link href="/privacy" className="text-link">How Prompy counts visits</Link>
+          </span>
+        )}
         <button type="submit" className="button button-dark" disabled={busy}>
           {busy ? "Please wait…" : text.submit}
           {!busy && <ArrowRight size={16} />}

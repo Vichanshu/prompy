@@ -33,9 +33,14 @@ test("every signed-in page checks the staff member's permission", () => {
     .filter((page) => !PAGES_WITHOUT_PERMISSION.has(page))
     .filter((page) => {
       const source = read(page);
+      // The analytics pages share one guard (checked below).
+      if (/<TrafficPage\b|await analyticsRange\(/.test(source)) return false;
       return !(/requireStaff\(/.test(source) && /\bcan\(/.test(source));
     });
   assert.deepEqual(missing, []);
+  const frame = read("components/analytics/page-frame.tsx");
+  assert.match(frame, /await requireStaff\(\);\s*if \(!can\(staff\.role, "analytics\.view"\)\) notFound\(\);/);
+  assert.match(frame, /const range = await analyticsRange\(searchParams\);/);
 });
 
 test("every write goes through the action pipeline with a real permission and a strict schema", () => {

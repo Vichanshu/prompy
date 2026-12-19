@@ -785,3 +785,10 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   `20261214030000_star_rules` were applied to production (drift empty) and the
   10 production samples were moved to the Prompy Samples profile.
 - Fixed the CodeRabbit review of PR 118 (queue rotation, time limit, refusals, dispute links); issue #56 stays open for the rest.
+- PR #115 was merged and deployed. The admin dev server now hides the Next.js dev badge, whose styles the
+  content security policy blocks, so its help text showed on the page.
+- 2026-12-20: owner said to do issues #108, #105 and #106 together in one pull request. Switching collection on still
+  waits for legal advice, approval of the `/privacy` text and a contact address.
+- 2026-12-20: owner approved applying `20261221000000_admin_analytics_today` to production; applied, drift empty.
+- 2026-12-20: fixed the CodeRabbit review of PR #120 (today's counts, retention period, conversion labels, retention
+  wording on `/privacy`, deletion runbook).

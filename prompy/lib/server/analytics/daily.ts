@@ -46,7 +46,7 @@ function totalsOf(day: string): Prisma.Sql {
   const d = Prisma.sql`${day}::date`;
   const rows = [
     ...counted("page_views", events("page_view"), {
-      area: `CASE WHEN "route" = '/' OR "route" LIKE '/auth%' THEN 'public' ELSE 'app' END`, route: `"route"`,
+      area: `CASE WHEN "route" IN ('/', '/privacy') OR "route" LIKE '/auth%' THEN 'public' ELSE 'app' END`, route: `"route"`,
       device: `"device"`, browser: `"browser"`, os: `"os"`, country: `"country"`,
     }),
     ...counted("visitors", events("page_view"), { device: `"device"`, country: `"country"` }, `count(DISTINCT "visitor_key")`),
