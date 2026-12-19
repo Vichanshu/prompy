@@ -9,13 +9,6 @@ export type CheckoutSessionView = {
   token: string;
 };
 
-export type CheckoutStartView = {
-  orderId: string;
-  amountMinor: number;
-  currency: string;
-  checkout: CheckoutSessionView;
-};
-
 export type OrderStatusViewData = {
   orderId: string;
   status: "created" | "attempted" | "paid" | "failed" | "cancelled" | "expired";

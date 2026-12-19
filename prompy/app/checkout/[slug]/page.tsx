@@ -3,10 +3,12 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft, LockKeyhole } from "lucide-react";
 import { requireSession } from "@/lib/auth/session";
-import { PayButton } from "@/components/checkout/pay-button";
+import { BuyButton } from "@/components/wallet/buy-button";
 import { formatPrice } from "@/lib/config";
 import { getActivePayments } from "@/lib/payments/registry";
 import { getPromptDetail } from "@/lib/server/prompt-detail";
+import { getBalances } from "@/lib/server/wallet/ledger";
+import { planPurchase } from "@/lib/wallet/rules";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -14,10 +16,9 @@ type Props = { params: Promise<{ slug: string }> };
  * Where "Unlock prompt" leads. It shows only public listing fields. People who
  * can already read the prompt (its owner, a buyer) go straight back to it.
  *
- * When a payment provider is configured the page offers a pay button; the
- * payment happens in the provider's own window and nothing on this page grants
- * access (only a verified payment does, see lib/server/payments). When none is
- * configured it says so plainly, with no pay button.
+ * Purchases are paid from the wallet (lib/server/wallet/purchase.ts). With too
+ * little balance the page points to the wallet to add money. When payments are
+ * not configured it says so plainly, with no button.
  */
 export default async function CheckoutPage({ params }: Props) {
   const { slug } = await params;
@@ -29,6 +30,9 @@ export default async function CheckoutPage({ params }: Props) {
 
   const price = formatPrice(detail.priceMinor, detail.currency ?? undefined);
   const paymentsOpen = getActivePayments() !== null;
+  const balances = await getBalances(session.user.id);
+  const balance = balances.spendMinor + balances.earningsMinor;
+  const enough = planPurchase(balances, detail.priceMinor) !== null;
   return (
     <main className="site-shell standard-page checkout-page">
       <Link href={`/prompt/${detail.slug}`} className="back-link">
@@ -45,8 +49,19 @@ export default async function CheckoutPage({ params }: Props) {
             A purchase unlocks the full prompt for every model listed, including later approved updates, for
             your own use.
           </p>
-          {paymentsOpen ? (
-            <PayButton promptId={detail.id} priceLabel={price} />
+          {paymentsOpen && enough ? (
+            <BuyButton promptId={detail.id} priceMinor={detail.priceMinor} priceLabel={price} promptSlug={detail.slug} />
+          ) : paymentsOpen ? (
+            <div className="pay-box">
+              <p>
+                Your wallet has {formatPrice(balance)}. Add at least {formatPrice(detail.priceMinor - balance)} more to buy
+                this prompt.
+              </p>
+              <Link href="/wallet" className="button button-dark">
+                Add money
+              </Link>
+              <p className="pay-note">Purchases are final: Prompy does not offer refunds.</p>
+            </div>
           ) : (
             <>
               <div className="notice-panel">
@@ -74,7 +89,7 @@ export default async function CheckoutPage({ params }: Props) {
             <b>{price}</b>
           </div>
           <div>
-            <span>Payment due today</span>
+            <span>Paid from your wallet</span>
             <b>{paymentsOpen ? price : "Not available"}</b>
           </div>
           <small>Purchases are final: Prompy does not offer refunds.</small>

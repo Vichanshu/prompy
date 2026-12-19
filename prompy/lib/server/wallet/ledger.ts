@@ -36,6 +36,16 @@ async function lockWallet(tx: Tx, userId: string): Promise<{ id: string } & Bala
   return { id: row.id, spendMinor: row.spend_minor, earningsMinor: row.earnings_minor };
 }
 
+/**
+ * Locks several wallets at once, always in the same order, before any of them is
+ * moved: two purchases between the same two people then wait instead of deadlocking.
+ */
+export async function lockWallets(tx: Tx, userIds: string[]): Promise<Map<string, Balances>> {
+  const locked = new Map<string, Balances>();
+  for (const userId of [...new Set(userIds)].sort()) locked.set(userId, await lockWallet(tx, userId));
+  return locked;
+}
+
 export async function applyEntry(tx: Tx, userId: string, input: EntryInput): Promise<ApplyResult> {
   if (!isValidEntry(input)) throw new WalletError("invalid_entry");
   const wallet = await lockWallet(tx, userId);

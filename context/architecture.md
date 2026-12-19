@@ -230,7 +230,7 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   `transaction`). Browser side: `components/checkout/` with one launcher file per
   gateway under `launchers/`. To change gateway: add a provider folder, one
   registry line, one launcher, set `PAYMENT_PROVIDER`.
-- **Routes.** `POST /api/me/checkout` (body `{promptId}`), `GET
+- **Routes.** (`POST /api/me/checkout` was removed by #87, see Wallet.) `GET
   /api/me/checkout/:orderId`, `POST /api/me/checkout/:orderId/confirm` (signed-in
   buyer, own order only), `POST /api/webhooks/:provider` (no sign-in; the
   signature is the gate; `proxy.ts` exempts `/api/webhooks/`). Pages:
@@ -314,9 +314,14 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   20 a day (`lib/wallet/topup.ts`).
 - Both wallet migrations are applied to the main Neon branch (2026-12-19, owner
   approved). PRs are stacked and merge in order: 75, 94, 95.
-- Not built yet: buying with the balance (#87; a prompt's "Pay" still opens the
-  gateway directly), paid-listing limit (#88), payout details, withdrawals and
-  their admin screens (#89, #90, #93).
+- **Buying (#87).** `POST /api/me/wallet/purchases` (`{promptId, priceMinor}`),
+  `lib/server/wallet/purchase.ts`: one transaction debits the buyer (added money
+  first, then earnings), credits the creator, records a paid order with provider
+  `wallet` and a `wallet` payment, and grants access. The direct gateway purchase
+  (`POST /api/me/checkout`, `payments/checkout.ts`) is removed; its status,
+  confirm and webhook handlers stay for old orders.
+- Not built yet: paid-listing limit (#88), payout details, withdrawals and their
+  admin screens (#89, #90, #93).
 - Database URLs use `sslmode=verify-full` (same security as `require` today, and
   it stops the `pg` warning).
 
