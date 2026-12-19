@@ -250,6 +250,18 @@ describe("review fixes", () => {
     assert.equal((await pool.query(`SELECT "status" FROM "report" WHERE "id" = $1`, [R.r3adm])).rows[0].status, "dismissed");
     assert.equal((await pool.query(`SELECT "status" FROM "report" WHERE "id" = $1`, [R.r3e])).rows[0].status, "dismissed");
     assert.equal(await reports.bulkDismiss({ actorId: U.admin, reporterId: U.r3, note: "again", ids: [R.r3adm] }), 0, "already dismissed");
+    const marked = (await pool.query(`SELECT "data" FROM "audit_log" WHERE "action" = 'report.bulk_dismiss' AND "target_id" = $1 ORDER BY "id" DESC LIMIT 1`, [U.r3])).rows[0];
+    assert.equal(marked.data.ownPrompt, true, "a batch that dismissed a report about the admin's own prompt is marked");
+    assert.equal(marked.data.count, 2);
+    // A batch with none of the admin's own prompts is not marked.
+    const plainReport = await report("r2plain", "e", U.r2, "spam", "2 hours");
+    assert.equal(await reports.bulkDismiss({ actorId: U.admin, reporterId: U.r2, note: "Spam run.", ids: [plainReport] }), 1);
+    const plain = (await pool.query(`SELECT "data" FROM "audit_log" WHERE "action" = 'report.bulk_dismiss' AND "target_id" = $1 ORDER BY "id" DESC LIMIT 1`, [U.r2])).rows[0];
+    assert.equal(plain.data.ownPrompt, undefined, "an ordinary batch is not marked");
+    // Selected but not dismissed (already handled) does not mark either.
+    assert.equal(await reports.bulkDismiss({ actorId: U.admin, reporterId: U.r3, note: "again", ids: [R.r3adm] }), 0);
+    const still = (await pool.query(`SELECT count(*)::int AS n FROM "audit_log" WHERE "action" = 'report.bulk_dismiss' AND "target_id" = $1`, [U.r3])).rows[0].n;
+    assert.equal(still, 1, "no new entry when nothing was dismissed");
   });
   it("the confirm list leaves out a reviewer's own prompts, not an admin's", async () => {
     await prompt("revown3", U.reviewer, undefined, U.admin);

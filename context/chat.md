@@ -726,3 +726,6 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   `audit_log_mark_own` trigger are both enabled on `audit_log`, and the role still writes only the
   eight `admin_*` login tables. The drift check shows only the `wallet_topup` table from another
   branch's migration, which this branch does not contain.
+- CodeRabbit's one comment on PR 112 (bulk dismiss left no `ownPrompt` mark) was fixed with the new
+  migration `20261219030000_admin_self_review_fixes`, on the test branch only until the owner
+  approves it for production. The merge conflict with `main` was in `context/` only (both sides kept).

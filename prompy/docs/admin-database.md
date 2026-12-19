@@ -286,3 +286,8 @@ prompts. The trigger `audit_log_mark_own` adds `"ownPrompt": true` to the audit 
 restore, test record or report resolution when the actor owns the prompt, so self-review can be found later.
 Reports about their own prompts are still hidden from a reviewer (so they never learn who reported them) and
 shown to an admin. Buying and revoking access to your own purchase stays blocked (`prompy_entitlement_self`).
+
+The bulk dismiss writes one entry for the whole batch, so it marks `ownPrompt` itself (migration
+`20261219030000_admin_self_review_fixes`), and only when a report it actually dismissed is about a prompt the
+actor owns.
+
