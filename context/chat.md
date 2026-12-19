@@ -687,3 +687,6 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - Started the wallet ledger (issue #85).
 - Built wallet top-up (issue #86): a wallet page, top-up through the gateway, credit once, reversal on a lost dispute. Top-up limits ₹10 to ₹50,000.
 - Owner asked for the admin website side of withdrawals: added issue #93 and admin sections on issues #86 to #90. Then asked for `context/` to be audited for both apps; wallet rules, product spec, admin plan and migration notes were added.
+- A second CodeRabbit round on PR 75 was fixed (expired-order finality, checkout races, access from another order, cutover and rollback rules).
+- With the owner's approval, the wallet ledger and top-up migrations were applied to the main Neon branch. Open pull requests: 75, 94 (ledger), 95 (top-up), to merge in that order.
+- The owner saw no wallet screen before top-up existed; the wallet page is on the `wallet-topup` branch and buying from it comes with issue #87.

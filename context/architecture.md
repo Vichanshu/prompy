@@ -312,7 +312,13 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   `/wallet/topup/<id>`. The same webhook and `recordPayment` credit `spend` once;
   a lost dispute adds a `chargeback` entry. Limits: ₹10 to ₹50,000, 5 a minute,
   20 a day (`lib/wallet/topup.ts`).
-- Next: buy with wallet (#87), manual withdrawals (#89, #90).
+- Both wallet migrations are applied to the main Neon branch (2026-12-19, owner
+  approved). PRs are stacked and merge in order: 75, 94, 95.
+- Not built yet: buying with the balance (#87; a prompt's "Pay" still opens the
+  gateway directly), paid-listing limit (#88), payout details, withdrawals and
+  their admin screens (#89, #90, #93).
+- Database URLs use `sslmode=verify-full` (same security as `require` today, and
+  it stops the `pg` warning).
 
 ## Admin website (separate)
 
