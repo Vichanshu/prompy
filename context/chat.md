@@ -767,3 +767,11 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   none of the `analytics_*` tables, all three orders and the one top-up are marked `sandbox`, no events.
 - Found while building #97: wallet balances from sandbox top-ups would still be spendable after payments
   go live, so they have to be cleared first (see `architecture.md`).
+
+## 2026-12-19 (issue #10, production record)
+
+- Recording what the PR 36 merge missed. On 2026-12-14, with the owner's OK, a
+  Neon backup branch was taken, then `20261214020000_search_review_fixes` and
+  `20261214030000_star_rules` were applied to production (drift empty) and the
+  10 production samples were moved to the Prompy Samples profile.
+
