@@ -396,3 +396,13 @@ change avoids it. Keep doing that in plans.
       note), and the page needs a fresh emailed code. A revoked entitlement stays revoked (trigger
       `entitlement_moves`); there is no grant and no refund action. Sales and purchase history
       show only to admins (`commerce.view`), not reviewers.
+- [ ] **Security page** (issue #57). Admins only (`security.view`); addresses and browsers are
+      shown to admins only and never put in a URL. The admin role reads three views (staff
+      sessions without the token, security changes without the entry's data, daily sign-in
+      counts) and one admin-checked function (`prompy_admin_signin_attention`); no new write
+      grant. `prompy_admin_revoke_staff_sessions` checks the actor's role and the target's role in
+      the database: an admin may sign out a reviewer, only the superadmin an admin, never the
+      superadmin or oneself, and it audits the target role and session count. The lockout email
+      is sent only when email is configured, at most once per person per hour, to other active
+      admins, with no address, IP or password in it. Staff sign-in records are deleted after 180
+      days by the daily job (`prompy_admin_purge_auth_events`, owner only, never below 30 days).

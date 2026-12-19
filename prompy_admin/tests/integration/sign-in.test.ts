@@ -19,11 +19,13 @@ process.env.ADMIN_EMAIL_FROM = "Prompy Admin <no-reply@prompy.test>";
 process.env.ADMIN_DB_ENVIRONMENT = "test";
 
 const sent: { to: string; subject: string; text: string }[] = [];
+/** Lockout alerts to the admins (issue #57) go out in the background; they are kept apart so they never count as sign-in mail. */
+const alertMail: { to: string; subject: string; text: string }[] = [];
 const realFetch = globalThis.fetch;
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   if (String(input).startsWith("https://api.resend.com/")) {
     const body = JSON.parse(String(init?.body));
-    sent.push({ to: body.to[0], subject: body.subject, text: body.text });
+    (/login was locked/.test(body.subject) ? alertMail : sent).push({ to: body.to[0], subject: body.subject, text: body.text });
     return new Response("{}", { status: 200 });
   }
   return realFetch(input, init);
@@ -211,6 +213,7 @@ describe("wrong passwords, lockout and no user enumeration", () => {
     await makeUser(`${tag}-lk`, "user");
     const { adminUserId } = await onboard(`${tag}-lk@signin-test.invalid`, "reviewer");
     const email = `${tag}-lk@signin-test.invalid`;
+    alertMail.length = 0;
     for (let i = 0; i < 5; i++) await signIn(email, "wrong password 12345");
     const row = await pool.query(`SELECT "failed_sign_ins", "locked_until" FROM "admin_user" WHERE "id" = $1`, [adminUserId]);
     assert.equal(row.rows[0].failed_sign_ins, 5);
@@ -219,6 +222,30 @@ describe("wrong passwords, lockout and no user enumeration", () => {
     const locked = await signIn(email, PASSWORD);
     assert.equal(locked.first.ok, false);
     assert.equal(sent.length, 0, "no code is emailed to a locked login");
+  });
+
+  it("tells the other admins once when a login locks, and never the person locked out", async () => {
+    await makeUser(`${tag}-lk2`, "user");
+    const { adminUserId } = await onboard(`${tag}-lk2@signin-test.invalid`, "reviewer");
+    const email = `${tag}-lk2@signin-test.invalid`;
+    alertMail.length = 0;
+    for (let i = 0; i < 5; i++) await signIn(email, "wrong password 12345");
+    for (let waited = 0; alertMail.length === 0 && waited < 50; waited += 1) await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.ok(alertMail.length > 0, "the other admins were told");
+    await new Promise((resolve) => setTimeout(resolve, 500)); // let every recipient's email finish
+    const recipients = alertMail.map((m) => m.to);
+    assert.equal(new Set(recipients).size, recipients.length, "one email per admin, not one per wrong attempt");
+    assert.ok(!recipients.includes(email), "the locked person is not told by this");
+    const roles = await pool.query(`SELECT a."email", u."role" FROM "admin_user" a JOIN "user" u ON u."id" = a."prompy_user_id" WHERE a."email" = ANY($1)`, [recipients]);
+    assert.ok(roles.rows.every((r) => /admin/.test(String(r.role))), "only admins and the superadmin are told");
+    assert.ok(alertMail.every((m) => !m.text.includes("12345") && !m.text.includes(PASSWORD) && !m.text.includes(email) && m.text.includes("/security")));
+    // A sixth and seventh wrong attempt while locked write no new lock start, so no second alert.
+    const before = alertMail.length;
+    await signIn(email, "wrong password 12345"); await signIn(email, PASSWORD);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    assert.equal(alertMail.length, before, "no repeat alert while it stays locked");
+    const locks = await pool.query(`SELECT count(*)::int AS n FROM "admin_auth_event" WHERE "admin_user_id" = $1 AND "event_type" = 'locked' AND "reason" = 'too_many_failures'`, [adminUserId]);
+    assert.equal(locks.rows[0].n, 1);
   });
 
   it("rate-limits one address hammering the form", async () => {
@@ -368,9 +395,12 @@ describe("switch off, sign out everywhere, and send a new invite", () => {
 
   it("refuses everyone but the superadmin, the superadmin themself, the superadmin as a target, and non-staff", async () => {
     await makeUser(`${tag}-other`, "admin");
+    // Since issue #57 an admin may sign a reviewer out, but still not another admin, so the target here is an admin login.
+    await makeUser(`${tag}-ad2`, "user");
+    await onboard(`${tag}-ad2@signin-test.invalid`, "admin");
     const attempts: [string, () => Promise<unknown>][] = [
       ["disable by an admin", () => staffAdmin.setLoginDisabled({ actorPrompyUserId: `${tag}-other`, targetPrompyUserId: prompyId, disabled: true })],
-      ["revoke by an admin", () => staffAdmin.revokeStaffSessions({ actorPrompyUserId: `${tag}-other`, targetPrompyUserId: prompyId })],
+      ["revoke of an admin by another admin", () => staffAdmin.revokeStaffSessions({ actorPrompyUserId: `${tag}-other`, targetPrompyUserId: `${tag}-ad2` })],
       ["reissue by an admin", () => staffAdmin.reissueInvite({ actorPrompyUserId: `${tag}-other`, targetPrompyUserId: prompyId })],
       ["disable by a member", () => staffAdmin.setLoginDisabled({ actorPrompyUserId: ids.member, targetPrompyUserId: prompyId, disabled: true })],
     ];

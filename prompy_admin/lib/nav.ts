@@ -7,7 +7,7 @@ import type { StaffRole } from "./auth/roles";
  * `permission` hides an entry from roles that lack it; the page itself checks
  * again, and the server is the only real gate.
  */
-export type NavItem = { href: string; label: string; icon: "overview" | "staff" | "review" | "audit" | "users" | "prompts" | "hubs" | "tags" | "search" | "jobs" | "reports" | "orders"; permission: Permission };
+export type NavItem = { href: string; label: string; icon: "overview" | "staff" | "review" | "audit" | "users" | "prompts" | "hubs" | "tags" | "search" | "jobs" | "reports" | "orders" | "security"; permission: Permission };
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/", label: "Overview", icon: "overview", permission: "overview.view" },
@@ -20,6 +20,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/tags", label: "Tags", icon: "tags", permission: "taxonomy.manage" },
   { href: "/search", label: "Search index", icon: "search", permission: "search.operate" },
   { href: "/jobs", label: "Cron and jobs", icon: "jobs", permission: "jobs.view" },
+  { href: "/security", label: "Security", icon: "security", permission: "security.view" },
   { href: "/audit", label: "Audit log", icon: "audit", permission: "audit.own" },
   { href: "/staff", label: "Staff", icon: "staff", permission: "staff.view" },
 ];

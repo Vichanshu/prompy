@@ -88,6 +88,18 @@ describe("retention and the admin views", () => {
     await cron.finishCronRun(fresh, { claimed: 0, done: 0, retried: 0, failed: 0, budgetReached: false });
   });
 
+  it("purges staff sign-in records older than the retention period and never keeps less than 30 days", async () => {
+    const mark = `purge-${job}`;
+    const left = async () => Number((await db.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM "admin_auth_event" WHERE "ip_address" = ${mark}`)[0].n);
+    await db.$executeRaw`INSERT INTO "admin_auth_event" ("id", "occurred_at", "event_type", "ip_address") VALUES (uuidv7(), now() - interval '200 days', 'sign_in', ${mark}), (uuidv7(), now() - interval '100 days', 'sign_in', ${mark})`;
+    assert.ok((await cron.pruneAdminAuthEvents(180)) >= 1);
+    assert.equal(await left(), 1, "the 200-day-old record goes, the 100-day-old one stays");
+    assert.equal(await cron.pruneAdminAuthEvents(1), 0, "a retention below 30 days is refused, so nothing is deleted");
+    assert.equal(await left(), 1);
+    assert.ok((await cron.pruneAdminAuthEvents(30)) >= 1, "the owner's cleanup of this test's own row");
+    assert.equal(await left(), 0);
+  });
+
   it("shows a run that never finished as 'did not finish' after 3 minutes, not before", async () => {
     await db.$executeRaw`INSERT INTO "cron_run" ("job_name", "trigger", "started_at") VALUES (${`${job}-stuck`}, 'vercel-cron', now() - interval '10 minutes'), (${`${job}-now`}, 'vercel-cron', now())`;
     const stuck = await db.$queryRaw<{ s: string }[]>`SELECT "display_status" AS "s" FROM "admin_cron_runs" WHERE "job_name" = ${`${job}-stuck`}`;
