@@ -95,7 +95,7 @@ export async function updateDraft(
       throw new HttpError(409, "This prompt changed in another tab or window. Reload to see the latest version.");
     }
     // Asked only when the price is first set: a draft already marked paid keeps saving, and submission checks it.
-    if (values.access === "paid" && target.access !== "paid") await requirePaidEligibility(ownerId, tx);
+    if (values.access === "paid" && target.access !== "paid" && !target.livePaid) await requirePaidEligibility(ownerId, tx);
     await applyValues(tx, target.promptId, target.revisionId, values, target.isUpdate);
     return readOwned(tx, ownerId, promptId);
   });
@@ -196,7 +196,9 @@ async function findEditable(tx: Tx, ownerId: string, promptId: string) {
     throw new HttpError(409, "This prompt can't be edited here.");
   }
   const access = isUpdate ? (revision.proposedAccess ?? prompt.access) : prompt.access;
-  return { promptId: prompt.id, revisionId: revision.id, isUpdate, access };
+  // Already on sale as paid: an update may move back to paid after proposing free.
+  const livePaid = isUpdate && prompt.access === "paid";
+  return { promptId: prompt.id, revisionId: revision.id, isUpdate, access, livePaid };
 }
 
 /** Writes every editable part of a draft. Runs inside the caller's transaction. */
@@ -406,6 +408,7 @@ async function readOwned(client: Tx | typeof db, ownerId: string, promptId: stri
       revisionId: revision.id,
       revisionState: revision.state as DraftWorkflow["revisionState"],
       isUpdate,
+      livePaid: isUpdate && prompt.access === "paid",
       takenDown: prompt.archivedByStaff,
       note:
         revision.state === "changes_requested" && decision?.noteToAuthor

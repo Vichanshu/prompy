@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { Access } from "@/lib/domain";
 import { LIMITS } from "@/lib/drafts/limits";
 import { eligibilityMessage, type PaidEligibility } from "@/lib/publishing/eligibility";
@@ -10,10 +9,14 @@ const CHOICES: { value: Access; title: string; text: string }[] = [
   { value: "paid", title: "Paid", text: "Buyers unlock the full prompt; everyone else sees the example." },
 ];
 
-export function AccessSection({ fields, errors, update, eligibility }: SectionProps & { eligibility: PaidEligibility }) {
-  // A prompt that opened as paid stays selectable; the server decides on save and submit.
-  const [openedPaid] = useState(fields.access === "paid");
-  const paidLocked = !eligibility.allowed && !openedPaid && fields.access !== "paid";
+type Props = SectionProps & {
+  eligibility: PaidEligibility;
+  /** This prompt opened as paid, or is on sale as paid: Paid stays selectable. */
+  keepsPaid: boolean;
+};
+
+export function AccessSection({ fields, errors, update, eligibility, keepsPaid }: Props) {
+  const paidLocked = !eligibility.allowed && !keepsPaid && fields.access !== "paid";
   return (
     <section className="form-card">
       <span className="eyebrow">04 / ACCESS & PRICE</span>

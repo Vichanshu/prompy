@@ -11,6 +11,8 @@ delete process.env.PAID_MIN_PROMPTS;
 const { db } = await import("@/lib/db");
 const { publishForTest } = await import("../support/workflow");
 const { readPaidEligibility } = await import("@/lib/server/paid-eligibility");
+const { getOwnDraft, updateDraft } = await import("@/lib/server/drafts");
+const { startUpdate } = await import("@/lib/server/publishing");
 
 const run = randomUUID().slice(0, 8);
 const owner = `el-owner-${run}`;
@@ -37,6 +39,21 @@ describe("paid-listing eligibility", () => {
     await db.prompt.deleteMany({ where: { id: { in: promptIds } } });
     await db.user.deleteMany({ where: { id: { in: [owner, fan] } } });
     await db.$disconnect();
+  });
+
+  it("lets a prompt already on sale as paid go back to paid in an update", async () => {
+    const hub = await db.hub.findFirstOrThrow({ where: { isActive: true } });
+    const id = await publish("paid");
+    await startUpdate(owner, id);
+    const open = await getOwnDraft(owner, id);
+    const values = (access: "free" | "paid") => ({
+      ...open.fields, hubSlug: hub.slug, tags: [], aiTools: [], access, priceMinor: access === "paid" ? 10_000 : null,
+    });
+    await updateDraft(owner, id, values("free") as never);
+    await updateDraft(owner, id, values("paid") as never);
+    const saved = await getOwnDraft(owner, id);
+    assert.equal(saved.workflow.livePaid, true);
+    assert.equal(saved.fields.access, "paid");
   });
 
   it("counts approved free prompts and other people's stars only", async () => {

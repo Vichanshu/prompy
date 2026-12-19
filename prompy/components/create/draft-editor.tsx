@@ -33,6 +33,8 @@ export function DraftEditor({
   options: EditorOptions;
 }) {
   const router = useRouter();
+  // Kept here, above the tabs, so switching to Preview and back does not forget it.
+  const [openedPaid] = useState(initial.fields.access === "paid");
   const [drafts, setDrafts] = useState(initialDrafts);
   const [view, setView] = useState<EditorView>("edit");
   const [workflow, setWorkflow] = useState(initial.workflow);
@@ -83,7 +85,11 @@ export function DraftEditor({
                   <FoundationsSection {...sectionProps} options={options} />
                   <PromptSection {...sectionProps} />
                   <ExampleSection {...sectionProps} options={options} />
-                  <AccessSection {...sectionProps} eligibility={options.paid} />
+                  <AccessSection
+                    {...sectionProps}
+                    eligibility={options.paid}
+                    keepsPaid={openedPaid || Boolean(workflow?.livePaid)}
+                  />
                 </>
               )}
             </EditorTabs>
