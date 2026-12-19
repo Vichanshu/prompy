@@ -6,7 +6,7 @@
 import { z } from "zod";
 
 import { can } from "../auth/permissions";
-import type { StaffRole } from "../auth/roles";
+import { mayActOnOwn, type StaffRole } from "../auth/roles";
 
 export const REASON_MAX = 500;
 const target = z.uuid();
@@ -20,7 +20,7 @@ export type PromptView = { promptId: string; ownerId: string | null; status: str
 export type Available = { takedown: boolean; restore: boolean };
 
 export function availablePromptActions(actor: { userId: string; role: StaffRole | null }, prompt: PromptView): Available {
-  const own = prompt.ownerId !== null && prompt.ownerId === actor.userId;
+  const own = prompt.ownerId !== null && prompt.ownerId === actor.userId && !mayActOnOwn(actor.role);
   return {
     takedown: can(actor.role, "prompt.takedown") && !own && prompt.status === "published",
     // Only a staff takedown is restored from here, never an owner's own archive.

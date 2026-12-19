@@ -247,10 +247,19 @@ describe("takedown and restore", () => {
     assert.equal(await refusal(prompts.restorePrompt({ promptId: owned, actorId: U.admin, takedownVersion: "0".repeat(32) })), "review_stale", "an owner's archive is not restored from here");
   });
 
-  it("refuses staff acting on their own prompt", async () => {
-    const mine = await make("adminown", U.admin);
-    const rev = await submit(mine, "Admin own");
-    await pool.query(`SELECT "prompy_review_approve"($1, $2, NULL)`, [rev, U.reviewer]);
-    assert.equal(await refusal(prompts.takedownPrompt({ promptId: mine, actorId: U.admin, reason: "x" })), "review_self");
+  it("refuses a reviewer acting on their own prompt, but lets an admin, and marks the audit entry", async () => {
+    const reviewerOwn = await make("reviewerown", U.reviewer);
+    await pool.query(`SELECT "prompy_review_approve"($1, $2, NULL)`, [await submit(reviewerOwn, "Reviewer own"), U.admin]);
+    assert.equal(await refusal(prompts.takedownPrompt({ promptId: reviewerOwn, actorId: U.reviewer, reason: "x" })), "review_self");
+    assert.equal((await pool.query(`SELECT "status" FROM "prompt" WHERE "id" = $1`, [reviewerOwn])).rows[0].status, "published");
+
+    const adminOwn = await make("adminown", U.admin);
+    await pool.query(`SELECT "prompy_review_approve"($1, $2, NULL)`, [await submit(adminOwn, "Admin own"), U.reviewer]);
+    await prompts.takedownPrompt({ promptId: adminOwn, actorId: U.admin, reason: "Taking my own prompt down." });
+    assert.equal((await pool.query(`SELECT "status" FROM "prompt" WHERE "id" = $1`, [adminOwn])).rows[0].status, "archived");
+    const mark = (await pool.query(`SELECT "data" FROM "audit_log" WHERE "action" = 'moderation.archive' AND "target_id" = $1`, [adminOwn])).rows[0];
+    assert.equal(mark.data.ownPrompt, true);
+    const ordinary = (await pool.query(`SELECT "data" FROM "audit_log" WHERE "action" = 'moderation.archive' AND "target_id" <> $1 AND "actor_id" = $2 ORDER BY "id" DESC LIMIT 1`, [adminOwn, U.reviewer])).rows[0];
+    assert.ok(!ordinary || ordinary.data.ownPrompt === undefined, "an ordinary takedown is not marked");
   });
 });

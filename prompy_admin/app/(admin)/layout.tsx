@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { AdminShell } from "@/components/admin-shell";
-import { ROLE_LABELS } from "@/lib/auth/roles";
+import { ROLE_LABELS_FULL } from "@/lib/auth/roles";
 import { navFor } from "@/lib/nav";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { signOutAction } from "./actions";
@@ -14,7 +14,7 @@ import { signOutAction } from "./actions";
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const staff = await requireStaff();
   return (
-    <AdminShell items={navFor(staff.role)} person={{ name: staff.name, roleLabel: ROLE_LABELS[staff.role] }} signOut={signOutAction}>
+    <AdminShell items={navFor(staff.role)} person={{ name: staff.name, roleLabel: ROLE_LABELS_FULL[staff.role] }} signOut={signOutAction}>
       {children}
     </AdminShell>
   );

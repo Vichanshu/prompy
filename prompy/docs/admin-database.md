@@ -228,7 +228,7 @@ rolls back everything it creates.
 | Function | Who | What it does |
 | --- | --- | --- |
 | `prompy_admin_resolve_report(actor, report, status, note, expected)` | reviewer or admin | Sets one open report to `actioned` or `dismissed` with a required note (1 to 2,000 characters). Refused as stale if the report is no longer open or its `updated_at` is not `expected`; refused when the actor owns the prompt. Writes the audit entry (status, prompt, reason, note length, never the note). |
-| `prompy_admin_bulk_dismiss_reporter(actor, reporter, note, ids)` | admin | Dismisses the listed reports that are still open, belong to that reporter, and are not about the actor's own prompts (1 to 50 ids). Returns how many changed; one audit entry lists them. |
+| `prompy_admin_bulk_dismiss_reporter(actor, reporter, note, ids)` | admin | Dismisses the listed reports that are still open, belong to that reporter, and (since migration `20261219020000_admin_self_review`) include the actor's own prompts (1 to 50 ids). Returns how many changed; one audit entry lists them. |
 
 The admin role has no write grant on `report`; both functions are `SECURITY DEFINER` with a pinned search path and `EXECUTE` revoked from `PUBLIC`.
 ### Test records (issue #54)
@@ -274,4 +274,20 @@ queries over `admin_user_overview`, `admin_user_login_methods` and `admin_user_s
 need no new object. The owner-only `prompy_admin_purge_auth_events(days)` (never below 30) is now
 called once a day by the main app's search-index job and its count is recorded in the run log
 (`prunedSignIns`).
+
+### Admins act on their own prompts (migration `20261219020000_admin_self_review`)
+
+Every admin is also a reviewer, and the superadmin is also an admin. The old rule "nobody acts on their own
+prompt" is now by role: a reviewer still cannot review, take down, record a test run for or resolve a report
+about their own prompt; an admin or the superadmin can. `prompy_staff_may_decide_own(user)` (unbanned admin or
+superadmin) decides it inside `prompy_review_check_reviewer`, `prompy_admin_resolve_report` and
+`prompy_admin_record_test`. `prompy_admin_bulk_dismiss_reporter` (admin only) no longer skips the actor's own
+prompts. The trigger `audit_log_mark_own` adds `"ownPrompt": true` to the audit entry of a review, takedown,
+restore, test record or report resolution when the actor owns the prompt, so self-review can be found later.
+Reports about their own prompts are still hidden from a reviewer (so they never learn who reported them) and
+shown to an admin. Buying and revoking access to your own purchase stays blocked (`prompy_entitlement_self`).
+
+The bulk dismiss writes one entry for the whole batch, so it marks `ownPrompt` itself (migration
+`20261219030000_admin_self_review_fixes`), and only when a report it actually dismissed is about a prompt the
+actor owns.
 

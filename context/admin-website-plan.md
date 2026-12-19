@@ -130,8 +130,10 @@ functions check the role again.
 | Sign a reviewer out everywhere | | ✓ |
 | Sign an admin out everywhere | | superadmin only |
 
-Rules: nobody acts on their own account (ban, role, review or takedown of
-their own prompt); the last admin cannot be demoted or banned; only admins can
+Rules: nobody acts on their own account (ban, role); a reviewer never
+reviews, takes down, tests or handles reports about their own prompts, but an
+admin or the superadmin may (every admin is also a reviewer, and the superadmin
+is also an admin; the audit entry is marked `ownPrompt`); the last admin cannot be demoted or banned; only admins can
 change roles or ban, and a reviewer cannot act on an admin.
 
 **Change needed in the database:** the review functions from issue #11 accept
