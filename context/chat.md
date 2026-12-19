@@ -746,3 +746,4 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   `create` permission); the owner fixed its role the same day. Checked after that: a real upload,
   display, reload and removal work on a local build with a Neon test branch, and production recorded
   a successful photo upload (later removed by its owner).
+- Fixed the second CodeRabbit review of PR 114 (dispute warning, ban and top-up flags, queue paging, kept input across the emailed code).

@@ -62,6 +62,7 @@ const READABLE = [
   "admin_staff_access",
   "admin_staff_list",
   "admin_creator_eligibility",
+  "admin_creator_dispute_flags",
   "admin_topup_log",
   "admin_wallet_entries",
   "admin_wallet_overview",

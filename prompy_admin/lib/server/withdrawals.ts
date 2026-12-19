@@ -2,6 +2,7 @@ import "server-only";
 
 import { db } from "@/lib/db";
 
+import type { Cursor } from "../review/queue";
 import { WITHDRAWAL_PAGE_SIZE, type WithdrawalStatus } from "../withdrawals/rules";
 
 /** Reads from the admin views only; writes through the audited database functions. */
@@ -21,11 +22,23 @@ const toRow = (r: Sql): WithdrawalRow => ({
   spendMinor: r.spend_minor as number, earningsMinor: r.earnings_minor as number,
 });
 
-export async function listWithdrawals(status: WithdrawalStatus, offset: number): Promise<{ rows: WithdrawalRow[]; more: boolean }> {
+/** Oldest first, paged by the last row shown so that handled requests never shift the next page. */
+export async function listWithdrawals(status: WithdrawalStatus, after: Cursor | null): Promise<{ rows: WithdrawalRow[]; next: Cursor | null }> {
   const rows = await db.$queryRaw<Sql[]>`
-    SELECT * FROM "admin_withdrawal_overview" WHERE "status" = ${status}
-     ORDER BY "requested_at" ASC, "withdrawal_id" LIMIT ${WITHDRAWAL_PAGE_SIZE + 1} OFFSET ${offset}`;
-  return { rows: rows.slice(0, WITHDRAWAL_PAGE_SIZE).map(toRow), more: rows.length > WITHDRAWAL_PAGE_SIZE };
+    SELECT * FROM "admin_withdrawal_overview"
+     WHERE "status" = ${status}
+       AND (${after?.at ?? null}::timestamptz IS NULL OR ("requested_at", "withdrawal_id") > (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
+     ORDER BY "requested_at" ASC, "withdrawal_id" LIMIT ${WITHDRAWAL_PAGE_SIZE + 1}`;
+  const page = rows.slice(0, WITHDRAWAL_PAGE_SIZE).map(toRow);
+  const last = page.at(-1);
+  return { rows: page, next: rows.length > WITHDRAWAL_PAGE_SIZE && last ? { at: last.requestedAt.toISOString(), id: last.withdrawalId } : null };
+}
+
+/** Sales of this creator that a reversed payment stands behind. */
+export async function getDisputeFlags(userId: string): Promise<{ sales: number; earningsMinor: number; buyers: number } | null> {
+  const rows = await db.$queryRaw<{ sales: number; earningsMinor: number; buyers: number }[]>`
+    SELECT "sales", "earnings_minor" AS "earningsMinor", "buyers" FROM "admin_creator_dispute_flags" WHERE "user_id" = ${userId}`;
+  return rows[0] ?? null;
 }
 
 export async function openWithdrawalCount(): Promise<number> {

@@ -440,3 +440,11 @@ change avoids it. Keep doing that in plans.
       database functions, never only in a page). The audit entry is marked `ownPrompt` by a trigger
       so it can be found, and shown with a badge. Reports about their own prompts stay hidden from a
       reviewer so a creator who reviews cannot learn who reported them.
+
+## Payout keys and manual transfers
+
+- Do not replace the payout key pair while withdrawal requests are open: saved
+  details and requests are sealed with the old key and only one private key is
+  configured. Keep the old key until every such request is paid or rejected.
+- Rejecting an approved request asks the admin to confirm no money was sent.
+  This is a reminder, not a lock: check with whoever is sending before rejecting.

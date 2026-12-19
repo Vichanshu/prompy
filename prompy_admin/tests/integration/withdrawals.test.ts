@@ -22,6 +22,7 @@ const tag = `wd${Date.now().toString(36)}`;
 const U = { creator: `${tag}-creator`, admin: `${tag}-admin`, reviewer: `${tag}-rev` };
 const refusal = (promise: Promise<unknown>) => promise.then(() => "", (error: unknown) => withdrawalErrorKey(error) ?? String((error as Error).message));
 let walletId = "";
+let openId = "";
 
 const entry = (kind: string, amount: number, key: string) =>
   pool.query(`INSERT INTO "wallet_entry" ("id", "wallet_id", "bucket", "kind", "amount_minor", "reference", "idempotency_key") VALUES (uuidv7(), $1, 'earnings', $2::"WalletEntryKind", $3, $4, $4)`, [walletId, kind, amount, key]);
@@ -67,12 +68,13 @@ describe("staff withdrawal actions", () => {
     assert.equal(await earnings(), before);
 
     const again = await request(15_000);
+    openId = again;
     await server.approveWithdrawal(await act(again));
     assert.equal(await refusal(server.payWithdrawal({ ...(await act(again)), reference: `utr-${tag}` })), "withdrawal_reference_used");
   });
 
   it("logs every reveal and refuses a non-admin creator", async () => {
-    const id = (await server.listWithdrawals("approved", 0)).rows.find((row) => row.userId === U.creator)!.withdrawalId;
+    const id = openId;
     assert.equal((await server.revealSealedPayout(U.admin, id)).sealed, "v1.x");
     const logged = await pool.query(`SELECT count(*)::int AS n FROM "audit_log" WHERE "action" = 'withdrawal.reveal' AND "target_id" = $1`, [id]);
     assert.equal(logged.rows[0].n, 1);
@@ -80,7 +82,7 @@ describe("staff withdrawal actions", () => {
   });
 
   it("lets an admin handle their own request and marks it", async () => {
-    const id = (await server.listWithdrawals("approved", 0)).rows.find((row) => row.userId === U.creator)!.withdrawalId;
+    const id = openId;
     await pool.query(`UPDATE "user" SET "role" = 'admin' WHERE "id" = $1`, [U.creator]);
     await server.revealSealedPayout(U.creator, id);
     await server.payWithdrawal({ ...(await act(id, U.creator)), reference: `OWN-${tag}` });
@@ -90,6 +92,11 @@ describe("staff withdrawal actions", () => {
 
   it("reads top-ups and eligibility", async () => {
     await server.listTopUps(0);
+    assert.equal(await server.getDisputeFlags(U.creator), null);
+    const page = await server.listWithdrawals("paid", null);
+    const last = page.rows.at(-1)!;
+    const rest = await server.listWithdrawals("paid", { at: last.requestedAt.toISOString(), id: last.withdrawalId });
+    assert.ok(rest.rows.every((row) => row.requestedAt >= last.requestedAt && row.withdrawalId !== last.withdrawalId));
     assert.deepEqual(await server.getEligibility(U.creator), { stars: 0, publishedFree: 0 });
   });
 });

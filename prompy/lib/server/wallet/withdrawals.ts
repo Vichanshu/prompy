@@ -20,16 +20,21 @@ async function recentSales(client: Client, userId: string): Promise<number> {
 
 /** What the wallet page shows: the amount available now and the latest requests. */
 export async function getWithdrawalState(userId: string) {
-  const [wallet, held, requests] = await Promise.all([
-    db.wallet.findUnique({ where: { userId }, select: { spendMinor: true, earningsMinor: true } }),
-    recentSales(db, userId),
-    db.withdrawal.findMany({
-      where: { userId },
-      orderBy: { requestedAt: "desc" },
-      take: 10,
-      select: { id: true, amountMinor: true, status: true, requestedAt: true, rejectReason: true },
-    }),
-  ]);
+  // One snapshot, so a sale landing meanwhile cannot be in one number and not the other.
+  const [wallet, held, requests] = await db.$transaction(
+    async (tx) =>
+      [
+        await tx.wallet.findUnique({ where: { userId }, select: { spendMinor: true, earningsMinor: true } }),
+        await recentSales(tx, userId),
+        await tx.withdrawal.findMany({
+          where: { userId },
+          orderBy: { requestedAt: "desc" },
+          take: 10,
+          select: { id: true, amountMinor: true, status: true, requestedAt: true, rejectReason: true },
+        }),
+      ] as const,
+    { isolationLevel: "RepeatableRead" },
+  );
   const balances = wallet ?? { spendMinor: 0, earningsMinor: 0 };
   return {
     availableMinor: withdrawableMinor({ ...balances, recentSalesMinor: held }),

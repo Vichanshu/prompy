@@ -1,10 +1,11 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { adminFormAction, finish } from "@/lib/server/admin-action";
 import { approveWithdrawal, payWithdrawal, rejectWithdrawal } from "@/lib/server/withdrawals";
-import { approveSchema, isWithdrawalId, paySchema, rejectSchema } from "@/lib/withdrawals/rules";
+import { approveSchema, DRAFT_COOKIE, isWithdrawalId, paySchema, rejectSchema } from "@/lib/withdrawals/rules";
 
 /** Admins only, each with a fresh emailed code; the actor is always the signed-in person. */
 const approve = adminFormAction({
@@ -29,15 +30,29 @@ const pageOf = (formData: FormData): string => {
   return `/withdrawals/${target}`;
 };
 
+/** Keeps the typed value when the emailed code interrupts, so nobody retypes it or pays twice. */
+async function keepDraft(result: { ok: boolean; code?: string }, page: string, formData: FormData): Promise<void> {
+  const jar = await cookies();
+  if (result.ok) return void jar.delete({ name: DRAFT_COOKIE, path: page });
+  if (result.code !== "step_up_required") return;
+  const text = (name: string, max: number) => String(formData.get(name) ?? "").slice(0, max) || undefined;
+  const draft = { id: String(formData.get("target")), reference: text("reference", 64), reason: text("reason", 500) };
+  jar.set(DRAFT_COOKIE, JSON.stringify(draft), { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: page, maxAge: 600 });
+}
+
 export async function approveWithdrawalAction(formData: FormData): Promise<void> {
   const page = pageOf(formData);
   finish(await approve(formData), page, "approved");
 }
 export async function rejectWithdrawalAction(formData: FormData): Promise<void> {
   const page = pageOf(formData);
-  finish(await reject(formData), page, "rejected");
+  const result = await reject(formData);
+  await keepDraft(result, page, formData);
+  finish(result, page, "rejected");
 }
 export async function payWithdrawalAction(formData: FormData): Promise<void> {
   const page = pageOf(formData);
-  finish(await pay(formData), page, "paid");
+  const result = await pay(formData);
+  await keepDraft(result, page, formData);
+  finish(result, page, "paid");
 }

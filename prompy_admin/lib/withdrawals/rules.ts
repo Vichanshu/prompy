@@ -21,10 +21,23 @@ export const parseOffset = (value: string | string[] | undefined): number => {
 
 export const isWithdrawalId = (value: string): boolean => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
+/** What a person typed, kept while they confirm an emailed code. */
+export const DRAFT_COOKIE = "withdrawal_draft";
+const draftSchema = z.strictObject({ id: z.uuid(), reference: z.string().max(64).optional(), reason: z.string().max(500).optional() });
+export function readDraft(value: string | undefined, id: string): { reference?: string; reason?: string } {
+  try {
+    const parsed = draftSchema.safeParse(JSON.parse(value ?? ""));
+    return parsed.success && parsed.data.id === id ? parsed.data : {};
+  } catch {
+    return {};
+  }
+}
+
 /** `expected` is the request's `updated_at` the page showed. */
 const base = { target: z.uuid(), expected: z.iso.datetime(), confirm: z.literal("yes") };
 export const approveSchema = z.strictObject(base);
-export const rejectSchema = z.strictObject({ ...base, reason: z.string().trim().min(3).max(500) });
+/** `unsent` is asked for once approved: rejecting returns the money, so none may have been sent. */
+export const rejectSchema = z.strictObject({ ...base, reason: z.string().trim().min(3).max(500), unsent: z.literal("yes").optional() });
 export const paySchema = z.strictObject({ ...base, reference: z.string().trim().regex(/^[A-Za-z0-9._/-]{6,64}$/) });
 
 export const WITHDRAWAL_ERRORS = {

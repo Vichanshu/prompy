@@ -12,6 +12,7 @@ import { messageFor } from "@/lib/review/decision";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { availableActions, USER_NOTICES } from "@/lib/users/actions";
 import { banLabel, initials } from "@/lib/users/filters";
+import { paidPublishing } from "@/lib/users/eligibility";
 import { getEligibility } from "@/lib/server/withdrawals";
 import { setOfficialAction } from "../actions";
 import { SubmitButton } from "@/components/submit-button";
@@ -36,6 +37,7 @@ export default async function UserPage({ params, searchParams }: { params: Promi
   // Opening this page shows an email, IP addresses and purchases, so it is written to the audit log first.
   await recordUserView(staff.prompyUserId, userId);
   const [parts, eligibility] = await Promise.all([getUserParts(userId), getEligibility(userId)]);
+  const paid = paidPublishing(eligibility, process.env);
   const showNetwork = can(staff.role, "user.view_network");
   const query = await searchParams;
   const notice = messageFor(query.notice, USER_NOTICES);
@@ -61,7 +63,7 @@ export default async function UserPage({ params, searchParams }: { params: Promi
       {can(staff.role, "wallet.view") ? <p><Link href={`/users/${user.userId}/wallet`}>Wallet and ledger</Link></p> : null}
       <p>
         Paid publishing: {eligibility.stars} stars from others on public prompts, {eligibility.publishedFree} approved free prompts.
-        <span className="muted"> A creator needs 50 stars or 5 prompts, unless the app&apos;s settings change these numbers.</span>
+        <span className="muted"> {paid.allowed ? "Qualifies" : "Does not qualify yet"}: needs {paid.minStars} stars or {paid.minPublished} prompts.</span>
       </p>
 
       <h2>Account</h2>

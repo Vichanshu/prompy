@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 
 import { can } from "@/lib/auth/permissions";
 import { formatDateTime, formatMoney } from "@/lib/format";
+import { decodeCursor, encodeCursor } from "@/lib/review/queue";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { listWithdrawals } from "@/lib/server/withdrawals";
-import { parseOffset, parseStatus, WITHDRAWAL_PAGE_SIZE, WITHDRAWAL_STATUSES, WITHDRAWAL_STATUS_LABEL } from "@/lib/withdrawals/rules";
+import { parseStatus, WITHDRAWAL_STATUSES, WITHDRAWAL_STATUS_LABEL } from "@/lib/withdrawals/rules";
 
 export const metadata: Metadata = { title: "Withdrawals" };
 
@@ -15,8 +16,8 @@ export default async function WithdrawalsPage({ searchParams }: { searchParams: 
   if (!can(staff.role, "wallet.view")) notFound();
   const query = await searchParams;
   const status = parseStatus(query.status);
-  const offset = parseOffset(query.offset);
-  const { rows, more } = await listWithdrawals(status, offset);
+  const after = decodeCursor(query.after);
+  const { rows, next } = await listWithdrawals(status, after);
 
   return (
     <section className="page">
@@ -49,8 +50,8 @@ export default async function WithdrawalsPage({ searchParams }: { searchParams: 
         </div>
       ) : <p className="muted">No request has this status.</p>}
       <p>
-        {offset > 0 ? <Link href={`/withdrawals?status=${status}&offset=${Math.max(0, offset - WITHDRAWAL_PAGE_SIZE)}`} className="link-button">Previous </Link> : null}
-        {more ? <Link href={`/withdrawals?status=${status}&offset=${offset + WITHDRAWAL_PAGE_SIZE}`} className="link-button">Next</Link> : null}
+        {after ? <Link href={`/withdrawals?status=${status}`} className="link-button">First page </Link> : null}
+        {next ? <Link href={`/withdrawals?status=${status}&after=${encodeCursor(next)}`} className="link-button">Next</Link> : null}
       </p>
     </section>
   );
