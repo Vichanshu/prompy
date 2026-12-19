@@ -20,6 +20,7 @@ import { labelsForPrompt, testsForPrompt } from "@/lib/server/tests";
 import { parseSearchFilters } from "@/lib/search/filters";
 import { reindexOneAction } from "../../search/actions";
 import { SubmitButton } from "@/components/submit-button";
+import { mayActOnOwn } from "@/lib/auth/roles";
 
 export const metadata: Metadata = { title: "Prompt", referrer: "no-referrer" };
 
@@ -39,7 +40,7 @@ export default async function PromptPage({
   if (!UUID.test(promptId)) notFound();
   const prompt = await getPrompt(promptId);
   if (!prompt) notFound();
-  const isOwnPrompt = prompt.ownerId !== null && prompt.ownerId === staff.prompyUserId;
+  const isOwnPrompt = prompt.ownerId !== null && prompt.ownerId === staff.prompyUserId && !mayActOnOwn(staff.role);
   const parts = await getPromptParts(promptId, { hideReports: isOwnPrompt });
   const sales = can(staff.role, "commerce.view") ? await promptSales(promptId) : null;
   const indexLog = can(staff.role, "search.operate") ? (await listLog(parseSearchFilters({}), promptId, 8)).rows : [];
@@ -126,11 +127,11 @@ export default async function PromptPage({
         </ul>
       )}
 
-      <TestRecords promptId={promptId} back="prompt" labels={labels} tests={tests} canRecord={canRecordTest(can(staff.role, "test.record"), prompt.ownerId, staff.prompyUserId)} />
+      <TestRecords promptId={promptId} back="prompt" labels={labels} tests={tests} canRecord={canRecordTest(can(staff.role, "test.record"), prompt.ownerId, staff.prompyUserId, staff.role)} />
 
       <h2>Reports</h2>
       {isOwnPrompt ? (
-        <p className="muted">Reports on your own prompt are hidden from you to protect reporters.</p>
+        <p className="muted">Reports on your own prompt are hidden from you, a reviewer, to protect reporters. An admin sees them.</p>
       ) : parts.reports.length === 0 ? <p className="muted">No reports.</p> : (
         <ul className="plain-list">
           {parts.reports.map((report, index) => (

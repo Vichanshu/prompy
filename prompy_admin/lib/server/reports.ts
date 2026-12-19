@@ -19,12 +19,12 @@ type Row = Record<string, unknown>;
 
 /** Reports in one status grouped by prompt, oldest group first. Each group links to its oldest report. */
 /**
- * A staff member never sees reports about their own prompts (and so never who filed them): every read below
- * takes the viewer and leaves those out.
+ * A reviewer never sees reports about their own prompts (and so never who filed them): every read below
+ * takes the viewer and leaves those out. An admin or the superadmin sees them (pass `null`; see `ownReportsScope`).
  */
-const notMine = (viewerId: string) => Prisma.sql`"owner_id" IS DISTINCT FROM ${viewerId}`;
+const notMine = (viewerId: string | null) => (viewerId === null ? Prisma.sql`TRUE` : Prisma.sql`"owner_id" IS DISTINCT FROM ${viewerId}`);
 
-export async function listQueue(f: ReportFilters, viewerId: string): Promise<{ rows: QueueGroup[]; more: boolean }> {
+export async function listQueue(f: ReportFilters, viewerId: string | null): Promise<{ rows: QueueGroup[]; more: boolean }> {
   const where: Prisma.Sql[] = [Prisma.sql`"status" = ${f.status}`, notMine(viewerId)];
   if (f.reason) where.push(Prisma.sql`"reason" = ${f.reason}`);
   const rows = await db.$queryRaw<Row[]>`
@@ -44,7 +44,7 @@ export async function listQueue(f: ReportFilters, viewerId: string): Promise<{ r
 }
 
 /** How many reports are in each status for the current reason filter, so every tab shows its count. */
-export async function statusCounts(reason: string | null, viewerId: string): Promise<Record<string, number>> {
+export async function statusCounts(reason: string | null, viewerId: string | null): Promise<Record<string, number>> {
   const where = Prisma.sql`WHERE ${Prisma.join([notMine(viewerId), ...(reason ? [Prisma.sql`"reason" = ${reason}`] : [])], " AND ")}`;
   const rows = await db.$queryRaw<{ status: string; n: number }[]>`SELECT "status", count(*)::int AS n FROM "admin_report_queue" ${where} GROUP BY 1`;
   return Object.fromEntries(rows.map((r) => [r.status, r.n]));
@@ -67,14 +67,14 @@ const toDetail = (r: Row): ReportDetail => ({
 });
 
 /** One report, or null when it does not exist or is about the viewer's own prompt. */
-export async function getReport(reportId: string, viewerId: string): Promise<ReportDetail | null> {
+export async function getReport(reportId: string, viewerId: string | null): Promise<ReportDetail | null> {
   const rows = await db.$queryRaw<Row[]>`SELECT * FROM "admin_report_detail" WHERE "report_id" = ${reportId}::uuid AND ${notMine(viewerId)}`;
   return rows[0] ? toDetail(rows[0]) : null;
 }
 
 export type SiblingReport = { reportId: string; reason: string; status: string; reporterHandle: string | null; createdAt: Date };
 /** Other reports on the same prompt, oldest first. */
-export async function siblingReports(promptId: string, exceptReportId: string, viewerId: string): Promise<SiblingReport[]> {
+export async function siblingReports(promptId: string, exceptReportId: string, viewerId: string | null): Promise<SiblingReport[]> {
   const rows = await db.$queryRaw<Row[]>`
     SELECT "report_id", "reason", "status", "reporter_handle", "created_at" FROM "admin_report_queue"
      WHERE "prompt_id" = ${promptId}::uuid AND "report_id" <> ${exceptReportId}::uuid AND ${notMine(viewerId)} ORDER BY "created_at", "report_id" LIMIT 50`;
@@ -92,7 +92,7 @@ export async function contentMatches(promptId: string): Promise<ContentMatch[]> 
 
 export type ReporterOpen = { reportId: string; slug: string; title: string | null; reason: string; createdAt: Date };
 /** One reporter's open reports (at most 50), for the bulk-dismiss confirm page. */
-export async function reporterOpenReports(reporterId: string, viewerId: string): Promise<{ handle: string | null; reports: ReporterOpen[]; more: boolean }> {
+export async function reporterOpenReports(reporterId: string, viewerId: string | null): Promise<{ handle: string | null; reports: ReporterOpen[]; more: boolean }> {
   const rows = await db.$queryRaw<Row[]>`
     SELECT "report_id", "slug", "prompt_title", "reason", "created_at", "reporter_handle" FROM "admin_report_queue"
      WHERE "reporter_id" = ${reporterId} AND "status" = 'open' AND ${notMine(viewerId)} ORDER BY "created_at", "report_id" LIMIT ${BULK_MAX + 1}`;

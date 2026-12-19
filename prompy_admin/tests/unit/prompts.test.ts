@@ -60,7 +60,7 @@ describe("takedown and restore", () => {
   });
   it("nothing for prompts in other states, and never on your own prompt", () => {
     for (const status of ["draft", "submitted", "changes_requested", "rejected"]) assert.deepEqual(availablePromptActions(admin, { ...live, status }), { takedown: false, restore: false }, status);
-    assert.deepEqual(availablePromptActions(admin, { ...live, ownerId: "a1" }), { takedown: false, restore: false });
+    assert.deepEqual(availablePromptActions(reviewer, { ...live, ownerId: reviewer.userId }), { takedown: false, restore: false });
     assert.equal(availablePromptActions(admin, { ...down, hasLiveVersion: false }).restore, false);
     assert.equal(availablePromptActions(admin, { ...down, visibility: "private" }).restore, false);
     assert.deepEqual(availablePromptActions({ userId: "x", role: null }, live), { takedown: false, restore: false });

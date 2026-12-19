@@ -15,6 +15,7 @@ import { requireStaff } from "@/lib/server/auth/staff";
 import { getDetail, getReviewContext, readBodies, type BodyPart } from "@/lib/server/review";
 import { approveAction, rejectAction, requestChangesAction } from "../actions";
 import { SubmitButton } from "@/components/submit-button";
+import { mayActOnOwn } from "@/lib/auth/roles";
 
 export const metadata: Metadata = { title: "Review a prompt", referrer: "no-referrer" };
 
@@ -103,7 +104,7 @@ export default async function ReviewPage({
   const waiting = detail.state === "submitted";
   // The submission this page shows; each decision is bound to it, so a version submitted again since is refused as stale.
   const submittedAt = detail.submittedAt?.toISOString() ?? "";
-  const own = detail.ownerId === staff.prompyUserId;
+  const own = detail.ownerId === staff.prompyUserId && !mayActOnOwn(staff.role);
   const placeholders = readPlaceholders(detail.placeholders);
   const changes = live ? changedFields(live, detail) : [];
   const priceIsChanged = detail.isUpdate && priceChanged({ access: detail.currentAccess, priceMinor: detail.currentPriceMinor, currency: detail.currentCurrency }, detail);
@@ -233,7 +234,7 @@ export default async function ReviewPage({
         </>
       ) : null}
 
-      <TestRecords promptId={detail.promptId} back="review" labels={labels} tests={tests} selectedRevisionId={detail.revisionId} canRecord={canRecordTest(can(staff.role, "test.record"), detail.ownerId, staff.prompyUserId)} />
+      <TestRecords promptId={detail.promptId} back="review" labels={labels} tests={tests} selectedRevisionId={detail.revisionId} canRecord={canRecordTest(can(staff.role, "test.record"), detail.ownerId, staff.prompyUserId, staff.role)} />
 
       <h2>Possible duplicates</h2>
       {context.duplicates.length === 0 ? (
@@ -277,7 +278,7 @@ export default async function ReviewPage({
       {!waiting ? (
         <p className="muted">This version is no longer waiting for review.</p>
       ) : own ? (
-        <p className="form-error">This is your own prompt. Another reviewer has to decide it.</p>
+        <p className="form-error">This is your own prompt. Another reviewer or an admin has to decide it.</p>
       ) : (
         <div className="decisions">
           <form action={approveAction} className="form decision">

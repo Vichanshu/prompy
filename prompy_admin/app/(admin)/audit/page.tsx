@@ -12,6 +12,7 @@ import { listAudit, listAuditActions, listAuthEvents } from "@/lib/server/audit"
 import { ExportForm } from "./export-form";
 import { SubmitButton } from "@/components/submit-button";
 import { FilterForm } from "@/components/filter-form";
+import { isOwnPromptEntry } from "@/lib/audit/own";
 
 export const metadata: Metadata = { title: "Audit log" };
 
@@ -111,7 +112,7 @@ async function Actions({ staffId, seesAll, canExport, params, filters, base }: {
               <tr key={row.id}>
                 <td className="nowrap">{formatDateTime(row.createdAt)}</td>
                 <td>{row.actorHandle ? `@${row.actorHandle}` : row.actorName ?? "System"}</td>
-                <td>{actionLabel(row.action)}</td>
+                <td>{actionLabel(row.action)}{isOwnPromptEntry(row.data) ? <span className="tag-warn"> own prompt</span> : null}</td>
                 <td className="break">
                   <Link href={`/audit${auditQuery({ targetType: row.targetType, targetId: row.targetId })}`} prefetch={false}>
                     {row.targetType} · {row.targetId}

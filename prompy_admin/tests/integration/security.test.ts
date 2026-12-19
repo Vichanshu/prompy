@@ -148,7 +148,7 @@ describe("staff sign-in", () => {
 
 describe("recent account and staff changes", () => {
   it("lists bans, role changes and revokes with names, newest first, and nothing else", async () => {
-    const mine = (await security.recentChanges(200)).filter((c) => c.actorName?.startsWith(`h${tag}`));
+    const mine = (await security.recentChanges(5000)).filter((c) => c.actorName?.startsWith(`h${tag}`));
     assert.deepEqual(mine.map((c) => c.action), ["user.ban", "staff.set_role", "entitlement.revoke"]);
     assert.equal(mine[0].targetName, handle(S.plain));
     assert.ok(!JSON.stringify(mine).includes("never shown"), "the entry's data is never read");

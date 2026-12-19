@@ -242,6 +242,20 @@ describe("decisions", () => {
     assert.equal(await stateOf(made.revisionId), "submitted");
   });
 
+  it("lets an admin and the superadmin decide their own prompt, and marks the audit entry", async () => {
+    for (const who of [U.admin, U.superadmin]) {
+      const made = await submitted(who, `Own by ${who.slice(-3)}`);
+      await review.approveRevision({ revisionId: made.revisionId, submittedAt: await when(made.revisionId), reviewerId: who, note: null });
+      assert.equal(await stateOf(made.revisionId), "approved", who);
+      const mark = (await pool.query(`SELECT "data" FROM "audit_log" WHERE "action" = 'review.approve' AND "target_id" = $1`, [made.revisionId])).rows[0];
+      assert.equal(mark.data.ownPrompt, true, who);
+    }
+    const other = await submitted(U.owner, "Someone else's");
+    await review.approveRevision({ revisionId: other.revisionId, submittedAt: await when(other.revisionId), reviewerId: U.admin, note: null });
+    const plain = (await pool.query(`SELECT "data" FROM "audit_log" WHERE "action" = 'review.approve' AND "target_id" = $1`, [other.revisionId])).rows[0];
+    assert.equal(plain.data.ownPrompt, undefined);
+  });
+
   it("reports a version that does not exist", async () => {
     assert.equal(await refusal(review.approveRevision({ revisionId: "00000000-0000-4000-8000-000000000000", submittedAt: await when("00000000-0000-4000-8000-000000000000"), reviewerId: U.reviewer, note: null })), "review_not_found");
   });

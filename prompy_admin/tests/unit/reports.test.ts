@@ -76,6 +76,10 @@ describe("who can resolve", () => {
   it("only an open report, and never about your own prompt", () => {
     assert.equal(canResolve({ status: "open", ownerId: "a" }, "b"), true);
     assert.equal(canResolve({ status: "open", ownerId: "a" }, "a"), false);
+    assert.equal(canResolve({ status: "open", ownerId: "a" }, "a", "reviewer"), false, "a reviewer never resolves a report on their own prompt");
+    assert.equal(canResolve({ status: "open", ownerId: "a" }, "a", "admin"), true, "an admin may");
+    assert.equal(canResolve({ status: "open", ownerId: "a" }, "a", "superadmin"), true);
+    assert.equal(canResolve({ status: "actioned", ownerId: "a" }, "a", "admin"), false, "a closed report stays closed");
     assert.equal(canResolve({ status: "actioned", ownerId: "a" }, "b"), false);
     assert.equal(canResolve({ status: "open", ownerId: null }, "b"), true);
   });

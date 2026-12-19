@@ -70,7 +70,7 @@ messages instead of retrying:
 | `prompy_review_stale` | Someone else already decided, or the creator withdrew it. Reload the queue. |
 | `prompy_review_not_found` | No such version or prompt. |
 | `prompy_review_not_staff` | The reviewer id is not an unbanned admin. |
-| `prompy_review_self` | Reviewers cannot decide on their own prompts. |
+| `prompy_review_self` | A reviewer cannot decide on their own prompt. An admin or the superadmin can (migration `20261219020000_admin_self_review`); the audit entry then carries `ownPrompt: true`. |
 | `prompy_review_note_required` / `prompy_review_note_too_long` | Fix the note. |
 
 ## Database role for the admin website

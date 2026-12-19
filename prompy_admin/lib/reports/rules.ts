@@ -6,6 +6,8 @@
  */
 import { z } from "zod";
 
+import { mayActOnOwn, type StaffRole } from "../auth/roles";
+
 export const REPORT_PAGE_SIZE = 50;
 export const NOTE_MAX = 2000;
 export const BULK_MAX = 50;
@@ -68,7 +70,7 @@ export const isReportId = (value: string): boolean => /^[0-9a-f]{8}-[0-9a-f]{4}-
 export const REPORT_ERRORS = {
   report_stale: "This report was already handled or changed. The page has been reloaded.",
   report_not_found: "That report no longer exists.",
-  report_self: "This is about your own prompt or account. Another reviewer has to handle it.",
+  report_self: "This is about your own prompt or account. Another reviewer or an admin has to handle it.",
   report_note_required: "A resolution note is required.",
   report_note_too_long: `Notes can be at most ${NOTE_MAX} characters.`,
   report_status: "Choose Action or Dismiss.",
@@ -104,7 +106,7 @@ export const REPORT_NOTICES = {
 /** Which notice a bulk dismiss earns, from how many were asked for and how many were still open and changed. */
 export const bulkNotice = (requested: number, changed: number): keyof typeof REPORT_NOTICES => (changed <= 0 ? "bulk_none" : changed < requested ? "bulk_partial" : "bulk_dismissed");
 
-/** What the report page offers: only an open report can be resolved, and never by the prompt's own owner. */
-export function canResolve(report: { status: string; ownerId: string | null }, actorUserId: string): boolean {
-  return report.status === "open" && !(report.ownerId !== null && report.ownerId === actorUserId);
+/** What the report page offers: only an open report can be resolved, and not by the prompt's own owner unless an admin. */
+export function canResolve(report: { status: string; ownerId: string | null }, actorUserId: string, role?: StaffRole | null): boolean {
+  return report.status === "open" && !(report.ownerId !== null && report.ownerId === actorUserId && !mayActOnOwn(role));
 }

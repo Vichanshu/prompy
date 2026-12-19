@@ -162,7 +162,8 @@ new work can avoid them up front.
       test checks every action against every role and fails if an admin Server
       Action file exports a function that does not go through the wrapper. The
       database functions check the actor's role again. Reviewers may review and
-      take prompts down; only admins restore; nobody acts on their own prompt;
+      take prompts down; only admins restore; a reviewer never acts on their own prompt, an admin
+      or the superadmin may and the audit entry is marked `ownPrompt`;
       only the superadmin manages staff. Hiding a button is never the gate.
 - [ ] **Admin review screens** (issue #47). Reviewers, admins and the superadmin
       only (`review.decide`; the text needs `prompt.read_text`). The review page
@@ -425,3 +426,8 @@ change avoids it. Keep doing that in plans.
       that pass the normal access rules (a banned admin is excluded), once per person per hour, from
       the request whose own lock event came first. `prompy_admin_revoke_staff_sessions` refuses a
       target who no longer holds a reviewer or admin role, even if a login row remains.
+- [ ] **Self-review by admins**. Only an unbanned admin or superadmin may review, take down, test
+      or handle reports about their own prompts (`prompy_staff_may_decide_own`, checked inside the
+      database functions, never only in a page). The audit entry is marked `ownPrompt` by a trigger
+      so it can be found, and shown with a badge. Reports about their own prompts stay hidden from a
+      reviewer so a creator who reviews cannot learn who reported them.
