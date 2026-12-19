@@ -65,7 +65,7 @@ async function dispatch(tx: Prisma.TransactionClient, provider: string, event: N
     }
     case "dispute_lost": {
       const order = await tx.purchaseOrder.findUnique({ where: { id: event.orderId }, select: { provider: true } });
-      if (!order && (await reverseTopUp(tx, provider, event.orderId, event.disputeId))) {
+      if (!order && (await reverseTopUp(tx, provider, event.orderId, event.disputeId, event.providerPaymentId))) {
         return { status: "processed", error: null, result: { result: "processed" } };
       }
       if (!order || order.provider !== provider) {

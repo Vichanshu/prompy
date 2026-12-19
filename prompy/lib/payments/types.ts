@@ -54,7 +54,7 @@ export type NormalizedPayment = {
 export type NormalizedEvent =
   | { kind: "payment"; payment: NormalizedPayment }
   /** The buyer's dispute was finally decided against the merchant (a chargeback). */
-  | { kind: "dispute_lost"; orderId: string; disputeId: string }
+  | { kind: "dispute_lost"; orderId: string; disputeId: string; providerPaymentId?: string | null }
   /**
    * Understood but needs no action. `flag` marks events staff should look at
    * (for example a dispute whose outcome we cannot classify).

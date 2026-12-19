@@ -97,6 +97,24 @@ describe("wallet top-up", () => {
     assert.equal(await db.walletTopUp.count({ where: { userId: user } }), 1);
   });
 
+  it("releases a start that failed, and keeps an old one the provider cannot settle", async () => {
+    const user = await newUser();
+    await assert.rejects(startTopUp(user, 5_000_000), { status: 502 });
+    assert.equal(await db.walletTopUp.count({ where: { userId: user } }), 0);
+    const createdAt = new Date(Date.now() - 24 * 3_600_000);
+    await db.walletTopUp.create({ data: { userId: user, amountMinor: 9_000_000, provider: "cashfree", createdAt } });
+    await assert.rejects(startTopUp(user, 2_000_000), { status: 409 });
+    assert.equal(await db.walletTopUp.count({ where: { userId: user } }), 1);
+  });
+
+  it("keeps the balance when the lost dispute is about another payment", async () => {
+    const user = await newUser();
+    const id = await newTopUp(user);
+    await record(captured(id));
+    await deliver({ kind: "dispute_lost", orderId: id, disputeId: "d2", providerPaymentId: "someone-else" });
+    assert.equal((await getBalances(user)).spendMinor, 50_000);
+  });
+
   it("keeps a top-up private and its amount fixed", async () => {
     const user = await newUser();
     const id = await newTopUp(user);

@@ -106,7 +106,9 @@ function readDisputeClosed(data: Json): NormalizedEvent {
     const id = dispute.dispute_id;
     const disputeId = typeof id === "number" && Number.isSafeInteger(id) ? String(id) : id;
     if (typeof disputeId !== "string" || !PAYMENT_ID.test(disputeId)) throw malformed();
-    return { kind: "dispute_lost", orderId: orderId.toLowerCase(), disputeId };
+    const paid = orderDetails.cf_payment_id;
+    const providerPaymentId = paid === undefined || paid === null ? null : paymentIdOf(paid);
+    return { kind: "dispute_lost", orderId: orderId.toLowerCase(), disputeId, providerPaymentId };
   }
   // For example an insufficient-evidence outcome: not clearly a loss, so staff decide.
   return { kind: "ignored", reason: "dispute_unclassified", flag: true };

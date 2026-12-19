@@ -690,7 +690,7 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - A second CodeRabbit round on PR 75 was fixed (expired-order finality, checkout races, access from another order, cutover and rollback rules).
 - With the owner's approval, the wallet ledger and top-up migrations were applied to the main Neon branch. Open pull requests: 75, 94 (ledger), 95 (top-up), to merge in that order.
 - The owner saw no wallet screen before top-up existed; the wallet page is on the `wallet-topup` branch and buying from it comes with issue #87.
-
+- Owner merged PRs 75 and 94 and said to continue. Built buying with the wallet (issue #87).
 - Issue #58 (security review and launch checklist) was planned and approved, with one addition from
   the owner: the admin site gave no sign that a click did anything, so loading screens and pressed
   button feedback were added (a loading screen inside the page frame, a spinner on sidebar links,
@@ -735,3 +735,4 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   not), now contains the `ownPrompt` mark, the role still runs the same 35 definer functions and writes
   only the eight `admin_*` login tables. The drift check shows only the `wallet_topup` table from
   another branch's migration.
+- CodeRabbit reviewed PR 109; fixed the lost-response message, how top-up reservations are released, dispute attribution for top-ups and the payments section of the architecture notes.

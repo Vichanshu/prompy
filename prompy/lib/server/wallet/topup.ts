@@ -35,7 +35,17 @@ export async function startTopUp(userId: string, amountMinor: unknown): Promise<
     throw new HttpError(429, "Too many top-up attempts. Try again later.");
   }
 
-  const topUp = await createWithinLimit(userId, amountMinor, payments.provider.id);
+  let topUp = await createWithinLimit(userId, amountMinor, payments.provider.id);
+  if (!topUp) {
+    await settleOldTopUps(userId);
+    topUp = await createWithinLimit(userId, amountMinor, payments.provider.id);
+  }
+  if (!topUp) {
+    throw new HttpError(
+      409,
+      `A wallet can hold up to ₹${topUpPolicy.maxBalanceMinor / 100} of added money, including payments still open.`,
+    );
+  }
   try {
     const order = await payments.provider.createOrder({
       orderId: topUp.id,
@@ -50,6 +60,10 @@ export async function startTopUp(userId: string, amountMinor: unknown): Promise<
     return { topUpId: topUp.id, amountMinor, checkout: order.checkout };
   } catch (error) {
     logServerError("topup provider error", error);
+    // The buyer never received a payment session, so this attempt cannot be paid: release it.
+    await db.walletTopUp
+      .deleteMany({ where: { id: topUp.id, paidAt: null } })
+      .catch((failure) => logServerError("topup release error", failure));
     if (error instanceof ProviderError && !error.retryable) {
       throw new HttpError(502, "The top-up could not be started. Please contact support.");
     }
@@ -58,28 +72,58 @@ export async function startTopUp(userId: string, amountMinor: unknown): Promise<
 }
 
 /**
- * Records the top-up only if the wallet can hold it, counting other top-ups
- * that can still be paid. Checked before any money is taken: a payment the
- * provider accepted is always credited. The wallet lock keeps the sum steady.
+ * Records the top-up only if the wallet can hold it, counting every other
+ * top-up that may still be paid. Checked before any money is taken: a payment
+ * the provider accepted is always credited. The wallet lock keeps the sum
+ * steady. Null when it does not fit.
  */
 async function createWithinLimit(userId: string, amountMinor: number, provider: string) {
   return db.$transaction(async (tx) => {
     const wallet = await lockWallet(tx, userId);
     const payable = await tx.walletTopUp.aggregate({
-      where: { userId, paidAt: null, createdAt: { gt: new Date(Date.now() - paymentPolicy.orderTtlMinutes * 60_000) } },
+      where: { userId, paidAt: null, disputeLostAt: null },
       _sum: { amountMinor: true },
     });
-    if (Math.max(0, wallet.spendMinor) + (payable._sum.amountMinor ?? 0) + amountMinor > topUpPolicy.maxBalanceMinor) {
-      throw new HttpError(
-        409,
-        `A wallet can hold up to ₹${topUpPolicy.maxBalanceMinor / 100} of added money, including payments still open.`,
-      );
-    }
+    if (Math.max(0, wallet.spendMinor) + (payable._sum.amountMinor ?? 0) + amountMinor > topUpPolicy.maxBalanceMinor) return null;
     return tx.walletTopUp.create({
       data: { userId, amountMinor, currency: topUpPolicy.currency, provider },
       select: { id: true, createdAt: true },
     });
   }, PAYMENT_TX);
+}
+
+/**
+ * Old unpaid top-ups stop counting only once the provider settles them: a paid
+ * one is credited, one that can no longer be paid is removed. When the
+ * provider cannot say, it stays.
+ */
+async function settleOldTopUps(userId: string) {
+  const old = await db.walletTopUp.findMany({
+    where: {
+      userId,
+      paidAt: null,
+      disputeLostAt: null,
+      createdAt: { lt: new Date(Date.now() - paymentPolicy.orderTtlMinutes * 60_000) },
+    },
+    orderBy: { createdAt: "asc" },
+    take: 10,
+    select: { id: true, provider: true },
+  });
+  for (const topUp of old) {
+    const provider = getProviderByName(topUp.provider);
+    if (!provider) continue;
+    try {
+      if ((await provider.closeOrder(topUp.id)) === "closed") {
+        await db.walletTopUp.deleteMany({ where: { id: topUp.id, paidAt: null } });
+        continue;
+      }
+      for (const payment of await provider.listOrderPayments(topUp.id)) {
+        if (payment.outcome === "captured") await db.$transaction((tx) => recordPayment(tx, provider.id, payment), PAYMENT_TX);
+      }
+    } catch (error) {
+      logServerError("topup settle error", error);
+    }
+  }
 }
 
 /** The user's own top-up, or 404 (also for someone else's). */

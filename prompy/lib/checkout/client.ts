@@ -9,13 +9,6 @@ export type CheckoutSessionView = {
   token: string;
 };
 
-export type CheckoutStartView = {
-  orderId: string;
-  amountMinor: number;
-  currency: string;
-  checkout: CheckoutSessionView;
-};
-
 export type OrderStatusViewData = {
   orderId: string;
   status: "created" | "attempted" | "paid" | "failed" | "cancelled" | "expired";
@@ -25,6 +18,7 @@ export type OrderStatusViewData = {
 
 export const CHECKOUT_MESSAGES = {
   generic: "Something went wrong. Nothing was charged for this attempt. Try again.",
+  unknownResult: "We could not confirm the result. Check the prompt or your wallet before trying again.",
   offline: "You seem to be offline. Check your connection and try again.",
   waiting: "Waiting for the payment to be confirmed. This can take a minute.",
   closed: "The payment window was closed. If you paid, the prompt unlocks as soon as the payment is confirmed.",

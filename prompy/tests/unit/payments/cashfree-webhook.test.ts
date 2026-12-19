@@ -125,7 +125,7 @@ describe("Cashfree dispute events", () => {
 
   it("revokes only when the merchant finally lost or accepted", () => {
     for (const status of ["CHARGEBACK_MERCHANT_LOST", "CHARGEBACK_MERCHANT_ACCEPTED", "ARBITRATION_MERCHANT_LOST", "DISPUTE_MERCHANT_ACCEPTED"]) {
-      assert.deepEqual(parse(status), { kind: "dispute_lost", orderId: ORDER_ID, disputeId: "433475258" }, status);
+      assert.deepEqual(parse(status), { kind: "dispute_lost", orderId: ORDER_ID, disputeId: "433475258", providerPaymentId: "885473311" }, status);
     }
   });
 

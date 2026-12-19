@@ -229,23 +229,21 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   config, IP allowlist, registry). `lib/payments/providers/cashfree/` is the only
   place that knows Cashfree: `client.ts` (the only import of `cashfree-pg`),
   `signature.ts`, `events.ts`, `money.ts`, `config.ts`, `index.ts`. Services live in
-  `lib/server/payments/` (`checkout`, `record`, `webhook`, `confirm`,
+  `lib/server/payments/` (`record`, `webhook`, `confirm`,
   `transaction`). Browser side: `components/checkout/` with one launcher file per
   gateway under `launchers/`. To change gateway: add a provider folder, one
   registry line, one launcher, set `PAYMENT_PROVIDER`.
-- **Routes.** `POST /api/me/checkout` (body `{promptId}`), `GET
-  /api/me/checkout/:orderId`, `POST /api/me/checkout/:orderId/confirm` (signed-in
-  buyer, own order only), `POST /api/webhooks/:provider` (no sign-in; the
-  signature is the gate; `proxy.ts` exempts `/api/webhooks/`). Pages:
-  `/checkout/:slug` (pay button when payments are configured, otherwise the honest
-  notice) and `/checkout/order/:orderId` (return page; asks the server, never
-  trusts the URL).
-- **Flow.** Checkout creates a `purchase_order` (fee split frozen), then the
-  provider order, and the browser opens the provider's payment window. Access comes
-  only from `recordPayment` (called by the verified webhook or by confirm, which
-  fetches the payment from the provider): it locks the order, checks provider,
-  currency and exact amount, writes the `payment`, marks the order paid and calls
-  `grantEntitlementForPaidOrder`. Webhook events are stored once
+- **Routes.** `GET /api/me/checkout/:orderId` and `POST .../confirm` (signed-in
+  buyer, own order only; for orders from before the wallet), `POST
+  /api/webhooks/:provider` (no sign-in; the signature is the gate; `proxy.ts`
+  exempts `/api/webhooks/`). Pages: `/checkout/:slug` (buy from the wallet, or
+  add money; an honest notice when payments are not configured) and
+  `/checkout/order/:orderId` (return page for old orders).
+- **Flow.** Money enters only as a wallet top-up; a prompt is bought from the
+  wallet in one transaction (see Wallet). A gateway payment is applied only by
+  `recordPayment` (verified webhook or confirm, which asks the provider): it
+  checks provider, currency and exact amount, then credits a top-up or, for an
+  old order, marks it paid and grants access. Webhook events are stored once
   (`payment_webhook_event`, unique per provider and event id) and handled once.
 - **Migration** `20261217000000_payment_gateway` (see `prompy/prisma/README.md`):
   per-provider uniqueness, the fee columns, payment guards. Applied to a Neon test
@@ -316,12 +314,18 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   `/wallet/topup/<id>`. The same webhook and `recordPayment` credit `spend` once;
   a lost dispute adds a `chargeback` entry. Limits: ₹10 to ₹50,000, 5 a minute,
   20 a day, and at most ₹1,00,000 of added money in a wallet, counting
-  payments still open (`lib/wallet/topup.ts`).
+  payments still open (`lib/wallet/topup.ts`). An unpaid top-up counts until the
+  provider settles it; a start that failed is removed at once.
 - Both wallet migrations are applied to the main Neon branch (2026-12-19, owner
   approved). PRs are stacked and merge in order: 75, 94, 95.
-- Not built yet: buying with the balance (#87; a prompt's "Pay" still opens the
-  gateway directly), paid-listing limit (#88), payout details, withdrawals and
-  their admin screens (#89, #90, #93).
+- **Buying (#87).** `POST /api/me/wallet/purchases` (`{promptId, priceMinor}`),
+  `lib/server/wallet/purchase.ts`: one transaction debits the buyer (added money
+  first, then earnings), credits the creator, records a paid order with provider
+  `wallet` and a `wallet` payment, and grants access. The direct gateway purchase
+  (`POST /api/me/checkout`, `payments/checkout.ts`) is removed; its status,
+  confirm and webhook handlers stay for old orders.
+- Not built yet: paid-listing limit (#88), payout details, withdrawals and their
+  admin screens (#89, #90, #93).
 - Database URLs use `sslmode=verify-full` (same security as `require` today, and
   it stops the `pg` warning).
 

@@ -55,3 +55,15 @@ export function isValidEntry(input: EntryInput): boolean {
 export function leavesEnough(balanceMinor: number, input: Pick<EntryInput, "kind" | "amountMinor">): boolean {
   return input.amountMinor > 0 || input.kind === "chargeback" || balanceMinor + input.amountMinor >= 0;
 }
+
+/**
+ * How a purchase is paid: added money first, then earnings. A spend balance
+ * below zero (a chargeback) counts against earnings. Null when not enough. Pure.
+ */
+export function planPurchase(balances: { spendMinor: number; earningsMinor: number }, priceMinor: number) {
+  if (!Number.isSafeInteger(priceMinor) || priceMinor <= 0) return null;
+  const fromSpend = Math.min(priceMinor, Math.max(0, balances.spendMinor));
+  const fromEarnings = priceMinor - fromSpend;
+  if (balances.spendMinor + balances.earningsMinor < priceMinor || fromEarnings > balances.earningsMinor) return null;
+  return { fromSpend, fromEarnings };
+}

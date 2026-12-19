@@ -25,7 +25,6 @@ const purchases = await import("../support/purchases");
 const { hasActiveEntitlement } = await import("@/lib/server/prompt-access");
 const { recordPayment } = await import("@/lib/server/payments/record");
 const { processWebhook } = await import("@/lib/server/payments/webhook");
-const { startCheckout } = await import("@/lib/server/payments/checkout");
 const { getOrderStatus } = await import("@/lib/server/payments/confirm");
 const { HttpError } = await import("@/lib/server/http-error");
 const { PAYMENT_TX } = await import("@/lib/server/payments/transaction");
@@ -376,54 +375,7 @@ describe("payment table rules", () => {
   });
 });
 
-describe("checkout", () => {
-  const checkoutAttempt = (userId: string, promptId: string) =>
-    startCheckout(userId, promptId).then(
-      () => ({ status: 200 }),
-      (error: unknown) => ({ status: error instanceof HttpError ? error.status : 500 }),
-    );
-
-  it("makes one order with the fee split frozen, and reuses it on a retry", async () => {
-    await cleanOrders();
-    await db.paymentWebhookEvent.deleteMany({ where: { provider: "cashfree" } });
-    // The gateway is unreachable with throwaway keys, so the answer is 502 after the order exists.
-    assert.equal((await checkoutAttempt(users.buyer, paidPrompt.promptId)).status, 502);
-    assert.equal((await checkoutAttempt(users.buyer, paidPrompt.promptId)).status, 502);
-    const orders = await db.purchaseOrder.findMany({ where: { buyerId: users.buyer, promptId: paidPrompt.promptId } });
-    assert.equal(orders.length, 1);
-    const [order] = orders;
-    assert.equal(order.provider, "cashfree");
-    assert.equal(order.amountMinor, 49900);
-    assert.equal(order.feeBps, 2000);
-    assert.equal(order.platformFeeMinor, 9980);
-    assert.equal(order.creatorEarningsMinor, 39920);
-    assert.equal(order.revisionId, paidPrompt.revisionId);
-  });
-
-  it("never replaces an out-of-date open order while the provider cannot confirm it is closed", async () => {
-    await cleanOrders();
-    const prompt = await makePaidPrompt(`pg-price-${run}`, 30000);
-    assert.equal((await checkoutAttempt(users.buyer, prompt.promptId)).status, 502);
-    await db.prompt.update({ where: { id: prompt.promptId }, data: { priceMinor: 40000 } });
-    // The old order is stale now, but the gateway cannot be reached to close it, so it stays the only open order.
-    assert.equal((await checkoutAttempt(users.buyer, prompt.promptId)).status, 502);
-    const orders = await db.purchaseOrder.findMany({ where: { promptId: prompt.promptId } });
-    assert.deepEqual(orders.map((o) => [o.amountMinor, o.status]), [[30000, "created"]]);
-  });
-
-  it("refuses the owner, a buyer who already owns it, free and unknown prompts", async () => {
-    await cleanOrders();
-    assert.equal((await checkoutAttempt(users.owner, paidPrompt.promptId)).status, 409);
-    assert.equal((await checkoutAttempt(users.buyer, randomUUID())).status, 404);
-    assert.equal((await checkoutAttempt(users.buyer, "not-a-uuid")).status, 404);
-    const orderId = await newOrder();
-    await record(payment(orderId));
-    assert.equal((await checkoutAttempt(users.buyer, paidPrompt.promptId)).status, 409);
-    const free = await db.prompt.create({ data: { slug: `pg-free-${run}`, ownerId: users.owner, access: "free" } });
-    promptIds.push(free.id);
-    assert.equal((await checkoutAttempt(users.other, free.id)).status, 404);
-  });
-
+describe("order status", () => {
   it("reports access that came from another order for the same prompt", async () => {
     await cleanOrders();
     const older = await newOrder();
