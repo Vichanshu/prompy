@@ -71,12 +71,21 @@ describe("staff withdrawal actions", () => {
     assert.equal(await refusal(server.payWithdrawal({ ...(await act(again)), reference: `utr-${tag}` })), "withdrawal_reference_used");
   });
 
-  it("logs every reveal and refuses the creator", async () => {
+  it("logs every reveal and refuses a non-admin creator", async () => {
     const id = (await server.listWithdrawals("approved", 0)).rows.find((row) => row.userId === U.creator)!.withdrawalId;
     assert.equal((await server.revealSealedPayout(U.admin, id)).sealed, "v1.x");
     const logged = await pool.query(`SELECT count(*)::int AS n FROM "audit_log" WHERE "action" = 'withdrawal.reveal' AND "target_id" = $1`, [id]);
     assert.equal(logged.rows[0].n, 1);
     await assert.rejects(server.revealSealedPayout(U.creator, id));
+  });
+
+  it("lets an admin handle their own request and marks it", async () => {
+    const id = (await server.listWithdrawals("approved", 0)).rows.find((row) => row.userId === U.creator)!.withdrawalId;
+    await pool.query(`UPDATE "user" SET "role" = 'admin' WHERE "id" = $1`, [U.creator]);
+    await server.revealSealedPayout(U.creator, id);
+    await server.payWithdrawal({ ...(await act(id, U.creator)), reference: `OWN-${tag}` });
+    const marked = await pool.query(`SELECT count(*)::int AS n FROM "audit_log" WHERE "actor_id" = $1 AND "target_id" = $2 AND "data" ->> 'ownRequest' = 'true'`, [U.creator, id]);
+    assert.equal(marked.rows[0].n, 2);
   });
 
   it("reads top-ups and eligibility", async () => {

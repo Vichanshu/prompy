@@ -30,7 +30,6 @@ export const paySchema = z.strictObject({ ...base, reference: z.string().trim().
 export const WITHDRAWAL_ERRORS = {
   withdrawal_stale: "This request changed since you opened it. The page has been reloaded.",
   withdrawal_not_found: "That request no longer exists.",
-  withdrawal_self: "This is your own request. Another admin has to handle it.",
   withdrawal_state: "That step is not possible for this request any more.",
   withdrawal_reason: "Give a reason of 3 to 500 characters.",
   withdrawal_reference: "Enter the transfer reference: 6 to 64 letters, digits, dots, dashes or slashes.",

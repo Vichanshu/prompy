@@ -285,7 +285,7 @@ new work can avoid them up front.
 - [ ] **Payout details (#89).** Sealed with a public key; only the admin server can
       open them. Only the masked summary is sent back; values are never logged.
 - [ ] **Withdrawals (#90, #93).** Money is held under the wallet lock; staff
-      functions refuse the actor's own request and stale pages, a reference is used
+      functions refuse stale pages (an admin may handle their own request; it is marked `ownRequest`), a reference is used
       once, reject returns the money in the same transaction; reveal, approve,
       reject and pay need a fresh code and are audited.
 - [ ] **Secrets stay server-side**, by name only in docs.

@@ -19,7 +19,7 @@ export default async function PayoutDetailsPage({ params }: { params: Promise<{ 
   if (!isWithdrawalId(withdrawalId)) notFound();
   if (!stepUpFresh(new Date(), staff.stepUpAt)) redirect(`/step-up?next=${encodeURIComponent(`/withdrawals/${withdrawalId}/details`)}`);
   const request = await getWithdrawal(withdrawalId);
-  if (!request?.userId || request.userId === staff.prompyUserId) notFound();
+  if (!request?.userId) notFound();
   const { ownerId, sealed } = await revealSealedPayout(staff.prompyUserId, withdrawalId);
   const details = openPayout(sealed, ownerId);
 

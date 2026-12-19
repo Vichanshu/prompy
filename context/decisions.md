@@ -127,3 +127,4 @@ Newest last. Each entry: date, decision, reason, and where it is recorded.
 | 2026-12-19 | Payout details use a public key (app seals, admin opens), replacing the shared key planned in #89 | #93 requires that the app cannot read them back | Issue #93 |
 | 2026-12-19 | Withdrawals: Rs 100 minimum, 7-day hold on sales, one open request, approve then mark paid with a transfer reference | Manual payouts | Issues #90, #93 |
 | 2026-12-19 | Related issues may share one pull request | Review limits make each extra pull request a long wait | Owner |
+| 2026-12-19 | Admins may approve, reject, pay and view their own withdrawal requests; audit entries are marked `ownRequest`. Accepted risk: one admin can pay themselves with no second check | Owner | Migration `20261219060000_withdrawals_admin_own` |

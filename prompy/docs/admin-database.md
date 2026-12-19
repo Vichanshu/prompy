@@ -298,3 +298,6 @@ Views: `admin_withdrawal_overview`, `admin_wallet_overview`, `admin_wallet_entri
 `prompy_admin_approve_withdrawal`, `prompy_admin_reject_withdrawal`,
 `prompy_admin_pay_withdrawal`, `prompy_admin_reveal_payout` (returns the sealed
 value and writes an audit entry each time).
+
+An admin may act on their own request; those audit entries carry `ownRequest`
+(migration `20261219060000_withdrawals_admin_own`).

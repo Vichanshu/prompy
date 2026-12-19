@@ -29,7 +29,7 @@ export default async function WithdrawalPage({ params, searchParams }: { params:
   const notice = messageFor(query.notice, WITHDRAWAL_NOTICES);
   const error = messageFor(query.error, STAFF_ERRORS);
   const own = request.userId === staff.prompyUserId;
-  const actable = can(staff.role, "withdrawal.act") && !own && !!request.userId;
+  const actable = can(staff.role, "withdrawal.act") && !!request.userId;
   const open = request.status === "requested" || request.status === "approved";
   const hidden = (
     <>
@@ -57,7 +57,7 @@ export default async function WithdrawalPage({ params, searchParams }: { params:
         {request.paidAt ? <li>Paid {formatDateTime(request.paidAt)} · reference <span className="break">{request.transferReference}</span></li> : null}
       </ul>
 
-      {own ? <p className="muted">This is your own request; another admin has to handle it.</p> : null}
+      {own ? <p className="muted">This is your own request. What you do here is marked as your own in the audit log.</p> : null}
       {actable ? <p><a href={`/withdrawals/${request.withdrawalId}/details`} className="link-button">Show full payout details…</a></p> : null}
 
       {actable && request.status === "requested" ? (

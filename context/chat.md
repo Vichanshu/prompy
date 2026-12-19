@@ -740,3 +740,4 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - CodeRabbit reviewed PR 113; a paid prompt keeps its exemption across editor tabs and when an update goes free and back to paid.
 - Owner merged PR 113 and asked for the next step: built encrypted payout details (issue #89).
 - Owner approved the payout migration on production and asked for issues to be batched per pull request: withdrawals and admin screens (#90, #93) joined PR 114, with CodeRabbit fixes.
+- Owner asked that admins not be restricted on their own withdrawal requests.
