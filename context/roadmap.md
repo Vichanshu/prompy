@@ -39,7 +39,7 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | 17 | Implement prompt reporting system | Full stack | In review (`POST /api/me/reports`, `report_guard` migration `20261217030000_report_rules`, real report form; staff moderation queue is in #53) |
 | 18 | Implement reviewed and tested prompt labels | Full stack | Not started |
 | 19 | Implement SEO and social sharing | Frontend, SEO | Not started |
-| 85 | Wallet: ledger and balances | Payments, Backend | In progress (branch `wallet-ledger`; migration `20261219000000_wallet_ledger` on a test branch only) |
+| 85 | Wallet: ledger and balances | Payments, Backend | In progress (branch `wallet-ledger`; migration `20261219000000_wallet_ledger` applied to the main Neon branch with the owner's approval) |
 | 86 | Wallet: top-up through the gateway | Payments | Not started |
 | 87 | Wallet: buy paid prompts with the balance | Payments | Not started |
 | 88 | Limit who can publish paid prompts | Full stack | Not started |
