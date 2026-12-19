@@ -203,6 +203,7 @@ model User {
   stars             Star[]
   collections       Collection[]
   orders            PurchaseOrder[]
+  wallet            Wallet?
   entitlements      Entitlement[]
   reviewDecisions   ReviewDecision[]
   revisionTests     RevisionTest[]
@@ -620,8 +621,15 @@ model PurchaseOrder {
   amountMinor     Int         @map("amount_minor")
   currency        String      @db.Char(3)
   status          OrderStatus @default(created)
-  provider        String      @default("razorpay")
-  providerOrderId String?     @unique @map("provider_order_id")
+  /// The payment gateway adapter that made this order (for example "cashfree"); never defaulted.
+  provider        String
+  providerOrderId String?     @map("provider_order_id")
+  /// Set when a dispute for this order was finally lost: no access is ever granted for it afterwards.
+  disputeLostAt   DateTime?   @map("dispute_lost_at") @db.Timestamptz(3)
+  /// Platform fee rate, fee and creator share, frozen when the order is made (fee + earnings = amount).
+  feeBps               Int    @map("fee_bps")
+  platformFeeMinor     Int    @map("platform_fee_minor")
+  creatorEarningsMinor Int    @map("creator_earnings_minor")
   paidAt          DateTime?   @map("paid_at") @db.Timestamptz(3)
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -632,6 +640,7 @@ model PurchaseOrder {
   payments    Payment[]
   entitlement Entitlement?
 
+  @@unique([provider, providerOrderId])
   @@unique([buyerId, promptId], map: "purchase_order_one_open_idx", where: raw("(status = ANY (ARRAY['created'::order_status, 'attempted'::order_status]))"))
   @@index([buyerId, createdAt(sort: Desc)])
   @@index([promptId])
@@ -641,7 +650,8 @@ model PurchaseOrder {
 model Payment {
   id                String        @id @default(uuid(7)) @db.Uuid
   orderId           String        @map("order_id") @db.Uuid
-  providerPaymentId String        @unique @map("provider_payment_id")
+  provider          String
+  providerPaymentId String        @map("provider_payment_id")
   status            PaymentStatus
   amountMinor       Int           @map("amount_minor")
   currency          String        @db.Char(3)
@@ -654,6 +664,7 @@ model Payment {
   order   PurchaseOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
   refunds Refund[]
 
+  @@unique([provider, providerPaymentId])
   @@index([orderId])
   @@map("payment")
 }
@@ -713,6 +724,7 @@ model PaymentWebhookEvent {
   processedAt DateTime?          @map("processed_at") @db.Timestamptz(3)
 
   @@unique([provider, eventId])
+  @@index([status, receivedAt])
   @@map("payment_webhook_event")
 }
 
@@ -1097,4 +1109,59 @@ model JobOutbox {
 
   @@index([runAfter], map: "job_outbox_pending_idx", where: raw("status = 'pending'"))
   @@map("job_outbox")
+}
+
+/// Money a user holds on Prompy (issue #85). Balances are kept by the database
+/// from wallet_entry rows; nothing updates them directly.
+model Wallet {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  /// Null only if the account is deleted; the ledger is kept for accounting.
+  userId        String?  @unique @map("user_id")
+  /// From top-ups. Can be spent, never withdrawn.
+  spendMinor    Int      @default(0) @map("spend_minor")
+  /// From sales. Can be withdrawn or spent.
+  earningsMinor Int      @default(0) @map("earnings_minor")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user    User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  entries WalletEntry[]
+
+  @@map("wallet")
+}
+
+enum WalletBucket {
+  spend
+  earnings
+}
+
+enum WalletEntryKind {
+  topup
+  purchase
+  sale
+  chargeback
+  withdrawal_hold
+  withdrawal_release
+  adjustment
+}
+
+/// Append-only: one row per money movement.
+model WalletEntry {
+  id                String          @id @default(uuid(7)) @db.Uuid
+  walletId          String          @map("wallet_id") @db.Uuid
+  bucket            WalletBucket
+  kind              WalletEntryKind
+  /// Signed paise: positive adds, negative takes.
+  amountMinor       Int             @map("amount_minor")
+  /// Set by the database.
+  balanceAfterMinor Int             @default(0) @map("balance_after_minor")
+  /// What caused it (an order, payment or withdrawal id).
+  reference         String
+  /// One per source event, so nothing is applied twice.
+  idempotencyKey    String          @unique @map("idempotency_key")
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  wallet Wallet @relation(fields: [walletId], references: [id])
+
+  @@index([walletId, createdAt(sort: Desc)])
+  @@map("wallet_entry")
 }

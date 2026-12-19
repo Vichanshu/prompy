@@ -483,7 +483,8 @@ describe("admin views", () => {
         await query(
           `INSERT INTO "payment_webhook_event" ("id", "provider", "event_id", "event_type", "payload", "error")
            VALUES (uuidv7(), 'razorpay', $1, 'payment.captured', '{"card":{"last4":"4242"},"contact":"+910000000000"}'::jsonb, $2)`,
-          [eventId, "x".repeat(500)],
+          // The table itself refuses errors over 200 characters (issue #15); the view still cuts at 200.
+          [eventId, "x".repeat(200)],
         );
       },
     );
@@ -513,13 +514,13 @@ describe("admin views", () => {
         );
         // The database only lets an order become paid after a captured payment (issue #14).
         const [order] = await query(
-          `INSERT INTO "purchase_order" ("id", "buyer_id", "prompt_id", "revision_id", "amount_minor", "currency", "status", "updated_at")
-           VALUES (uuidv7(), $1, $2, $3, 10000, 'INR', 'created', now()) RETURNING "id"`,
+          `INSERT INTO "purchase_order" ("id", "buyer_id", "prompt_id", "revision_id", "amount_minor", "currency", "status", "provider", "fee_bps", "platform_fee_minor", "creator_earnings_minor", "updated_at")
+           VALUES (uuidv7(), $1, $2, $3, 10000, 'INR', 'created', 'test', 0, 0, 10000, now()) RETURNING "id"`,
           [buyer, prompt.id, revision.id],
         );
         const [payment] = await query(
-          `INSERT INTO "payment" ("id", "order_id", "provider_payment_id", "status", "amount_minor", "currency", "updated_at")
-           VALUES (uuidv7(), $1, $2, 'captured', 10000, 'INR', now()) RETURNING "id"`,
+          `INSERT INTO "payment" ("id", "order_id", "provider", "provider_payment_id", "status", "amount_minor", "currency", "captured_at", "updated_at")
+           VALUES (uuidv7(), $1, 'test', $2, 'captured', 10000, 'INR', now(), now()) RETURNING "id"`,
           [order.id, `pay_${unique()}`],
         );
         await query(`UPDATE "purchase_order" SET "status" = 'paid', "paid_at" = now() WHERE "id" = $1`, [order.id]);

@@ -24,7 +24,12 @@ from a specific conversation, `decisions.md` and `chat.md` give the date.
    template has a checklist for this, and the PR description must say which
    files were updated, or why none needed it. Never put secrets, tokens,
    connection strings or personal emails in `context/`.
-5. **Fix review comments.** Read every CodeRabbit comment, fix the valid ones,
+5. **Payment code stays behind the provider interface.** Gateway-specific code
+   lives only in `lib/payments/providers/<name>/` (and its browser launcher);
+   nothing else imports `cashfree-pg` or names a gateway (a unit test checks it).
+   Access is granted only from a verified webhook or a server-side fetch from the
+   provider, never from the browser.
+6. **Fix review comments.** Read every CodeRabbit comment, fix the valid ones,
    and say which were skipped and why.
 
 ## Commits, pull requests and issues
@@ -90,6 +95,15 @@ from a specific conversation, `decisions.md` and `chat.md` give the date.
   `npm test` and `npm run build` there too. Never use inline `style`
   attributes (the CSP blocks them). Previews and local runs use a Neon test
   branch, never the production database.
+
+## Wallet and money (decided 2026-12-19)
+
+- Money added by a user is never withdrawable; only sales earnings are.
+- Withdrawals are paid by staff by hand. Do not add a gateway split or payout
+  product without the owner asking.
+- Payout details (bank, UPI, PAN) are encrypted, masked, and never in logs,
+  URLs, the ledger or `context/`.
+- No real money until the legal and gateway approvals in issue #91.
 
 ## Secrets
 

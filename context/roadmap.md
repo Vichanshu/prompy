@@ -26,7 +26,7 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | 9 | Implement hybrid semantic search | P1 | Backend, AI | Done (PR #33 merged; migrations applied to production 2026-12-14) | #33 |
 | 10 | Implement starring and starred prompts | P1 | Full stack | Done (`/api/me/stars`, star buttons, dashboard Starred; migration `20261214030000_star_rules`) | #36 |
 | 11 | Implement prompt publishing workflow | P1 | Full stack | Done (PR #38 merged; migration `20261215000000_publishing_workflow` applied to production 2026-12-14 after a Neon snapshot; review decisions come from the admin website, #16) | #38 |
-| 12 | Implement user dashboard | P1 | Frontend, Backend | Done (`/dashboard`; Starred goes live with #10, Purchases waits on #15) | #35 |
+| 12 | Implement user dashboard | P1 | Frontend, Backend | Done (`/dashboard`; Starred goes live with #10, Purchases goes live with #15) | #35 |
 | 13 | Implement responsive design and accessibility | P1 | Frontend | Not started | |
 
 ## Phase 3: Marketplace, administration and security
@@ -34,11 +34,20 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | # | Issue | Area | Status |
 | --- | --- | --- | --- |
 | 14 | Implement paid prompt access control | Backend, Security | In review (PR #64: access service, entitlement interface for #15; migration `20261216000000_entitlement_rules` applied to production 2026-12-16) |
-| 15 | Implement payment gateway integration | Backend, Payments | Not started (provider not chosen) |
+| 15 | Implement payment gateway integration | Backend, Payments | In review (Cashfree, sandbox; migration `20261217000000_payment_gateway` applied to the main Neon branch 2026-12-16 with the owner's approval; review follow-up migration `20261217010000_order_dispute_lost` is applied to a test branch and waits for the owner's approval on main) |
 | 16 | Implement admin dashboard and moderation | Full stack | Not started here; planned as a separate website |
 | 17 | Implement prompt reporting system | Full stack | In review (`POST /api/me/reports`, `report_guard` migration `20261217030000_report_rules`, real report form; staff moderation queue is in #53) |
 | 18 | Implement reviewed and tested prompt labels | Full stack | Not started |
 | 19 | Implement SEO and social sharing | Frontend, SEO | Not started |
+| 85 | Wallet: ledger and balances | Payments, Backend | In progress (branch `wallet-ledger`; migration `20261219000000_wallet_ledger` applied to the main Neon branch with the owner's approval) |
+| 86 | Wallet: top-up through the gateway | Payments | Not started |
+| 87 | Wallet: buy paid prompts with the balance | Payments | Not started |
+| 88 | Limit who can publish paid prompts | Full stack | Not started |
+| 89 | Creator payout details (manual payouts) | Payments, Security | Not started |
+| 90 | Withdrawal requests and manual payment | Payments, Admin | Not started |
+| 91 | Legal and gateway approvals before real money | Payments | Open |
+| 93 | Admin: withdrawal requests, payout details and wallet views | Admin, Payments | Not started |
+| 92 | Wallet payments: plan and tracking | Payments | Approved 2026-12-19 |
 | 20 | Set up CI/CD, testing and security checks | DevOps, Testing | Not started (only the deploy workflow exists) |
 
 ## Admin website (`prompy_admin/`, tracking issue #39)
@@ -78,7 +87,7 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 - Creator, collection and checkout pages still partly read `lib/catalog.ts`
   (profiles move to the DB in PR #29).
 - Search is keyword-only and labelled so until issue #9 merges and the Cloudflare keys are set.
-- No purchases or payments yet (issues #14, #15).
+- Payments (issue #15) are built for Cashfree sandbox and stay closed until `PAYMENT_PROVIDER` and the Cashfree keys are set; the payout of creator earnings is not decided (the fee is a ledger only).
 - The app connects as the database owner role, so the database cannot tell
   app queries from review functions: the review triggers stop mistakes, not a
   stolen app credential. A separate least-privilege app role is a follow-up.
