@@ -48,3 +48,15 @@ export function resetEmail(input: { name: string; url: string; minutes: number }
     ),
   };
 }
+
+export function lockoutEmail(input: { name: string; whenText: string; url: string }): Mail {
+  const { name, whenText, url } = input;
+  return {
+    subject: "A Prompy admin login was locked",
+    text: `The login for ${name} was locked at ${whenText} after repeated wrong passwords.\n\nIt unlocks by itself after a while. Open the Security page to see recent sign-in activity:\n${url}\n\nIf this was not them, a password may be being guessed.`,
+    html: wrap(
+      `<p>The login for <strong>${escapeHtml(name)}</strong> was locked at ${escapeHtml(whenText)} after repeated wrong passwords.</p><p>It unlocks by itself after a while. If this was not them, a password may be being guessed.</p>${button(url, "Open the Security page")}`,
+    ),
+  };
+}
+
