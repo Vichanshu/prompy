@@ -69,6 +69,9 @@ async function makePrompt(label: string, state: "published" | "private" | "draft
 let dayCounter: { key: string; windowStart: Date; count: number } | null = null;
 let wasIncomplete = false;
 
+/** Cleanup touches nothing until the database has passed the checks and been looked at. */
+let ready = false;
+
 before(async () => {
   assert.ok(process.env.DATABASE_URL, "needs a test database");
   assert.doesNotMatch(process.env.DATABASE_URL, /ep-curly-mode/, "never production");
@@ -81,6 +84,8 @@ before(async () => {
   await makePrompt("sample", "sample");
   dayCounter = await db.apiRateLimit.findUnique({ where: { key: DAY_KEY } });
   wasIncomplete = (await db.analyticsStatus.count({ where: { day: today, kind: "incomplete" } })) > 0;
+  // Only now are both known, and nothing shared has been changed yet.
+  ready = true;
 });
 
 beforeEach(() => {
@@ -88,6 +93,7 @@ beforeEach(() => {
 });
 
 after(async () => {
+  if (!ready) return db.$disconnect();
   const keys = await db.analyticsEvent.findMany({ where: { id: { in: ids } }, select: { visitorKey: true }, distinct: ["visitorKey"] });
   await db.apiRateLimit.deleteMany({ where: { key: { in: keys.map((row) => `events:m:${row.visitorKey}`) } } });
   await db.apiRateLimit.deleteMany({ where: { key: DAY_KEY } });
@@ -250,6 +256,17 @@ describe("events the server sees", () => {
     const key = (await db.analyticsEvent.findFirst({ where: { name: "library_action" }, orderBy: { at: "desc" } }))!;
     assert.deepEqual([key.promptId, key.props], [null, { action: "created" }]);
     await db.analyticsEvent.delete({ where: { id: key.id } });
+  });
+});
+
+describe("a repeated event", () => {
+  it("adds no activity day", async () => {
+    const e = view();
+    await send([e], { viewer: member });
+    const days = () => db.analyticsMemberDay.count({ where: { userId: member.id } });
+    await db.analyticsMemberDay.deleteMany({ where: { userId: member.id } });
+    await send([e], { viewer: member });
+    assert.equal(await days(), 0);
   });
 });
 

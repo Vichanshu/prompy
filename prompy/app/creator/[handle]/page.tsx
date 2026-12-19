@@ -8,6 +8,7 @@ import { getSession } from "@/lib/auth/session";
 import { profileView } from "@/lib/profiles/links";
 import { getPublicProfile, listTopPerforming } from "@/lib/server/public-profiles";
 import { listsWithViewerStars } from "@/lib/server/stars";
+import { TrackView } from "@/components/analytics/track-page";
 
 // Per viewer (follow state, owner actions): never cached across people.
 export const dynamic = "force-dynamic";
@@ -39,16 +40,19 @@ export default async function CreatorPage({ params, searchParams }: Props) {
   const starViewer = view.previewing ? null : (session?.user.id ?? null);
   const top = await listsWithViewerStars(await listTopPerforming(profile.userId), starViewer);
   return (
-    <main className="site-shell standard-page profile-page">
-      {loaded.viewer.isOwner && <OwnerBanner handle={profile.handle} previewing={view.previewing} />}
-      <ProfileHeader profile={profile} />
-      <CollectionTiles
-        handle={profile.handle}
-        counts={profile.stats.byKind}
-        isOwner={view.isOwner}
-        preview={view.previewing}
-      />
-      <TopPerforming lists={top} />
-    </main>
+    <>
+      <TrackView />
+      <main className="site-shell standard-page profile-page">
+        {loaded.viewer.isOwner && <OwnerBanner handle={profile.handle} previewing={view.previewing} />}
+        <ProfileHeader profile={profile} />
+        <CollectionTiles
+          handle={profile.handle}
+          counts={profile.stats.byKind}
+          isOwner={view.isOwner}
+          preview={view.previewing}
+        />
+        <TopPerforming lists={top} />
+      </main>
+    </>
   );
 }

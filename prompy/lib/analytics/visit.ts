@@ -23,8 +23,8 @@ export function routeFor(path: string): string {
   return match?.route ?? "other";
 }
 
-/** These pages report themselves, because only they know the prompt or hub shown. */
-export const reportsItself = (path: string) => ["/prompt/[slug]", "/hubs/[slug]"].includes(routeFor(path));
+/** Pages with a part in the address report themselves: only they know what was shown, or that nothing is there. */
+export const reportsItself = (path: string) => routeFor(path).includes("[");
 
 const campaign = (params: URLSearchParams) => {
   const tags: Data = { utmSource: params.get("utm_source"), utmMedium: params.get("utm_medium"), utmCampaign: params.get("utm_campaign") };
@@ -89,12 +89,22 @@ export function createVisit(send: Send, newId: () => string = () => crypto.rando
     results(shown: { key: string; path: string; firstPage: boolean; reloaded: boolean }, data: Data) {
       const key = `${shown.path}\n${shown.key}`;
       if (!searches.has(key)) {
-        const id = shown.firstPage && !shown.reloaded ? newId() : null;
+        let id: string | null = null;
+        try {
+          if (shown.firstPage && !shown.reloaded) id = newId();
+        } catch {
+          // An old browser or an insecure page: the search is not counted.
+        }
         if (searches.size >= MAX_SEARCHES) searches.clear();
         searches.set(key, id);
         if (id) send("search_performed", { ...data, searchId: id });
       }
       search = { id: searches.get(key) ?? null, path: shown.path };
+    },
+
+    /** The page no longer shows search results, so a prompt opened now did not come from a search. */
+    noResults() {
+      search = null;
     },
   };
 }

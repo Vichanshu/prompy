@@ -25,7 +25,7 @@ import { withViewerStars } from "@/lib/server/stars";
 import { SearchRateLimitError } from "@/lib/server/search/hybrid";
 import { MAX_SEARCH_RESULTS } from "@/lib/search/config";
 import { unindexedText } from "@/lib/search/messages";
-import { TrackResults, type ResultsInfo } from "@/components/analytics/track-results";
+import { ForgetResults, TrackResults, type ResultsInfo } from "@/components/analytics/track-results";
 import { SearchStatus } from "@/components/browse/search-status";
 import { ActiveFilters } from "@/components/browse/active-filters";
 import { FilterForm } from "@/components/browse/filter-form";
@@ -244,6 +244,7 @@ async function BrowseResults({
   const used = Object.keys(chosen);
   return (
     <div className="browse-results">
+      {found && used.length === 0 && <ForgetResults />}
       {found && used.length > 0 && (
         <TrackResults
           searchKey={JSON.stringify(chosen)}

@@ -40,7 +40,7 @@ existing tables (users, prompts, reviews, orders) ---------\                    
 ```
 
 **Identity, without cookies or browser storage**
-- Visitor key: HMAC of IP address and browser string with a random salt that changes every UTC day. The IP is used in memory only and never stored. The salt is deleted after 48 hours, after which a key cannot be recomputed.
+- Visitor key: HMAC of IP address and browser string with a random salt that changes every UTC day. The IP is used in memory only and never stored. The salt is deleted by the next night's job, after which a key cannot be recomputed.
 - Member key: HMAC of the account id with the same daily salt. Events never hold the account id.
 - `analytics_member_day` holds account id and day only. It gives exact active members and retention, and says nothing about what the person looked at.
 - When someone signs in, the visitor key stays the same that day, so the visit continues. At sign-up the server looks up that day's first visit and stores the source once per account.

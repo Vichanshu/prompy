@@ -52,7 +52,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       ) : <NotAvailable>Payments are not live yet. Any order on record is a test, so it is not shown here as a sale.</NotAvailable>}
 
       <h2>Visits, searches and copies</h2>
-      <NotAvailable>Prompy does not record these yet. They start from the day tracking is switched on and cannot be filled in for earlier days.</NotAvailable>
+      <NotAvailable>These reports are not on this page yet. They will count from the day tracking is switched on, and earlier days cannot be filled in.</NotAvailable>
     </section>
   );
 }

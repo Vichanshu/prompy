@@ -45,14 +45,17 @@ const rowsOf = (day = DAY) =>
 let totals: Map<string, number>;
 const total = (metric: string, dimension = "", label = "") => totals.get(`${metric}|${dimension}|${label}`);
 const ids: Record<string, string> = {};
-let realDays: Date[] = [];
+/** Cleanup touches nothing until the database has passed the checks. */
+let safe = false;
+let oldRuns: string[] = [];
 
 before(async () => {
   assert.ok(process.env.DATABASE_URL, "needs a test database");
   assert.doesNotMatch(process.env.DATABASE_URL, /ep-curly-mode/, "never production");
-  assert.equal(await db.analyticsEvent.count({ where: { day: { lt: date("2021-01-01") } } }), 0, "2020 must be empty");
-
-  realDays = (await db.analyticsDaily.findMany({ distinct: ["day"], select: { day: true } })).map((row) => row.day);
+  const past = { where: { day: { lt: date("2022-01-01") } } };
+  assert.equal((await db.analyticsEvent.count(past)) + (await db.analyticsDaily.count(past)), 0, "2020 and 2021 must be empty");
+  oldRuns = (await db.cronRun.findMany({ where: { jobName: "analytics-daily" }, select: { id: true } })).map((row) => row.id);
+  safe = true;
 
   ids.creator = await user("creator", "2020-01-01T00:00:00Z");
   // Joined on the day itself: one from a campaign, one with no known visit. Staff are left out.
@@ -108,13 +111,13 @@ before(async () => {
 });
 
 after(async () => {
-  const past = { day: { lt: date("2021-01-01") } };
+  if (!safe) return db.$disconnect();
+  const past = { day: { lt: date("2022-01-01") } };
   await db.analyticsEvent.deleteMany({ where: past });
-  // The route test also builds real days.
-  await db.analyticsDaily.deleteMany({ where: { day: { notIn: realDays } } });
+  await db.analyticsDaily.deleteMany({ where: past });
   await db.analyticsStatus.deleteMany({ where: past });
   await db.analyticsSalt.deleteMany({ where: past });
-  await db.cronRun.deleteMany({ where: { jobName: "analytics-daily" } });
+  await db.cronRun.deleteMany({ where: { jobName: "analytics-daily", id: { notIn: oldRuns } } });
   await db.prompt.deleteMany({ where: { id: { in: prompts } } });
   await db.user.deleteMany({ where: { id: { in: users } } });
   await db.$disconnect();
@@ -214,13 +217,25 @@ describe("running the job", () => {
     assert.equal((await rowsOf("2020-03-06")).length, 0, "not available, not zero");
   });
 
+  it("retries a marked day that already has totals, and a day too old for the usual window", async () => {
+    await db.analyticsStatus.deleteMany({ where: { day: date(DAY), kind: "incomplete" } });
+    await db.analyticsStatus.create({ data: { day: date(DAY), kind: "incomplete", at: new Date(`2020-03-09T02:00:00Z`) } });
+    await event("page_view", "10:00:00", "a", { route: "/" }, "2020-01-15");
+    const built: string[] = [];
+    await runDailyAnalytics(later(), at("2020-03-20"), async (day) => void built.push(day));
+    assert.ok(built.includes(DAY), "marked");
+    assert.equal(built[0], "2020-01-15", "older than 30 days, events still there");
+    await db.analyticsEvent.deleteMany({ where: { day: date("2020-01-15") } });
+    await db.analyticsStatus.deleteMany({ where: { day: date(DAY), kind: "incomplete" } });
+  });
+
   it("deletes each kind of row on time, and never events without totals", async () => {
     await event("page_view", "10:00:00", "a", { route: "/" }, "2020-03-01"); // no totals yet
-    for (const day of ["2020-03-06", "2020-03-07", "2020-03-08"]) await db.analyticsSalt.create({ data: { day: date(day), salt: "0".repeat(64) } });
+    for (const day of ["2020-03-07", "2020-03-08", "2020-03-09"]) await db.analyticsSalt.create({ data: { day: date(day), salt: "0".repeat(64) } });
     const eventsOn = (day: string) => db.analyticsEvent.count({ where: { day: date(day) } });
 
     await runDailyAnalytics(later(), at("2020-03-09"), async () => undefined);
-    assert.deepEqual((await db.analyticsSalt.findMany({ where: { day: { lt: date("2021-01-01") } } })).map((row) => row.day), [date(DAY)]);
+    assert.deepEqual((await db.analyticsSalt.findMany({ where: { day: { lt: date("2021-01-01") } } })).map((row) => row.day), [date("2020-03-09")]);
 
     await runDailyAnalytics(later(), at("2020-04-07"), async () => undefined);
     assert.ok((await eventsOn(DAY)) > 0, "30 days old: kept");
@@ -239,18 +254,23 @@ describe("running the job", () => {
 });
 
 describe("the route", () => {
+  const newRuns = () => db.cronRun.findMany({ where: { jobName: "analytics-daily", id: { notIn: oldRuns } } });
+
   it("answers 404 without the secret and changes nothing", async () => {
     for (const authorization of [null, "Bearer wrong", "Bearer "]) {
       const response = await GET(new Request("http://localhost/api/internal/analytics-daily", { headers: authorization ? { authorization } : {} }));
       assert.equal(response.status, 404);
     }
-    assert.equal(await db.cronRun.count({ where: { jobName: "analytics-daily" } }), 0);
+    assert.equal((await newRuns()).length, 0);
   });
 
-  it("records a run with its counts", async () => {
+  it("records a run with its counts", async (t) => {
+    // The job works from the clock, so it is set to 2020 and cannot reach today's rows.
+    t.mock.timers.enable({ apis: ["Date"], now: new Date("2020-06-01T02:00:00Z") });
     const response = await GET(new Request("http://localhost/api/internal/analytics-daily", { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } }));
     assert.equal(response.status, 200);
-    const [row] = await db.cronRun.findMany({ where: { jobName: "analytics-daily" } });
+    t.mock.timers.reset();
+    const [row] = await newRuns();
     assert.ok(row);
     assert.ok("prunedEvents" in (row.counts as object));
   });

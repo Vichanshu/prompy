@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { ROUTES } from "@/lib/analytics/catalog";
 import { createVisit, reportsItself, routeFor } from "@/lib/analytics/visit";
@@ -27,7 +28,15 @@ describe("page patterns", () => {
     ];
     for (const [path, route] of cases) assert.equal(routeFor(path), route, path);
     for (const [path] of cases) assert.ok((ROUTES as readonly string[]).includes(routeFor(path)));
-    assert.deepEqual(["/prompt/x", "/hubs/x", "/hubs", "/tags/x"].map(reportsItself), [true, true, false, false]);
+    assert.deepEqual(["/prompt/x", "/hubs/x", "/tags/x", "/hubs", "/nope"].map(reportsItself), [true, true, true, false, false]);
+  });
+});
+
+describe("pages with a part in the address", () => {
+  it("each report themselves, so a missing one is not counted as found", () => {
+    const pages = readdirSync("app", { recursive: true, encoding: "utf8" }).filter((file) => file.includes("[") && file.endsWith("page.tsx"));
+    assert.ok(pages.length > 5);
+    for (const page of pages) assert.match(readFileSync(`app/${page}`, "utf8"), /<TrackView\b/, page);
   });
 });
 
@@ -98,6 +107,23 @@ describe("searches", () => {
     assert.equal(searches().length, 0);
     results("b");
     assert.equal(searches().length, 1);
+  });
+
+  it("forgets the search once the list is unfiltered again", () => {
+    const sent: Sent[] = [];
+    const visit = createVisit((name, data) => void sent.push({ name, ...data }), () => "s");
+    visit.page({ path: "/explore", query: "", referrer: "", host: "prompy.test" });
+    visit.results({ key: "a", path: "/explore", firstPage: true, reloaded: false }, {});
+    visit.noResults();
+    visit.page({ path: "/prompt/x", query: "", referrer: "", host: "prompy.test" }, { promptId: ID });
+    assert.equal(sent.at(-1)?.searchId, undefined);
+  });
+
+  it("counts nothing, and does not throw, when no id can be made", () => {
+    const names: string[] = [];
+    const visit = createVisit((name) => void names.push(name), () => { throw new Error("insecure page"); });
+    visit.results({ key: "a", path: "/explore", firstPage: true, reloaded: false }, {});
+    assert.deepEqual(names, []);
   });
 
   it("links a prompt to the search only when it was opened from the results", () => {

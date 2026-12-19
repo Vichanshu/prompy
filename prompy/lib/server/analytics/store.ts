@@ -66,19 +66,21 @@ const COLUMNS = [
 
 export type StoredEvent = CleanEvent & { isOwn: boolean };
 
-/** Writes the events. An id that is already stored is skipped, so a repeat counts once. */
+/** Writes the events and returns those stored. An id that is already stored is skipped, so a repeat counts once. */
 export async function storeEvents(
   events: StoredEvent[],
   context: { now: Date; visitorKey: string; memberKey: string | null; client: ClientInfo },
-): Promise<void> {
+): Promise<StoredEvent[]> {
   const { now, visitorKey, memberKey, client } = context;
   const day = new Date(`${utcDay(now)}T00:00:00.000Z`);
-  await db.analyticsEvent.createMany({
+  // A millisecond apart, so events sent together keep their order. Just before midnight
+  // the whole batch starts earlier, so it stays inside its day.
+  const first = Math.min(now.getTime(), day.getTime() + 86_400_000 - events.length);
+  const made = await db.analyticsEvent.createManyAndReturn({
     skipDuplicates: true,
+    select: { id: true },
     data: events.map(({ id, name, version, data, isOwn }, index) => {
-      // A millisecond apart, so events sent together keep their order (but stay inside the day).
-      const later = new Date(now.getTime() + index);
-      const at = utcDay(later) === utcDay(now) ? later : now;
+      const at = new Date(first + index);
       const rule: EventRule = EVENTS[name];
       const props = { ...data };
       const columns: Partial<Record<(typeof COLUMNS)[number] | ContextField, string | null>> = {};
@@ -91,6 +93,8 @@ export async function storeEvents(
       return { id, name, version, isOwn, props, day, at, visitorKey, memberKey, ...columns };
     }),
   });
+  const stored = new Set(made.map((row) => row.id));
+  return events.filter((event) => stored.has(event.id.toLowerCase()));
 }
 
 /** Records that a member used the app on this day, and nothing else about them. */

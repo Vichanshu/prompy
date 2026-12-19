@@ -179,19 +179,28 @@ export async function buildDay(day: string): Promise<void> {
 }
 
 /**
- * Finished days to build, oldest first: yesterday, and any day whose totals are
- * missing while its events still exist. A day collection was off has no events
- * and gets no totals, so the dashboard can say "not available" instead of zero.
+ * Finished days to build, oldest first: yesterday, any day whose totals are
+ * missing, and any day a failed run marked. A day past the usual 30 is still
+ * built while its events exist, so a long failure cannot strand them. A day
+ * collection was off gets no totals, so the dashboard can say "not available"
+ * instead of zero.
  */
 async function daysToBuild(today: string, on: boolean): Promise<string[]> {
   const rows = await db.$queryRaw<{ day: string }[]>`
-    SELECT g::date::text AS "day" FROM generate_series(${addDays(today, -RAW_DAYS)}::date, ${today}::date - 1, interval '1 day') g
-     WHERE (g::date = ${today}::date - 1
-            OR NOT EXISTS (SELECT 1 FROM "analytics_daily" t WHERE t."day" = g::date AND t."metric" = 'page_views'))
-       AND (EXISTS (SELECT 1 FROM "analytics_event" e WHERE e."day" = g::date)
+    WITH days AS (
+      SELECT g::date AS "day" FROM generate_series(${addDays(today, -RAW_DAYS)}::date, ${today}::date - 1, interval '1 day') g
+      UNION SELECT "day" FROM "analytics_event" WHERE "day" < ${today}::date - ${RAW_DAYS}::int)
+    SELECT d."day"::text AS "day" FROM days d
+     WHERE (d."day" = ${today}::date - 1
+            OR NOT EXISTS (SELECT 1 FROM "analytics_daily" t WHERE t."day" = d."day" AND t."metric" = 'page_views')
+            -- A mark made after the day ended is from a failed run, which can be repaired while the events exist.
+            OR (EXISTS (SELECT 1 FROM "analytics_event" e WHERE e."day" = d."day")
+                AND EXISTS (SELECT 1 FROM "analytics_status" f WHERE f."day" = d."day" AND f."kind" = 'incomplete'
+                              AND f."at" >= (d."day" + 1)::timestamp AT TIME ZONE 'UTC')))
+       AND (EXISTS (SELECT 1 FROM "analytics_event" e WHERE e."day" = d."day")
             OR (${on} AND 'started' = (SELECT s."kind" FROM "analytics_status" s
-                  WHERE s."kind" IN ('started', 'stopped') AND s."day" <= g::date ORDER BY s."at" DESC LIMIT 1)))
-     ORDER BY 1`;
+                  WHERE s."kind" IN ('started', 'stopped') AND s."day" <= d."day" ORDER BY s."at" DESC LIMIT 1)))
+     ORDER BY d."day"`;
   return rows.map((row) => row.day);
 }
 
@@ -202,8 +211,8 @@ async function prune(today: string) {
        AND EXISTS (SELECT 1 FROM "analytics_daily" t WHERE t."day" = e."day" AND t."metric" = 'page_views')`;
   const prunedMemberDays = await db.$executeRaw`
     DELETE FROM "analytics_member_day" WHERE "day" < ${today}::date - ${MEMBER_DAYS}::int`;
-  // The salt of the day before yesterday stopped being used at least a day ago.
-  const prunedSalts = await db.$executeRaw`DELETE FROM "analytics_salt" WHERE "day" < ${today}::date - 1`;
+  // A salt only makes keys for its own day, so every earlier one can go.
+  const prunedSalts = await db.$executeRaw`DELETE FROM "analytics_salt" WHERE "day" < ${today}::date`;
   return { prunedEvents, prunedMemberDays, prunedSalts };
 }
 

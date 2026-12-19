@@ -154,7 +154,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // A host name only: no port, path or user, and it ends in letters, so an IP address never fits.
 const HOST = /^(?=.{4,100}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+([a-z]{2,24}|xn--[a-z0-9-]{2,59})$/;
 // Campaign words. No "@", "/", "=" or "%", and no long digit run, so an email, link or phone number never fits.
-const TAG = /^(?!.*\d{9})[a-z0-9][a-z0-9 _.+-]{0,49}$/;
+const TAG = /^[a-z0-9][a-z0-9 _.+-]{0,49}$/;
+/** Nine digits in a row once separators are gone reads as a phone number. */
+const PHONE_LIKE = /\d{9}/;
 
 const asText = (value: unknown) => (typeof value === "string" && value.length <= 200 ? value.trim().toLowerCase() : "");
 
@@ -171,7 +173,7 @@ function cleanField(field: Field, value: unknown, source: "browser" | "server"):
     }
     case "tag": {
       const text = asText(value);
-      return TAG.test(text) ? text : undefined;
+      return TAG.test(text) && !PHONE_LIKE.test(text.replace(/[ _.+-]/g, "")) ? text : undefined;
     }
     case "bool":
       return typeof value === "boolean" ? value : undefined;

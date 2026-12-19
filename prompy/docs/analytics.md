@@ -34,7 +34,7 @@ What the fields may hold:
 - `searchId` is random. The search text is never sent. `filters` lists which filters were used, not their values.
   `results` is a band: 0, 1-5, 6-24 or 25+.
 - `referrerHost` is a host name of at most 100 characters (no path, never an IP address). The `utm` fields are at
-  most 50 letters, digits, spaces and `_ . + -`, with no run of nine digits, so an email, link or phone number never fits.
+  most 50 letters, digits, spaces and `_ . + -`, with no run of nine digits even after spaces and punctuation are removed, so an email, link or phone number never fits.
 - `country` is the two-letter code Vercel adds to the request. No city or region.
 
 To add or change an event: change the catalog, this page and the name list in the database
@@ -43,7 +43,7 @@ To add or change an event: change the catalog, this page and the name list in th
 ## Who a visitor is
 
 - **Visitor key:** an HMAC of the address and browser string with a random value (the salt) that changes every UTC
-  day. The address is used in memory only. The salt is deleted after 48 hours (issue #103); after that a key cannot
+  day. The address is used in memory only. The salt is deleted by the next night's job, within about 26 hours (issue #103); after that a key cannot
   be worked out again.
 - **Member key:** the same HMAC over the account id. An event never holds the account id.
 - So a visitor is unique **per day only**. Two people on one network with the same browser count as one, and a
@@ -52,8 +52,8 @@ To add or change an event: change the catalog, this page and the name list in th
 ## What the browser does
 
 `<Analytics />` is in the root layout only while collection is on. It sends one `page_view` for each page shown;
-prefetches, re-renders and new filters on the same page send none. The prompt and hub pages report themselves,
-because only they know the id. Events are sent about a second later, or when the page is left, and never retried.
+prefetches, re-renders and new filters on the same page send none. Pages with a part in the address (such as `/tags/[slug]`) report themselves,
+because only they know what was shown, or that nothing is there. Events are sent about a second later, or when the page is left, and never retried.
 
 - `from`, and the search a prompt was opened from, are remembered in page memory only. A full page load forgets them.
 - Referrer and campaign tags are read on the first page of a visit. From a sign-in link (`/auth?next=...`) only the
@@ -96,7 +96,7 @@ numbers never come from events.
 | `analytics_member_day` | Account and day, for active members and retention | 400 days, or until the account is deleted |
 | `analytics_signup_source` | Where an account first came from, and whether it copied someone else's prompt in its first week (yes or no) | Until the account is deleted |
 | `analytics_daily` | Daily totals, with no keys or account ids | Kept |
-| `analytics_salt` | One random value per UTC day | 48 hours |
+| `analytics_salt` | One random value per UTC day | Until the next night's job |
 | `analytics_status` | When collection started or stopped, and incomplete days | Kept |
 
 The admin website reads `admin_analytics_daily` and
@@ -108,6 +108,8 @@ The admin website reads `admin_analytics_daily` and
 missed days while their events exist, and deletes old rows. It also deletes while collection is off.
 
 - A day is replaced in one transaction, so building it twice gives the same rows.
+- A day still unbuilt, or marked after a failed run, is built again while its events exist, even past 30 days.
+  Events of a day that keeps failing stay until it succeeds, so act on a failed run on the Jobs page.
 - A day that fails keeps its old totals, is marked `incomplete`, and loses the mark when a later run succeeds. A day
   marked while it was still running lost events for good and keeps the mark.
 - Raw events are never deleted before their day has totals.
@@ -142,3 +144,6 @@ database. The second setting is ignored on Vercel, so a preview never collects.
 - An iPad in its default mode says it is a Mac, so it counts as a desktop.
 - Opening a search result in a new tab is not linked to the search.
 - Browsers that block the request, or ask not to be tracked, are missing.
+- Two visitors on one network with the same browser share a key for a day, so a new account can be given the
+  other one's source.
+- Switched off before the next night's job, a day with no events at all gets no totals.

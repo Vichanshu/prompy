@@ -60,10 +60,10 @@ export async function admitEvents(
     events.push({ ...event, data, isOwn });
   }
   if (!events.length) return;
-  await storeEvents(events, { now, ...keys, client: readClientInfo(headers) });
+  const stored = await storeEvents(events, { now, ...keys, client: readClientInfo(headers) });
   if (!userId) return;
-  if (events.some((event) => event.name === "page_view")) await storeMemberDay(userId, day);
-  if (events.some((event) => event.name === "prompt_copied" && !event.isOwn)) await storeFirstWeekCopy(userId);
+  if (stored.some((event) => event.name === "page_view")) await storeMemberDay(userId, day);
+  if (stored.some((event) => event.name === "prompt_copied" && !event.isOwn)) await storeFirstWeekCopy(userId);
 }
 
 type ServerEvent = Extract<EventName, "star_changed" | "sign_in" | "library_action" | "prompt_submitted">;

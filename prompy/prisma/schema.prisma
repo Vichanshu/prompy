@@ -1278,7 +1278,7 @@ model AnalyticsDaily {
   @@map("analytics_daily")
 }
 
-/// The random value visitor and member keys are made with. One per UTC day, deleted after 48 hours.
+/// The random value visitor and member keys are made with. One per UTC day, deleted by the next night's job.
 model AnalyticsSalt {
   day  DateTime @id @db.Date
   salt String

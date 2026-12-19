@@ -86,8 +86,16 @@ describe("checking an event", () => {
 
   it("keeps campaign words but never an email, link, phone number or long value", () => {
     assert.equal(view({ utmCampaign: " Launch_2026-12 " })?.utmCampaign, "launch_2026-12");
-    for (const bad of ["me@mail.com", "https://x.y", "a=b", "a%40b", "+919876543210", "x9876543210", "a".repeat(51), "a\nb", {}]) {
+    for (const bad of ["me@mail.com", "https://x.y", "a=b", "a%40b", "+919876543210", "x9876543210", "919-876-543-210", "91 98765 43210", "9198.765_43210", "a".repeat(51), "a\nb", {}]) {
       assert.equal(view({ utmCampaign: bad })?.utmCampaign, undefined, String(bad));
+    }
+  });
+
+  it("refuses a formatted phone number in any campaign field, and keeps ordinary labels", () => {
+    for (const field of ["utmSource", "utmMedium", "utmCampaign"]) {
+      assert.equal(view({ [field]: "919-876-543-210" })?.[field], undefined, field);
+      assert.equal(view({ [field]: "919 876 543 210" })?.[field], undefined, field);
+      assert.equal(view({ [field]: "launch 2026-12 wave-3" })?.[field], "launch 2026-12 wave-3", field);
     }
   });
 

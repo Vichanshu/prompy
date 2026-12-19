@@ -13,6 +13,12 @@ export type ResultsInfo = {
   mode: "hybrid" | "keyword";
 };
 
+/** In place of TrackResults when the list is not the result of a search. */
+export function ForgetResults() {
+  useEffect(() => visit.noResults(), []);
+  return null;
+}
+
 /** Beside search or filter results. `searchKey` only tells one search from the next and is never sent. */
 export function TrackResults({ searchKey, firstPage, info }: { searchKey: string; firstPage: boolean; info: ResultsInfo }) {
   const path = usePathname();

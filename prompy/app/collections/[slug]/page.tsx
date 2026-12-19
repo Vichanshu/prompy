@@ -6,6 +6,7 @@ import { PromptCard } from "@/components/prompt-card";
 import { requireSession } from "@/lib/auth/session";
 import { listPublicCardsBySlugs } from "@/lib/server/discovery";
 import { withViewerStars } from "@/lib/server/stars";
+import { TrackView } from "@/components/analytics/track-page";
 
 export default async function CollectionPage({
   params,
@@ -21,27 +22,30 @@ export default async function CollectionPage({
   const slugs = collection.ids.flatMap((id) => catalog.find((item) => item.id === id)?.slug ?? []);
   const prompts = await withViewerStars(await listPublicCardsBySlugs(slugs), session.user.id);
   return (
-    <main className="site-shell standard-page">
-      <Link href="/collections" className="back-link">
-        <ArrowLeft size={16} /> All collections
-      </Link>
-      <div className="page-heading compact">
-        <span className="eyebrow">CURATED PATH / SAMPLE CONTENT</span>
-        <h1>
-          {collection.title}
-          <em>.</em>
-        </h1>
-        <p>{collection.description}</p>
-      </div>
-      {prompts.length ? (
-        <div className="prompt-grid">
-          {prompts.map((prompt) => (
-            <PromptCard key={prompt.id} prompt={prompt} />
-          ))}
+    <>
+      <TrackView />
+      <main className="site-shell standard-page">
+        <Link href="/collections" className="back-link">
+          <ArrowLeft size={16} /> All collections
+        </Link>
+        <div className="page-heading compact">
+          <span className="eyebrow">CURATED PATH / SAMPLE CONTENT</span>
+          <h1>
+            {collection.title}
+            <em>.</em>
+          </h1>
+          <p>{collection.description}</p>
         </div>
-      ) : (
-        <p className="browse-footnote">The prompts in this collection are not available here yet.</p>
-      )}
-    </main>
+        {prompts.length ? (
+          <div className="prompt-grid">
+            {prompts.map((prompt) => (
+              <PromptCard key={prompt.id} prompt={prompt} />
+            ))}
+          </div>
+        ) : (
+          <p className="browse-footnote">The prompts in this collection are not available here yet.</p>
+        )}
+      </main>
+    </>
   );
 }

@@ -411,10 +411,12 @@ role (#41), so do not attach a public domain before #42 and #43 land.
   (page views, searches) and the copy button; the root layout loads the sender only while collection is on.
   On the server, `recordEvent` after a star, sign-in, submission or private-library change, and
   `recordSignupSource` when an account is created. Both run after the answer and swallow failures.
+- **Test or live orders.** An app version from before the `environment` column saves orders as tests. Once
+  payments are live, do not roll back past it, or real sales drop out of revenue.
 - **Daily analytics job (issue #103).** `GET /api/internal/analytics-daily`, Vercel Cron at 02:00 UTC with
   `CRON_SECRET`, recorded in `cron_run` as `analytics-daily`. `lib/server/analytics/daily.ts` builds each day's
   totals into `analytics_daily`, catches up on missed days, and deletes raw events after 30 days, member days
-  after 400 and salts after 48 hours.
+  after 400 and each salt the next night.
 - Bars and charts are SVG (`components/bar.tsx`, `trend-chart.tsx`): sizes are attributes, because the
   CSP drops an inline `style` when a page first loads. A test fails on `style={` in a page or component.
 

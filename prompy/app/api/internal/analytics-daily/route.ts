@@ -13,7 +13,9 @@ import { bearerMatches } from "@/lib/server/search/route-auth";
  */
 export const maxDuration = 60;
 
-const TIME_BUDGET_MS = 25_000;
+// No day is started after this. One already started may wait 10 s and run 30 s,
+// which still leaves time to prune and record the run.
+const TIME_BUDGET_MS = 15_000;
 
 export async function GET(request: Request) {
   if (!bearerMatches(request.headers.get("authorization"), serverEnv.cronSecret)) {
