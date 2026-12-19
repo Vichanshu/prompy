@@ -269,6 +269,14 @@ role (#41), so do not attach a public domain before #42 and #43 land.
   (gitignored) and generates the Prisma client into `prompy_admin/lib/generated`.
   The package has no migrate scripts: schema changes come only from `prompy/`.
 - Commands (run in `prompy_admin/`): `npm run dev`, `typecheck`, `test`, `build`.
+- `docs/runbooks.md` and `docs/launch-checklist.md` (issue #58): the owner's runbooks (first
+  superadmin, invites, rotating secrets, signing everyone out, Neon restore, a compromised account)
+  and the launch checklist with its sign-off. `npm run check:headers -- <https address>` checks the
+  security headers, CSP and robots on a running site (read only).
+- Loading feedback: `app/(admin)/loading.tsx` (inside the page frame), a spinner on sidebar links
+  (`useLinkStatus`), `components/submit-button.tsx` (disables and spins while sending; use it for every
+  submit button) and `components/filter-form.tsx` (filters stay on the page). A test fails on a plain
+  submit button or a `method="get"` form in a page.
 
 ## Deploys
 

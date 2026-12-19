@@ -68,7 +68,7 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 | 55 | Orders, entitlements and purchase history | E Commerce | P1 | PR open (migration `20261217060000_admin_orders` applied to production 2026-12-18: orders list with status tabs and filters, order page with payments, refunds and webhook events, admin-only revoke with step-up, purchase history on the user page, sales on the prompt page, real overview tile) |
 | 56 | Payment, refund and webhook logs | E Commerce | P1 | #15 |
 | 57 | Security signals and staff sign-in monitoring | F Security | P2 | #43 |
-| 58 | Security review and production launch checklist | F Security | P0 | before production |
+| 58 | Security review and production launch checklist | F Security | P0 | PR open (review kept as tests, runbooks and launch checklist in `prompy_admin/docs/`, header check script, production grants checked read-only; owner sign-off and the live domain still to do; also loading screens and pressed-button feedback across the admin site) |
 
 ## Known gaps on `main`
 

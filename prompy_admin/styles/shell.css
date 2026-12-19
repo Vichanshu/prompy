@@ -142,3 +142,34 @@
     padding: 28px 18px 72px;
   }
 }
+
+/* A small spinner for anything that is busy: pressed buttons and sidebar links that are loading. */
+.spinner {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.5em;
+  vertical-align: -0.1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spinner-turn 0.7s linear infinite;
+}
+.nav-spinner {
+  margin: 0 0 0 auto;
+}
+.button[aria-busy="true"],
+.link-button[aria-busy="true"] {
+  opacity: 0.75;
+  cursor: progress;
+}
+@keyframes spinner-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+}

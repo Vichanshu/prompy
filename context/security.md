@@ -375,3 +375,12 @@ change avoids it. Keep doing that in plans.
       note), and the page needs a fresh emailed code. A revoked entitlement stays revoked (trigger
       `entitlement_moves`); there is no grant and no refund action. Sales and purchase history
       show only to admins (`commerce.view`), not reviewers.
+- [ ] **Launch review** (issue #58). The route and action checks, the no-secrets scan of tracked
+      files and the header check are tests or scripts (`prompy_admin/tests/unit/launch-review.test.ts`,
+      `npm run check:headers -- <url>`). The production grants were checked read-only on 2026-12-19: the
+      role reads only the listed views and its own eight login tables, runs only the listed definer
+      functions, writes only the eight login tables, has no superuser, create or bypass-RLS rights, and
+      every `prompy_` definer function pins its search path. Open for the owner before the domain is
+      enabled: header check on the live domain, GitHub secret scanning, Vercel Deployment Protection,
+      Production-only environment values, the first superadmin, and signing
+      `prompy_admin/docs/launch-checklist.md`. Runbooks: `prompy_admin/docs/runbooks.md`.

@@ -655,3 +655,10 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   links to the paid list with a `paidFrom` filter that uses the same `paid_at` boundary, and the
   Orders date filters drop year 0 (PostgreSQL has no year zero, so the page would have thrown). No
   database change.
+- Issue #58 (security review and launch checklist) was planned and approved, with one addition from
+  the owner: the admin site gave no sign that a click did anything, so loading screens and pressed
+  button feedback were added (a loading screen inside the page frame, a spinner on sidebar links,
+  submit buttons that disable and spin, filters that stay on the page). Built on branch
+  `admin-launch-review` from `main`: the review as tests, a header-check script, the runbooks and the
+  checklist. No migration. The live domain does not exist yet, so the header check on it and the
+  owner items stay open in the checklist.
