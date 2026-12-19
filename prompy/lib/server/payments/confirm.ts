@@ -30,7 +30,7 @@ async function ownOrder(buyerId: string, orderId: unknown) {
   if (typeof orderId !== "string" || !UUID.test(orderId)) throw new HttpError(404, "Order not found.");
   const order = await db.purchaseOrder.findFirst({
     where: { id: orderId, buyerId },
-    select: { id: true, status: true, provider: true, prompt: { select: { slug: true } }, entitlement: { select: { status: true } } },
+    select: { id: true, status: true, provider: true, promptId: true, prompt: { select: { slug: true } } },
   });
   if (!order) throw new HttpError(404, "Order not found.");
   return order;
@@ -38,10 +38,15 @@ async function ownOrder(buyerId: string, orderId: unknown) {
 
 export async function getOrderStatus(buyerId: string, orderId: unknown): Promise<OrderStatusView> {
   const order = await ownOrder(buyerId, orderId);
+  // Access may come from another of the buyer's orders for this prompt (a replacement paid first).
+  const access = await db.entitlement.findFirst({
+    where: { buyerId, promptId: order.promptId, status: "active" },
+    select: { id: true },
+  });
   return {
     orderId: order.id,
     status: order.status,
-    unlocked: order.entitlement?.status === "active",
+    unlocked: access !== null,
     promptSlug: order.prompt.slug,
   };
 }

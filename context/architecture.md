@@ -255,9 +255,14 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   be confirmed, nothing is replaced. The return page also asks the provider about
   cancelled or expired orders, because a late payment is honoured.
 - **Environment cutover rule.** Orders store the provider name but not the Cashfree
-  environment. Before switching `CASHFREE_ENV` or the keys on a database that holds
-  open orders, let open orders finish or expire first: old sessions, callbacks and
-  disputes belong to the old environment and will not verify with the new secret.
+  environment. Switch `CASHFREE_ENV` or the account keys only on a database with no
+  historical payments. Once a database holds paid orders, a switch needs a retained
+  path for the old account's callbacks first, because a later dispute or callback
+  signed with the old secret fails verification and cannot revoke access.
+- **Rollback rule.** Once payment sessions have been issued, do not roll the app back
+  to a version without the webhook, confirm and dispute handlers. To stop new sales,
+  keep this version deployed and remove the pay path (or close checkout), so
+  callbacks are still handled.
 - **Dashboard.** `FEATURE_LIVE.purchases` is true; Purchases lists the buyer's
   active entitlements.
 - **Confirmed in the Cashfree sandbox (2026-12-16):** the signature scheme
