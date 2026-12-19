@@ -1181,6 +1181,8 @@ model WalletTopUp {
   paidAt            DateTime? @map("paid_at") @db.Timestamptz(3)
   disputeLostAt     DateTime? @map("dispute_lost_at") @db.Timestamptz(3)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// When the payment check last asked the provider about it.
+  lastCheckedAt     DateTime? @map("last_checked_at") @db.Timestamptz(3)
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull, map: "wallet_topup_user_fkey")
 

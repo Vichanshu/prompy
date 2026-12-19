@@ -747,6 +747,7 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   display, reload and removal work on a local build with a Neon test branch, and production recorded
   a successful photo upload (later removed by its owner).
 - Fixed the second CodeRabbit review of PR 114 (dispute warning, ban and top-up flags, queue paging, kept input across the emailed code).
+- Owner approved the next plan: built the missed-payment check and the admin webhook log (issue #56).
 
 ## 2026-12-19 (issue #10, production record)
 
@@ -754,4 +755,4 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   Neon backup branch was taken, then `20261214020000_search_review_fixes` and
   `20261214030000_star_rules` were applied to production (drift empty) and the
   10 production samples were moved to the Prompy Samples profile.
-
+- Fixed the CodeRabbit review of PR 118 (queue rotation, time limit, refusals, dispute links); issue #56 stays open for the rest.
