@@ -727,5 +727,11 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   eight `admin_*` login tables. The drift check shows only the `wallet_topup` table from another
   branch's migration, which this branch does not contain.
 - CodeRabbit's one comment on PR 112 (bulk dismiss left no `ownPrompt` mark) was fixed with the new
-  migration `20261219030000_admin_self_review_fixes`, on the test branch only until the owner
-  approves it for production. The merge conflict with `main` was in `context/` only (both sides kept).
+  migration `20261219030000_admin_self_review_fixes`, applied to production on 2026-12-19 (see below). The merge conflict with `main` was in `context/` only (both sides kept).
+- With the owner's approval `20261219030000_admin_self_review_fixes` was applied to production on
+  2026-12-19 after the backup branch `backup-before-admin-self-review-fixes-2026-12-19` (the owner chose
+  to delete `backup-before-report-rules-2026-12-17` to stay under Neon's 10-branch limit). Checked:
+  the bulk dismiss function keeps its pinned search path and grants (the admin role runs it, PUBLIC does
+  not), now contains the `ownPrompt` mark, the role still runs the same 35 definer functions and writes
+  only the eight `admin_*` login tables. The drift check shows only the `wallet_topup` table from
+  another branch's migration.
