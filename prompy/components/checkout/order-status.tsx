@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { CHECKOUT_MESSAGES, isOrderStatusView, isPending, type OrderStatusViewData } from "@/lib/checkout/client";
 
 const POLL_MS = 3000;
+/** Every fifth check asks the server to query the provider, well inside its per-minute limit. */
+const CONFIRM_EVERY = 5;
 const GIVE_UP_AFTER_MS = 120_000;
 
 /**
@@ -18,8 +20,10 @@ export function OrderStatus({ initial }: { initial: OrderStatusViewData }) {
   const [gaveUp, setGaveUp] = useState(false);
 
   useEffect(() => {
-    if (order.unlocked || !isPending(order.status)) return;
+    // A closed order can still have been paid after we closed it, so it is checked too.
+    if (order.unlocked || order.status === "paid" || order.status === "failed") return;
     const started = Date.now();
+    let checks = 0;
     const timer = window.setInterval(async () => {
       if (Date.now() - started > GIVE_UP_AFTER_MS) {
         window.clearInterval(timer);
@@ -27,7 +31,10 @@ export function OrderStatus({ initial }: { initial: OrderStatusViewData }) {
         return;
       }
       try {
-        const response = await fetch(`/api/me/checkout/${encodeURIComponent(order.orderId)}`, { cache: "no-store" });
+        // Reading our database catches the webhook; confirming recovers a payment whose webhook never came.
+        const confirm = checks++ % CONFIRM_EVERY === CONFIRM_EVERY - 1;
+        const url = `/api/me/checkout/${encodeURIComponent(order.orderId)}${confirm ? "/confirm" : ""}`;
+        const response = await fetch(url, { method: confirm ? "POST" : "GET", cache: "no-store" });
         if (!response.ok) return;
         const next: unknown = await response.json();
         if (isOrderStatusView(next)) setOrder(next);

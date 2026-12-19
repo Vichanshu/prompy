@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import type { NormalizedPayment } from "@/lib/payments/types";
 import { EntitlementError, grantEntitlementForPaidOrder, type GrantResult } from "../entitlements";
+import { recordTopUp } from "../wallet/topup-record";
 
 /**
  * The one place a payment becomes a purchase. The webhook and the buyer's
@@ -27,6 +28,8 @@ type Tx = Prisma.TransactionClient;
 export type RecordOutcome =
   /** The order is now paid and the buyer holds an entitlement. */
   | { outcome: "paid"; grant: GrantResult["outcome"] | "blocked_dispute" }
+  /** A wallet top-up was added to the balance. */
+  | { outcome: "topped_up" }
   /** Nothing new: the payment or the paid order was already recorded. */
   | { outcome: "unchanged" }
   /** A failed attempt was recorded; the order stays open so the buyer can retry. */
@@ -43,7 +46,8 @@ export type RefusalCode =
   | "amount_mismatch"
   | "buyer_deleted"
   | "payment_conflict"
-  | "order_not_payable";
+  | "order_not_payable"
+  | "second_payment";
 
 type LockedOrder = {
   id: string;
@@ -73,7 +77,12 @@ export async function recordPayment(tx: Tx, providerId: string, payment: Normali
   if (payment.outcome === "pending") return { outcome: "ignored" };
 
   const order = await lockOrder(tx, payment.orderId);
-  if (!order) return refused("unknown_order");
+  if (!order) {
+    const topUp = await recordTopUp(tx, providerId, payment);
+    if (!topUp) return refused("unknown_order");
+    if (topUp.outcome === "refused") return refused(topUp.code);
+    return topUp.outcome === "credited" ? { outcome: "topped_up" } : { outcome: "unchanged" };
+  }
   if (order.provider !== providerId) return refused("provider_mismatch");
   if (order.currency !== payment.currency) return refused("currency_mismatch");
 
@@ -138,7 +147,12 @@ export async function recordPayment(tx: Tx, providerId: string, payment: Normali
     return refused("payment_conflict");
   }
 
-  if (order.status === "paid") return { outcome: "unchanged" };
+  if (order.status === "paid") {
+    if (existing) return { outcome: "unchanged" };
+    // A different payment on an order that was already paid: money was taken twice. It is kept on record for staff.
+    await audit(tx, "payment.second_capture", order.id, { provider: providerId, paymentId: payment.providerPaymentId });
+    return refused("second_payment");
+  }
   if (!["created", "attempted", "cancelled", "expired"].includes(order.status)) return refused("order_not_payable");
 
   await tx.purchaseOrder.update({ where: { id: order.id }, data: { status: "paid", paidAt: new Date() } });
