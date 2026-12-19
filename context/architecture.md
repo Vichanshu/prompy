@@ -290,6 +290,18 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   on a listing (`viewer.hasOpenReport`), never report details or resolution notes.
 - The staff moderation queue and resolution workflow live on `prompy_admin/` (issue #53, PR 79).
 
+## Wallet (issues #92, #85)
+
+- Tables `wallet` (two balances: `spend_minor`, never withdrawable, and
+  `earnings_minor`) and append-only `wallet_entry` (signed paise, kind,
+  reference, unique idempotency key). Migration `20261219000000_wallet_ledger`.
+- The database keeps balances: only inserting an entry moves them; direct
+  balance updates and entry edits or deletes are refused; only a `chargeback`
+  may go below zero; each kind is tied to its balance and direction.
+- `lib/wallet/rules.ts` (pure) and `lib/server/wallet/ledger.ts` (`applyEntry`
+  in the caller's transaction, `getBalances`) are the only write path.
+- Next: top-up (#86), buy with wallet (#87), manual withdrawals (#89, #90).
+
 ## Admin website (separate)
 
 Admin and moderation tools are a separate website with its own login. It writes

@@ -39,6 +39,14 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | 17 | Implement prompt reporting system | Full stack | In review (`POST /api/me/reports`, `report_guard` migration `20261217030000_report_rules`, real report form; staff moderation queue is in #53) |
 | 18 | Implement reviewed and tested prompt labels | Full stack | Not started |
 | 19 | Implement SEO and social sharing | Frontend, SEO | Not started |
+| 85 | Wallet: ledger and balances | Payments, Backend | In progress (branch `wallet-ledger`; migration `20261219000000_wallet_ledger` on a test branch only) |
+| 86 | Wallet: top-up through the gateway | Payments | Not started |
+| 87 | Wallet: buy paid prompts with the balance | Payments | Not started |
+| 88 | Limit who can publish paid prompts | Full stack | Not started |
+| 89 | Creator payout details (manual payouts) | Payments, Security | Not started |
+| 90 | Withdrawal requests and manual payment | Payments, Admin | Not started |
+| 91 | Legal and gateway approvals before real money | Payments | Open |
+| 92 | Wallet payments: plan and tracking | Payments | Approved 2026-12-19 |
 | 20 | Set up CI/CD, testing and security checks | DevOps, Testing | Not started (only the deploy workflow exists) |
 
 ## Admin website (`prompy_admin/`, tracking issue #39)

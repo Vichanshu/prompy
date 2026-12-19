@@ -269,6 +269,9 @@ new work can avoid them up front.
       earlier takedown's reason), and a restore is bound to the takedown the admin was
       shown (a hash of its reason and time, compared under the lock; the role runs
       only `prompy_admin_restore_bound`, not the unbound `prompy_moderation_restore`).
+- [ ] **Wallet (issue #85).** Money moves only through `applyEntry` in a
+      transaction with a unique idempotency key; never update `wallet` balances or
+      edit `wallet_entry`. Top-up money must never become withdrawable.
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern

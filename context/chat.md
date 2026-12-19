@@ -663,3 +663,8 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   links to the paid list with a `paidFrom` filter that uses the same `paid_at` boundary, and the
   Orders date filters drop year 0 (PostgreSQL has no year zero, so the page would have thrown). No
   database change.
+
+## 2026-12-19: Wallet plan
+
+- Owner changed the plan: a wallet that users top up and buy with; only sales earnings can be withdrawn; paid listings limited to eligible creators; payout details taken at first withdrawal; withdrawals paid by hand (no gateway split or payouts). Owner approved the plan (issue #92) and the PR 75 follow-up migration was applied to the main Neon branch.
+- Started the wallet ledger (issue #85).
