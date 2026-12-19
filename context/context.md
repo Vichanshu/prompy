@@ -77,6 +77,16 @@ onboarding, payouts, platform fees, refunds, taxes and supported countries are
 not decided yet and must stay configurable. Prices are shown in INR today. Never
 present a fake checkout as working.
 
+Decided 2026-12-19 (issue #92), replacing direct purchase once built:
+
+- Buyers top up a **wallet** and buy from it. Money they add can be spent, never
+  withdrawn. Refunds are not offered.
+- Sales earnings (price minus the platform fee) can be spent or withdrawn.
+  Withdrawals are on request and **paid by staff by hand**; no gateway split or
+  payout product. Payout details are asked for at the first withdrawal.
+- Anyone may post free prompts. Publishing a **paid** prompt needs at least 50
+  stars received or at least 5 approved prompts.
+
 ## User experience
 
 - Keep the visual style already established in the app (dark terrain-contour

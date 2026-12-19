@@ -96,6 +96,15 @@ from a specific conversation, `decisions.md` and `chat.md` give the date.
   attributes (the CSP blocks them). Previews and local runs use a Neon test
   branch, never the production database.
 
+## Wallet and money (decided 2026-12-19)
+
+- Money added by a user is never withdrawable; only sales earnings are.
+- Withdrawals are paid by staff by hand. Do not add a gateway split or payout
+  product without the owner asking.
+- Payout details (bank, UPI, PAN) are encrypted, masked, and never in logs,
+  URLs, the ledger or `context/`.
+- No real money until the legal and gateway approvals in issue #91.
+
 ## Secrets
 
 - Never commit or paste secrets, tokens or connection strings. Refer to

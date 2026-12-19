@@ -116,3 +116,4 @@ Newest last. Each entry: date, decision, reason, and where it is recorded.
 | 2026-12-19 | No split or payout product from Cashfree or Razorpay for now: staff pay withdrawals by hand and record the transfer reference | Owner's instruction | Issues #89, #90 |
 | 2026-12-19 | Only eligible creators may publish paid prompts: at least 50 stars received, or at least 5 approved free prompts (configurable). Earnings are withdrawable after 7 days | Owner approved the plan with these proposals | Issues #88, #90 |
 | 2026-12-19 | Before real money: a legal or CA view on holding balances and paying creators, and Cashfree's written approval | Regulated area in India | Issue #91 |
+| 2026-12-19 | Admin side of withdrawals is its own issue: proposed admins only, step-up code, payout details readable only by the admin server | Owner asked for the admin work; details not yet confirmed by the owner | Issue #93 |

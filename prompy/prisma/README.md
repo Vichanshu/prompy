@@ -22,7 +22,7 @@ Server code imports the client from `lib/db.ts` (server-only).
 | Taxonomy | `hub`, `tag`, `revision_tag` |
 | Content | `prompt` (listing and lifecycle), `prompt_revision` (immutable snapshot), `prompt_revision_body` (full text, locked), `prompt_variant` and `prompt_variant_body` (versions for other AI models, locked), `example` |
 | Library | `star`, `collection`, `collection_item` |
-| Commerce | `purchase_order`, `payment`, `refund`, `entitlement`, `payment_webhook_event` |
+| Commerce | `purchase_order`, `payment`, `refund`, `entitlement`, `payment_webhook_event`, `wallet`, `wallet_entry`, `wallet_topup` |
 | Trust | `review_decision`, `revision_test`, `report`, `audit_log` |
 | Search and jobs | `search_document` (tsvector), `search_embedding` (pgvector, one row per prompt and model), `search_query_embedding`, `api_rate_limit`, `job_outbox` |
 
@@ -129,6 +129,15 @@ Prisma does not read CHECK constraints or triggers, so later diffs leave them al
   read prompt text and writes `revision.body_view` to `audit_log`.
   `prompy_search_refresh` is no longer executable by PUBLIC. Every grant is in
   `docs/admin-database.md` and checked by `tests/integration/admin-role.test.ts`.
+
+- Wallet (issue #85, migration `20261219000000_wallet_ledger`): balances move
+  only through `wallet_entry_apply` on an inserted entry; `wallet_guard` refuses
+  direct balance changes; entries cannot be updated or deleted; only a
+  `chargeback` may go below zero.
+
+- Wallet top-up (issue #86, migration `20261219010000_wallet_topup`):
+  `wallet_topup_guard` starts every top-up unpaid and fixes its amount,
+  currency, provider, owner and, once recorded, its payment.
 
 ## Making a schema change
 

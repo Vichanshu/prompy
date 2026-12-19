@@ -274,6 +274,10 @@ new work can avoid them up front.
       edit `wallet_entry`. Top-up money must never become withdrawable.
       A top-up adds balance only from a verified webhook or the provider's API,
       for the exact amount.
+- [ ] **Payouts (planned, #89, #90, #93).** Payout details readable only by the
+      admin server; admins only, with a step-up code to reveal, approve or mark
+      paid; nobody acts on their own request; a request is paid once and a
+      transfer reference is never reused; every action and reveal is audited.
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern

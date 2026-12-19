@@ -46,6 +46,7 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | 89 | Creator payout details (manual payouts) | Payments, Security | Not started |
 | 90 | Withdrawal requests and manual payment | Payments, Admin | Not started |
 | 91 | Legal and gateway approvals before real money | Payments | Open |
+| 93 | Admin: withdrawal requests, payout details and wallet views | Admin, Payments | Not started |
 | 92 | Wallet payments: plan and tracking | Payments | Approved 2026-12-19 |
 | 20 | Set up CI/CD, testing and security checks | DevOps, Testing | Not started (only the deploy workflow exists) |
 
