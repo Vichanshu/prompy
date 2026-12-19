@@ -13,6 +13,7 @@ import { orderErrorKey } from "../orders/rules";
 import { reviewErrorKey } from "../review/decision";
 import { taxonomyErrorKey } from "../taxonomy/rules";
 import { userErrorKey } from "../users/actions";
+import { withdrawalErrorKey } from "../withdrawals/rules";
 import { staffErrorKey, STAFF_ERRORS } from "./auth/staff-admin";
 import { withinLimit } from "./auth/rate-limit";
 import { getStaff } from "./auth/staff";
@@ -30,7 +31,7 @@ const realDeps: Deps = {
   },
   allowWrite: (adminUserId) => withinLimit("admin-write", adminUserId, LIMITS_WRITE),
   mapError(error) {
-    const key = reviewErrorKey(error) ?? userErrorKey(error) ?? taxonomyErrorKey(error) ?? reportErrorKey(error) ?? testErrorKey(error) ?? orderErrorKey(error) ?? staffErrorKey(error);
+    const key = reviewErrorKey(error) ?? userErrorKey(error) ?? taxonomyErrorKey(error) ?? reportErrorKey(error) ?? testErrorKey(error) ?? orderErrorKey(error) ?? withdrawalErrorKey(error) ?? staffErrorKey(error);
     return key === "failed" ? null : { code: key, message: STAFF_ERRORS[key] };
   },
   now: () => new Date(),

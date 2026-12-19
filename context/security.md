@@ -282,10 +282,12 @@ new work can avoid them up front.
 - [ ] **Paid listings (#88).** Eligibility is checked on the server at draft save and
       submission; the editor only displays it. Stars can be farmed with extra
       accounts, so review stays the final gate.
-- [ ] **Payouts (planned, #89, #90, #93).** Payout details readable only by the
-      admin server; admins only, with a step-up code to reveal, approve or mark
-      paid; nobody acts on their own request; a request is paid once and a
-      transfer reference is never reused; every action and reveal is audited.
+- [ ] **Payout details (#89).** Sealed with a public key; only the admin server can
+      open them. Only the masked summary is sent back; values are never logged.
+- [ ] **Withdrawals (#90, #93).** Money is held under the wallet lock; staff
+      functions refuse stale pages (an admin may handle their own request; it is marked `ownRequest`), a reference is used
+      once, reject returns the money in the same transaction; reveal, approve,
+      reject and pay need a fresh code and are audited.
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern
@@ -438,3 +440,11 @@ change avoids it. Keep doing that in plans.
       database functions, never only in a page). The audit entry is marked `ownPrompt` by a trigger
       so it can be found, and shown with a badge. Reports about their own prompts stay hidden from a
       reviewer so a creator who reviews cannot learn who reported them.
+
+## Payout keys and manual transfers
+
+- Do not replace the payout key pair while withdrawal requests are open: saved
+  details and requests are sealed with the old key and only one private key is
+  configured. Keep the old key until every such request is paid or rejected.
+- Rejecting an approved request asks the admin to confirm no money was sent.
+  This is a reminder, not a lock: check with whoever is sending before rejecting.

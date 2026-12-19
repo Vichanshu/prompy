@@ -205,6 +205,8 @@ model User {
   orders            PurchaseOrder[]
   wallet            Wallet?
   walletTopUps WalletTopUp[]
+  payoutDetail PayoutDetail?
+  withdrawals  Withdrawal[]
   entitlements      Entitlement[]
   reviewDecisions   ReviewDecision[]
   revisionTests     RevisionTest[]
@@ -1185,4 +1187,45 @@ model WalletTopUp {
   @@unique([provider, providerPaymentId], map: "wallet_topup_provider_payment_key")
   @@index([userId, createdAt(sort: Desc)], map: "wallet_topup_user_idx")
   @@map("wallet_topup")
+}
+
+/// Where a creator's withdrawals are paid (issue #89). `sealed` is encrypted by the app.
+model PayoutDetail {
+  userId    String   @id @map("user_id")
+  method    String
+  sealed    String
+  masked    String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  changedAt DateTime @default(now()) @map("changed_at") @db.Timestamptz(3)
+  /// Set only when saved details are replaced.
+  replacedAt DateTime? @map("replaced_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("payout_detail")
+}
+
+/// A creator's request for earned money, paid by hand (issues #90, #93).
+model Withdrawal {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String?   @map("user_id")
+  amountMinor       Int       @map("amount_minor")
+  status            String    @default("requested")
+  payoutSealed      String    @map("payout_sealed")
+  payoutMasked      String    @map("payout_masked")
+  requestedAt       DateTime  @default(now()) @map("requested_at") @db.Timestamptz(3)
+  decidedAt         DateTime? @map("decided_at") @db.Timestamptz(3)
+  decidedBy         String?   @map("decided_by")
+  rejectReason      String?   @map("reject_reason")
+  paidAt            DateTime? @map("paid_at") @db.Timestamptz(3)
+  paidBy            String?   @map("paid_by")
+  transferReference String?   @map("transfer_reference")
+  updatedAt         DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([userId], map: "withdrawal_open_key", where: raw("(status = ANY (ARRAY['requested'::text, 'approved'::text]))"))
+  @@index([status, requestedAt(sort: Desc)], map: "withdrawal_status_idx")
+  @@index([userId, requestedAt(sort: Desc)], map: "withdrawal_user_idx")
+  @@map("withdrawal")
 }
