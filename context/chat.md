@@ -748,3 +748,11 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   a successful photo upload (later removed by its owner).
 - Fixed the second CodeRabbit review of PR 114 (dispute warning, ban and top-up flags, queue paging, kept input across the emailed code).
 - Owner approved the next plan: built the missed-payment check and the admin webhook log (issue #56).
+
+## 2026-12-19 (issue #10, production record)
+
+- Recording what the PR 36 merge missed. On 2026-12-14, with the owner's OK, a
+  Neon backup branch was taken, then `20261214020000_search_review_fixes` and
+  `20261214030000_star_rules` were applied to production (drift empty) and the
+  10 production samples were moved to the Prompy Samples profile.
+

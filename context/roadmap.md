@@ -24,7 +24,7 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | --- | --- | --- | --- | --- | --- |
 | 8 | Implement private prompt library | P1 | Full stack, Security | Done | #31 |
 | 9 | Implement hybrid semantic search | P1 | Backend, AI | Done (PR #33 merged; migrations applied to production 2026-12-14) | #33 |
-| 10 | Implement starring and starred prompts | P1 | Full stack | Done (`/api/me/stars`, star buttons, dashboard Starred; migration `20261214030000_star_rules`) | #36 |
+| 10 | Implement starring and starred prompts | P1 | Full stack | Done (`/api/me/stars`, star buttons, dashboard Starred; migration `20261214030000_star_rules`, applied to production 2026-12-14) | #36 |
 | 11 | Implement prompt publishing workflow | P1 | Full stack | Done (PR #38 merged; migration `20261215000000_publishing_workflow` applied to production 2026-12-14 after a Neon snapshot; review decisions come from the admin website, #16) | #38 |
 | 12 | Implement user dashboard | P1 | Frontend, Backend | Done (`/dashboard`; Starred goes live with #10, Purchases goes live with #15) | #35 |
 | 13 | Implement responsive design and accessibility | P1 | Frontend | Not started | |
@@ -33,7 +33,7 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 
 | # | Issue | Area | Status |
 | --- | --- | --- | --- |
-| 14 | Implement paid prompt access control | Backend, Security | In review (PR #64: access service, entitlement interface for #15; migration `20261216000000_entitlement_rules` applied to production 2026-12-16) |
+| 14 | Implement paid prompt access control | Backend, Security | Done (PR #64 merged; migration applied to production 2026-12-16) |
 | 15 | Implement payment gateway integration | Backend, Payments | In review (Cashfree, sandbox; migration `20261217000000_payment_gateway` applied to the main Neon branch 2026-12-16 with the owner's approval; review follow-up migration `20261217010000_order_dispute_lost` is applied to a test branch; obtain the owner's approval and apply it to the main Neon branch before merging, since `recordPayment` selects `dispute_lost_at`) |
 | 16 | Implement admin dashboard and moderation | Full stack | Not started here; planned as a separate website |
 | 17 | Implement prompt reporting system | Full stack | In review (`POST /api/me/reports`, `report_guard` migration `20261217030000_report_rules`, real report form; staff moderation queue is in #53) |
@@ -46,7 +46,8 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | 89 | Creator payout details (manual payouts) | Payments, Security | In PR #114; its migration is applied to production |
 | 90 | Withdrawal requests and manual payment | Payments, Admin | In PR #114 (migration `20261219050000_withdrawals` not yet on production) |
 | 91 | Legal and gateway approvals before real money | Payments | Open |
-| 93 | Admin: withdrawal requests, payout details and wallet views | Admin, Payments | In PR #114 |
+| 119 | Verify creators with documents before withdrawals | Full stack, Security | Open (needs a plan and owner approval) |
+| 93 | Admin: withdrawal requests, payout details and wallet views | Admin, Payments | Done (PR #114) |
 | 92 | Wallet payments: plan and tracking | Payments | Approved 2026-12-19 |
 | 20 | Set up CI/CD, testing and security checks | DevOps, Testing | Not started (only the deploy workflow exists) |
 
