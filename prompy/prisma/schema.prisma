@@ -205,6 +205,7 @@ model User {
   orders            PurchaseOrder[]
   wallet            Wallet?
   walletTopUps WalletTopUp[]
+  payoutDetail PayoutDetail?
   entitlements      Entitlement[]
   reviewDecisions   ReviewDecision[]
   revisionTests     RevisionTest[]
@@ -1185,4 +1186,18 @@ model WalletTopUp {
   @@unique([provider, providerPaymentId], map: "wallet_topup_provider_payment_key")
   @@index([userId, createdAt(sort: Desc)], map: "wallet_topup_user_idx")
   @@map("wallet_topup")
+}
+
+/// Where a creator's withdrawals are paid (issue #89). `sealed` is encrypted by the app.
+model PayoutDetail {
+  userId    String   @id @map("user_id")
+  method    String
+  sealed    String
+  masked    String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  changedAt DateTime @default(now()) @map("changed_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("payout_detail")
 }

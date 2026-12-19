@@ -282,6 +282,9 @@ new work can avoid them up front.
 - [ ] **Paid listings (#88).** Eligibility is checked on the server at draft save and
       submission; the editor only displays it. Stars can be farmed with extra
       accounts, so review stays the final gate.
+- [ ] **Payout details (#89).** Sealed before the database sees them; the key is
+      server-only; only the masked summary is ever sent back; values are never
+      logged. The admin role has no access to the table until #93.
 - [ ] **Payouts (planned, #89, #90, #93).** Payout details readable only by the
       admin server; admins only, with a step-up code to reveal, approve or mark
       paid; nobody acts on their own request; a request is paid once and a

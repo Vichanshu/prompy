@@ -738,3 +738,4 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - CodeRabbit reviewed PR 109; fixed the lost-response message, how top-up reservations are released, dispute attribution for top-ups and the payments section of the architecture notes.
 - Owner merged PRs 95 and 109 and asked for the next step: built the paid-listing limit (issue #88).
 - CodeRabbit reviewed PR 113; a paid prompt keeps its exemption across editor tabs and when an update goes free and back to paid.
+- Owner merged PR 113 and asked for the next step: built encrypted payout details (issue #89).

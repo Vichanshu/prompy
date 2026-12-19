@@ -329,7 +329,12 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   prompts, or 5 approved public free prompts (`PAID_MIN_STARS`,
   `PAID_MIN_PROMPTS`). Checked when a price is first set and at submission; a
   prompt already sold as paid can still be updated.
-- Not built yet: payout details, withdrawals and their
+- **Payout details (#89).** `payout_detail`: one row per creator, AES-256-GCM
+  sealed values (`PAYOUT_ENCRYPTION_KEY`, owner id bound in) plus a masked
+  summary. `PUT /api/me/wallet/payout-details`; the form shows on `/wallet` once
+  there are earnings. Needs a sign-in under an hour old, 5 saves a day; the
+  48-hour wait after a change is enforced with withdrawals (#90).
+- Not built yet: withdrawals and their
   admin screens (#89, #90, #93).
 - Database URLs use `sslmode=verify-full` (same security as `require` today, and
   it stops the `pg` warning).
