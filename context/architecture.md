@@ -324,7 +324,12 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   `wallet` and a `wallet` payment, and grants access. The direct gateway purchase
   (`POST /api/me/checkout`, `payments/checkout.ts`) is removed; its status,
   confirm and webhook handlers stay for old orders.
-- Not built yet: paid-listing limit (#88), payout details, withdrawals and their
+- **Paid-listing limit (#88).** `lib/publishing/eligibility.ts` (rule) and
+  `lib/server/paid-eligibility.ts` (counts): 50 stars from others on public
+  prompts, or 5 approved public free prompts (`PAID_MIN_STARS`,
+  `PAID_MIN_PROMPTS`). Checked when a price is first set and at submission; a
+  prompt already sold as paid can still be updated.
+- Not built yet: payout details, withdrawals and their
   admin screens (#89, #90, #93).
 - Database URLs use `sslmode=verify-full` (same security as `require` today, and
   it stops the `pg` warning).

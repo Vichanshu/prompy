@@ -279,6 +279,9 @@ new work can avoid them up front.
       in one order; debit, credit, order and access commit together. A spend
       balance below zero counts against earnings, and withdrawals (#90) must
       subtract it too.
+- [ ] **Paid listings (#88).** Eligibility is checked on the server at draft save and
+      submission; the editor only displays it. Stars can be farmed with extra
+      accounts, so review stays the final gate.
 - [ ] **Payouts (planned, #89, #90, #93).** Payout details readable only by the
       admin server; admins only, with a step-up code to reveal, approve or mark
       paid; nobody acts on their own request; a request is paid once and a

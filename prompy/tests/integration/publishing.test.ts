@@ -93,6 +93,9 @@ after(async () => {
   await db.$disconnect();
 });
 
+// These tests are about other rules; the paid-listing limit has its own (paid-eligibility.test.ts).
+process.env.PAID_MIN_PROMPTS = "0";
+
 describe("submitting and withdrawing", () => {
   it("refuses an incomplete draft and lists what is missing", async () => {
     const made = await createDraft(owner, values({ access: "paid", price: "99" }));

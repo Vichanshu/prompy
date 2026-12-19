@@ -6,6 +6,7 @@ import { missingForReady } from "@/lib/library/readiness";
 import type { MissingField } from "@/lib/library/types";
 import { SUBMIT_LIMITS } from "@/lib/publishing/rules";
 import { HttpError } from "./http-error";
+import { requirePaidEligibility } from "./paid-eligibility";
 import { lockOwnedPrompt } from "./prompt-lock";
 import { addToWindow, readWindow } from "./rate-limit";
 
@@ -106,6 +107,8 @@ export async function submitForReview(ownerId: string, promptId: string, revisio
     });
     // An incomplete submission is refused before anything is counted.
     if (missing.length) return { ok: false as const, missing };
+    // A prompt already sold as paid may keep being updated; anything newly paid needs eligibility.
+    if (paid && !(isUpdate && prompt.access === "paid")) await requirePaidEligibility(ownerId, tx);
     // Only a paid prompt shows its preview; a free draft may keep a hidden one.
     if (paid && open.lockedPreview && (await previewCopiesBody(tx, open.id, open.lockedPreview))) {
       throw new HttpError(422, PREVIEW_COPY_MESSAGE);
