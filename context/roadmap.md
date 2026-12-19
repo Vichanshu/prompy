@@ -34,7 +34,7 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | # | Issue | Area | Status |
 | --- | --- | --- | --- |
 | 14 | Implement paid prompt access control | Backend, Security | In review (PR #64: access service, entitlement interface for #15; migration `20261216000000_entitlement_rules` applied to production 2026-12-16) |
-| 15 | Implement payment gateway integration | Backend, Payments | In review (Cashfree, sandbox; migration `20261217000000_payment_gateway` applied to the main Neon branch 2026-12-16 with the owner's approval; review follow-up migration `20261217010000_order_dispute_lost` is applied to a test branch and waits for the owner's approval on main) |
+| 15 | Implement payment gateway integration | Backend, Payments | In review (Cashfree, sandbox; migration `20261217000000_payment_gateway` applied to the main Neon branch 2026-12-16 with the owner's approval; review follow-up migration `20261217010000_order_dispute_lost` is applied to a test branch; obtain the owner's approval and apply it to the main Neon branch before merging, since `recordPayment` selects `dispute_lost_at`) |
 | 16 | Implement admin dashboard and moderation | Full stack | Not started here; planned as a separate website |
 | 17 | Implement prompt reporting system | Full stack | In review (`POST /api/me/reports`, `report_guard` migration `20261217030000_report_rules`, real report form; staff moderation queue is in #53) |
 | 18 | Implement reviewed and tested prompt labels | Full stack | Not started |
