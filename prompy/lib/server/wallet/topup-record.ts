@@ -86,10 +86,21 @@ export async function recordTopUp(tx: Tx, providerId: string, payment: Normalize
 }
 
 /** A lost dispute on a top-up. Returns false when the order is not a top-up of this provider. */
-export async function reverseTopUp(tx: Tx, providerId: string, topUpId: string, disputeId: string): Promise<boolean> {
+export async function reverseTopUp(
+  tx: Tx,
+  providerId: string,
+  topUpId: string,
+  disputeId: string,
+  paymentId: string | null = null,
+): Promise<boolean> {
   const topUp = await lockTopUp(tx, topUpId);
   if (!topUp || topUp.provider !== providerId) return false;
   if (topUp.dispute_lost_at) return true;
+  if (paymentId && topUp.provider_payment_id && paymentId !== topUp.provider_payment_id) {
+    // The dispute is about a payment that was never credited: the balance stays, staff are told.
+    await audit(tx, "topup.dispute_other_payment", topUp.id, { provider: providerId, disputeId, paymentId });
+    return true;
+  }
   await tx.walletTopUp.update({ where: { id: topUp.id }, data: { disputeLostAt: new Date() } });
   await audit(tx, "topup.dispute_lost", topUp.id, { provider: providerId, disputeId });
   if (topUp.provider_payment_id !== null && topUp.user_id) await takeBack(tx, topUp.user_id, topUp);

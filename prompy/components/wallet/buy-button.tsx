@@ -26,13 +26,14 @@ export function BuyButton({ promptId, priceMinor, priceLabel, promptSlug }: Prop
         cache: "no-store",
       });
       if (!response.ok) {
-        setError(await errorMessage(response));
+        // A server failure may come after the purchase was saved, so it cannot say nothing was charged.
+        setError(response.status >= 500 ? CHECKOUT_MESSAGES.unknownResult : await errorMessage(response));
         return;
       }
       router.replace(`/prompt/${encodeURIComponent(promptSlug)}`);
       router.refresh();
     } catch {
-      setError(navigator.onLine ? CHECKOUT_MESSAGES.generic : CHECKOUT_MESSAGES.offline);
+      setError(CHECKOUT_MESSAGES.unknownResult);
     } finally {
       inFlight.current = false;
       setBusy(false);

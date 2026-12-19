@@ -735,3 +735,4 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   not), now contains the `ownPrompt` mark, the role still runs the same 35 definer functions and writes
   only the eight `admin_*` login tables. The drift check shows only the `wallet_topup` table from
   another branch's migration.
+- CodeRabbit reviewed PR 109; fixed the lost-response message, how top-up reservations are released, dispute attribution for top-ups and the payments section of the architecture notes.
