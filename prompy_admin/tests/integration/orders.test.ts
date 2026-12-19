@@ -184,7 +184,7 @@ describe("the payment window", () => {
     const tiles = await orders.orderTiles(start);
     const everything: Awaited<ReturnType<typeof orders.listOrders>>["rows"] = [];
     for (let offset = 0, guard = 0; guard < 400; guard += 1) {
-      const page = await orders.listOrders({ ...filters({ kind: "purchase", status: "paid", paidFrom: sinceDay }), offset });
+      const page = await orders.listOrders({ ...filters({ status: "paid", paidFrom: sinceDay }), offset });
       everything.push(...page.rows);
       if (!page.more) break;
       offset += page.rows.length;
@@ -238,40 +238,6 @@ describe("the order page", () => {
     const parts = await orders.orderParts(O.created);
     assert.deepEqual([parts.payments.length, parts.refunds.length], [0, 0]);
     assert.equal(await orders.getOrder("00000000-0000-7000-8000-000000000000"), null);
-  });
-});
-
-describe("wallet top-ups", () => {
-  it("shows only recorded captures, separate from purchases and access", async () => {
-    const ref = `${tag}-topup`;
-    const ids = (await pool.query<{ id: string }>(
-      `INSERT INTO "wallet_topup" ("user_id", "amount_minor", "provider", "provider_order_id")
-       VALUES ($1, 50000, 'cashfree', $2), ($1, 50000, 'cashfree', $2) RETURNING "id"`,
-      [U.b1, ref],
-    )).rows.map(({ id }) => id);
-    try {
-      assert.deepEqual((await orders.listOrders(filters({ ref }))).rows, []);
-      const baseline = await orders.orderTiles(new Date(0));
-      await pool.query(
-        `UPDATE "wallet_topup" SET "paid_at" = now(), "provider_payment_id" = $2 WHERE "id" = $1`,
-        [ids[0], `${ref}-payment`],
-      );
-
-      const topUps = filters({ kind: "topup", ref });
-      const rows = (await orders.listOrders(topUps)).rows;
-      assert.deepEqual(rows.map((r) => [r.orderId, r.kind, r.promptId, r.entitlementStatus]), [[ids[0], "topup", null, null]]);
-      assert.deepEqual(await orders.statusCounts(topUps), { paid: 1 });
-      assert.deepEqual((await orders.listOrders(filters({ kind: "purchase", ref }))).rows, []);
-      const detail = await orders.getOrder(ids[0]);
-      assert.equal(detail?.revisionId, null);
-      assert.equal(detail?.entitlementId, null);
-      const parts = await orders.orderParts(ids[0], "topup");
-      assert.deepEqual(parts.payments.map((p) => [p.providerPaymentId, p.status, p.amountMinor]), [[`${ref}-payment`, "captured", 50000]]);
-      assert.deepEqual(parts.refunds, []);
-      assert.deepEqual(await orders.orderTiles(new Date(0)), baseline);
-    } finally {
-      await pool.query(`DELETE FROM "wallet_topup" WHERE "id" = ANY($1)`, [ids]);
-    }
   });
 });
 

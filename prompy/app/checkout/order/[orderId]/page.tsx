@@ -22,17 +22,11 @@ export default async function OrderPage({ params }: Props) {
   const session = await requireSession(`/checkout/order/${orderId}`);
 
   let order: OrderStatusView;
-  let confirmRateLimited = false;
   try {
     order = await getOrderStatus(session.user.id, orderId);
     if (!order.unlocked && order.status !== "paid" && order.status !== "failed") {
       // Ask the provider now, also for a closed order: it may have been paid after we closed it. If it cannot answer, the page keeps polling.
-      try {
-        order = await confirmOrder(session.user.id, orderId);
-      } catch (error) {
-        if (error instanceof HttpError && error.status === 404) throw error;
-        confirmRateLimited = error instanceof HttpError && error.status === 429;
-      }
+      order = await confirmOrder(session.user.id, orderId).catch(() => order);
     }
   } catch (error) {
     if (error instanceof HttpError && error.status === 404) notFound();
@@ -46,7 +40,7 @@ export default async function OrderPage({ params }: Props) {
       <h1>
         Checking your payment<em>.</em>
       </h1>
-      <OrderStatus key={orderId} initial={order} confirmRateLimited={confirmRateLimited} />
+      <OrderStatus initial={order} />
     </main>
   );
 }

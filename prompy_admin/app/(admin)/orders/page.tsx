@@ -29,15 +29,15 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       <span className="eyebrow">ORDERS</span>
       <h1>Orders</h1>
       <p className="muted">
-        Prompt purchases and successful wallet top-ups, newest first. Every order is in exactly one status tab. Amounts are in the order&apos;s own currency. This page only reads: access is unlocked only by a verified paid order.
+        Every purchase, newest first. Every order is in exactly one status tab. Amounts are in the order&apos;s own currency. This page only reads: access is unlocked only by a verified paid order.
       </p>
-      {!any ? <p className="form-notice">No order has been placed yet. Payments are not live yet (issue #15); this fills in when payments start.</p> : null}
+      {!any ? <p className="form-notice">No order has been placed yet. Payments are not live yet (issue #15); this fills in when purchases start.</p> : null}
       {notice ? <p role="status" className="form-notice">{notice}</p> : null}
       {error ? <p role="alert" className="form-error">{error}</p> : null}
 
       {filters.paidFrom ? (
         <p className="form-notice">
-          Showing orders paid on or after {filters.paidFrom} (UTC).{" "}
+          Showing orders paid on or after {filters.paidFrom} (UTC), the same window as the overview tile.{" "}
           <Link href={`/orders${orderQuery(filters, { paidFrom: null, offset: 0 })}`}>Show every payment date</Link>
         </p>
       ) : null}
@@ -54,32 +54,29 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       <FilterForm>
         {filters.status ? <input type="hidden" name="status" value={filters.status} /> : null}
         {filters.paidFrom ? <input type="hidden" name="paidFrom" value={filters.paidFrom} /> : null}
-        <label className="field"><span>Type</span><select name="kind" defaultValue={filters.kind ?? ""}>
-          <option value="">All types</option><option value="purchase">Prompt purchase</option><option value="topup">Wallet top-up</option>
-        </select></label>
         <label className="field"><span>Buyer (handle or id)</span><input type="text" name="buyer" defaultValue={filters.buyer} maxLength={80} /></label>
         <label className="field"><span>Prompt (slug)</span><input type="text" name="prompt" defaultValue={filters.prompt} maxLength={80} /></label>
         <label className="field"><span>Provider order id</span><input type="text" name="ref" defaultValue={filters.ref} maxLength={80} /></label>
         <label className="field"><span>From (UTC)</span><input type="date" name="from" defaultValue={filters.from ?? ""} /></label>
         <label className="field"><span>To (UTC)</span><input type="date" name="to" defaultValue={filters.to ?? ""} /></label>
         <SubmitButton pendingText="Loading…">Filter</SubmitButton>
-        <Link href="/orders" className="link-button">Clear</Link>
+        <Link href={`/orders${filters.status ? `?status=${filters.status}` : ""}${filters.status && filters.paidFrom ? `&paidFrom=${filters.paidFrom}` : filters.paidFrom ? `?paidFrom=${filters.paidFrom}` : ""}`} className="link-button">Clear</Link>
       </FilterForm>
 
       <div className="table-wrap">
         <table className="table">
           <thead>
-            <tr><th scope="col">Created</th><th scope="col">Buyer</th><th scope="col">Item</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Access</th><th scope="col">Provider order id</th><th scope="col"><span className="sr-only">Open</span></th></tr>
+            <tr><th scope="col">Created</th><th scope="col">Buyer</th><th scope="col">Prompt</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Access</th><th scope="col">Provider order id</th><th scope="col"><span className="sr-only">Open</span></th></tr>
           </thead>
           <tbody>
             {list.rows.map((order) => (
               <tr key={order.orderId}>
                 <td className="nowrap">{formatDateTime(order.createdAt)}</td>
                 <td>{order.buyerId ? <Link href={`/users/${order.buyerId}`} prefetch={false}>{order.buyerHandle ? `@${order.buyerHandle}` : "member"}</Link> : "account deleted"}</td>
-                <td className="break">{order.kind === "topup" ? "Wallet top-up" : <Link href={`/prompts/${order.promptId}`} prefetch={false}>{order.promptTitle || order.promptSlug}</Link>}</td>
+                <td className="break"><Link href={`/prompts/${order.promptId}`} prefetch={false}>{order.promptTitle || order.promptSlug}</Link></td>
                 <td className="nowrap">{formatMoney(order.amountMinor, order.currency)}</td>
                 <td>{orderStatusLabel(order.status)}{order.paidAt ? <span className="muted"> · {formatDateTime(order.paidAt)}</span> : null}</td>
-                <td>{order.kind === "topup" ? "—" : entitlementLabel(order.entitlementStatus)}</td>
+                <td>{entitlementLabel(order.entitlementStatus)}</td>
                 <td className="break">{order.providerOrderId ?? "-"}</td>
                 <td><Link href={`/orders/${order.orderId}`} prefetch={false}>Open</Link></td>
               </tr>

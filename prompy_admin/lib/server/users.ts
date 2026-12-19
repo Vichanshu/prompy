@@ -98,7 +98,7 @@ export async function getUserParts(userId: string): Promise<UserParts> {
         FROM "admin_prompt_overview" WHERE "owner_id" = ${userId} GROUP BY 1, 2`,
     db.$queryRaw<{ order_id: string; prompt_slug: string; amount_minor: number; currency: string; status: string; paid_at: Date | null; created_at: Date; entitlement_status: string | null }[]>`
       SELECT "order_id", "prompt_slug", "amount_minor", "currency", "status"::text AS "status", "paid_at", "created_at", "entitlement_status"::text AS "entitlement_status"
-        FROM "admin_order_overview" WHERE "kind" = 'purchase' AND "buyer_id" = ${userId} ORDER BY "created_at" DESC LIMIT ${LIST_CAP}`,
+        FROM "admin_order_overview" WHERE "buyer_id" = ${userId} ORDER BY "created_at" DESC LIMIT ${LIST_CAP}`,
     db.$queryRaw<{ reports_filed: number; reports_against: number; active_entitlements: number }[]>`
       SELECT "reports_filed", "reports_against", "active_entitlements" FROM "admin_user_activity" WHERE "user_id" = ${userId}`,
   ]);

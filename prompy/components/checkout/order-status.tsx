@@ -1,79 +1,49 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { CHECKOUT_MESSAGES, isOrderStatusView, type OrderStatusViewData } from "@/lib/checkout/client";
+import { useEffect, useState } from "react";
+import { CHECKOUT_MESSAGES, isOrderStatusView, isPending, type OrderStatusViewData } from "@/lib/checkout/client";
 
 const POLL_MS = 3000;
-// Four checks per minute at most per page, leaving room under the per-buyer limit of 12.
-const CONFIRM_MS = 15_000;
-const COOLDOWN_MS = 60_000;
+/** Every fifth check asks the server to query the provider, well inside its per-minute limit. */
+const CONFIRM_EVERY = 5;
 const GIVE_UP_AFTER_MS = 120_000;
-const resolved = (order: OrderStatusViewData) => order.unlocked || order.status === "paid" || order.status === "failed";
 
-export function OrderStatus({ initial, confirmRateLimited }: { initial: OrderStatusViewData; confirmRateLimited: boolean }) {
+/**
+ * The page a buyer lands on after paying. Shows what the server says about the
+ * order and keeps asking for a short while, because the payment provider's
+ * confirmation can arrive a moment after the window closes. It never decides
+ * anything itself.
+ */
+export function OrderStatus({ initial }: { initial: OrderStatusViewData }) {
   const [order, setOrder] = useState(initial);
   const [gaveUp, setGaveUp] = useState(false);
-  const { orderId } = order;
-  const done = resolved(order);
-  const nextConfirmAt = useRef(0);
 
   useEffect(() => {
-    if (done || gaveUp) return;
-
-    const controller = new AbortController();
-    const { signal } = controller;
-    const url = `/api/me/checkout/${encodeURIComponent(orderId)}`;
-    let readTimer: number;
-    let confirmTimer: number;
-    let confirmDelay = CONFIRM_MS;
-    const stop = () => {
-      controller.abort();
-      window.clearTimeout(readTimer);
-      window.clearTimeout(confirmTimer);
-    };
-
-    async function check(confirm: boolean) {
-      try {
-        const response = await fetch(confirm ? `${url}/confirm` : url, {
-          method: confirm ? "POST" : "GET", cache: "no-store", signal,
-        });
-        if (response.ok) {
-          const next: unknown = await response.json();
-          if (isOrderStatusView(next) && !signal.aborted) {
-            setOrder((previous) => resolved(previous) ? previous : next);
-            return response.status;
-          }
-        }
-        return response.status;
-      } catch {
-        return 0;
+    // A closed order can still have been paid after we closed it, so it is checked too.
+    if (order.unlocked || order.status === "paid" || order.status === "failed") return;
+    const started = Date.now();
+    let checks = 0;
+    const timer = window.setInterval(async () => {
+      if (Date.now() - started > GIVE_UP_AFTER_MS) {
+        window.clearInterval(timer);
+        setGaveUp(true);
+        return;
       }
-    }
-
-    async function read() {
-      await check(false);
-      if (!signal.aborted) readTimer = window.setTimeout(read, POLL_MS);
-    }
-    async function confirm() {
-      const status = await check(true);
-      if (signal.aborted) return;
-      confirmDelay = status === 429 ? COOLDOWN_MS : Math.min(COOLDOWN_MS, confirmDelay * 2);
-      nextConfirmAt.current = Date.now() + confirmDelay;
-      confirmTimer = window.setTimeout(confirm, confirmDelay);
-    }
-
-    readTimer = window.setTimeout(read, POLL_MS);
-    confirmTimer = window.setTimeout(confirm, Math.max(nextConfirmAt.current - Date.now(), confirmRateLimited ? COOLDOWN_MS : CONFIRM_MS));
-    const deadline = window.setTimeout(() => {
-      stop();
-      setGaveUp(true);
-    }, GIVE_UP_AFTER_MS);
-    return () => {
-      stop();
-      window.clearTimeout(deadline);
-    };
-  }, [orderId, done, gaveUp, confirmRateLimited]);
+      try {
+        // Reading our database catches the webhook; confirming recovers a payment whose webhook never came.
+        const confirm = checks++ % CONFIRM_EVERY === CONFIRM_EVERY - 1;
+        const url = `/api/me/checkout/${encodeURIComponent(order.orderId)}${confirm ? "/confirm" : ""}`;
+        const response = await fetch(url, { method: confirm ? "POST" : "GET", cache: "no-store" });
+        if (!response.ok) return;
+        const next: unknown = await response.json();
+        if (isOrderStatusView(next)) setOrder(next);
+      } catch {
+        // keep trying until the time is up
+      }
+    }, POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [order.orderId, order.status, order.unlocked]);
 
   if (order.unlocked) {
     return (
@@ -85,15 +55,10 @@ export function OrderStatus({ initial, confirmRateLimited }: { initial: OrderSta
       </div>
     );
   }
-  if (!done) {
+  if (isPending(order.status)) {
     return (
       <div role="status">
-        <p>{gaveUp ? "The payment has not been confirmed yet. If you paid, you can check again." : CHECKOUT_MESSAGES.waiting}</p>
-        {gaveUp ? (
-          <button type="button" className="button button-dark" onClick={() => setGaveUp(false)}>
-            Check payment again
-          </button>
-        ) : null}
+        <p>{gaveUp ? CHECKOUT_MESSAGES.slow : CHECKOUT_MESSAGES.waiting}</p>
         <Link href={`/checkout/${order.promptSlug}`} className="button button-outline">
           Back to checkout
         </Link>

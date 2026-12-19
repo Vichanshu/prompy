@@ -8,7 +8,6 @@ config({ path: ".env.local", quiet: true });
 config({ quiet: true });
 // Throwaway gateway settings: the limit is checked before the gateway is called.
 process.env.PAYMENT_PROVIDER = "cashfree";
-process.env.WALLET_MAX_BALANCE_MINOR = "1000000";
 process.env.CASHFREE_CLIENT_ID = "test-id";
 process.env.CASHFREE_CLIENT_SECRET = "test-secret";
 process.env.CASHFREE_ENV = "sandbox";
@@ -93,24 +92,9 @@ describe("wallet top-up", () => {
 
   it("refuses a top-up the wallet could not hold, before any payment", async () => {
     const user = await newUser();
-    await record(captured(await newTopUp(user)));
-    await db.walletTopUp.create({ data: { userId: user, amountMinor: 940_000, provider: "cashfree" } });
-    await assert.rejects(startTopUp(user, 11_000), { status: 409, message: /₹10000/ });
-    assert.equal(await db.walletTopUp.count({ where: { userId: user } }), 2);
-  });
-
-  it("reserves integer space for late captures past the checkout window", async () => {
-    const user = await newUser();
-    const createdAt = new Date(Date.now() - 86_400_000);
-    await db.walletTopUp.createMany({
-      data: Array.from({ length: 21 }, () => ({ userId: user, amountMinor: 100_000_000, provider: "cashfree", createdAt })),
-    });
-    const late = await db.walletTopUp.create({ data: { userId: user, amountMinor: 47_483_647, provider: "cashfree", createdAt } });
-    await assert.rejects(startTopUp(user, 1_000), { status: 409, message: /earlier payments/ });
-    assert.equal(await db.walletTopUp.count({ where: { userId: user } }), 22);
-    assert.equal((await record(captured(late.id, { amountMinor: late.amountMinor }))).outcome, "topped_up");
-    assert.equal((await getBalances(user)).spendMinor, late.amountMinor);
-    await assert.rejects(startTopUp(user, 1_000), { status: 409, message: /earlier payments/ });
+    await db.walletTopUp.create({ data: { userId: user, amountMinor: 9_000_000, provider: "cashfree" } });
+    await assert.rejects(startTopUp(user, 2_000_000), { status: 409 });
+    assert.equal(await db.walletTopUp.count({ where: { userId: user } }), 1);
   });
 
   it("keeps a top-up private and its amount fixed", async () => {
