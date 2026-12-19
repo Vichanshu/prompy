@@ -82,8 +82,9 @@ Neon keeps history for a limited time, and a backup branch is made before each p
 4. Copy the missing rows back, or if the whole database must roll back, use Neon's **Restore** on the
    `production` branch to that time. Restoring discards everything written after that time, for the main
    site as well, so say so to users first. Neon keeps a copy of the pre-restore state as a branch.
-5. After a restore, run `npm run db:migrate:deploy` status check in `prompy/` (`npx prisma migrate status`)
-   to see which migrations the restored database has, and re-apply any that are missing.
+5. After a restore, run `npm run db:migrate:status` in `prompy/` (the same as `npx prisma migrate status`; it only
+   reads) to see which migrations the restored database has. Then, as a separate step, re-apply any
+   that are missing with `npm run db:migrate:deploy`.
 6. Neon's free plan allows 10 branches; delete old backups only after the new state is confirmed.
 7. Record what happened in `context/chat.md` (no secrets).
 
