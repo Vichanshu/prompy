@@ -81,6 +81,8 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 
 ## Known gaps on `main`
 
+- Avatar photo upload fails with the local Cloudinary key (403, no `create` permission, found 2026-12-19). Production is
+  unconfirmed: no production profile has an uploaded photo. Needs a key role change in Cloudinary, not code.
 - Reports are real now (issue #17, `POST /api/me/reports`; the staff moderation queue and resolution workflow are issue #53, PR 79). Stars are
   real (issue #10); the dashboard's Purchases section reads only the database
   and says it is not connected yet.
