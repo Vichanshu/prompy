@@ -7,7 +7,7 @@ export const MISSED_AFTER_HOURS = 26;
 export const RUN_STATES = ["ok", "partial", "failed", "running", "did_not_finish"] as const;
 export const TRIGGERS = ["vercel-cron", "admin", "script"] as const;
 export const JOB_PAGE_SIZE = 50;
-export const JOB_NAMES = ["search-index"] as const;
+export const JOB_NAMES = ["search-index", "payment-check"] as const;
 
 export type MissedState = { state: "none" | "ok" | "missed"; since: Date | null };
 
@@ -33,7 +33,7 @@ export const STATE_LABEL: Record<(typeof RUN_STATES)[number], string> = {
 export const TRIGGER_LABEL: Record<(typeof TRIGGERS)[number], string> = { "vercel-cron": "Scheduled", admin: "Run now (admin)", script: "Script" };
 
 const LABELS: Record<string, string> = {
-  claimed: "picked up", done: "done", retried: "to retry", failed: "gave up", budgetReached: "budget reached", pending: "still waiting",
+  claimed: "picked up", done: "done", retried: "to retry", failed: "gave up", budgetReached: "budget reached", pending: "still waiting", closed: "unpaid top-ups removed",
   prunedJobs: "old jobs removed", prunedLog: "log rows removed", prunedCache: "cached queries removed", prunedLimits: "counters removed", prunedSignIns: "old sign-in records removed", prunedRuns: "old runs removed",
 };
 

@@ -10,6 +10,7 @@ import { recentEntries } from "@/lib/server/wallet/history";
 import { getBalances } from "@/lib/server/wallet/ledger";
 import { getPayoutSummary } from "@/lib/server/wallet/payout";
 import { payoutKey } from "@/lib/server/wallet/payout-crypto";
+import { settleOwnTopUps } from "@/lib/server/wallet/settle";
 import { getWithdrawalState } from "@/lib/server/wallet/withdrawals";
 import { payoutPolicy } from "@/lib/wallet/payout";
 
@@ -28,6 +29,8 @@ const KIND_LABELS: Record<string, string> = {
 export default async function WalletPage() {
   await connection();
   const session = await requireSession("/wallet");
+  // A payment whose webhook never arrived shows up here, before the balance is read.
+  await settleOwnTopUps(session.user.id);
   const [balances, entries, payout, withdrawals] = await Promise.all([
     getBalances(session.user.id),
     recentEntries(session.user.id),
