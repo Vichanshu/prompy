@@ -419,3 +419,7 @@ change avoids it. Keep doing that in plans.
       enabled: header check on the live domain, GitHub secret scanning, Vercel Deployment Protection,
       Production-only environment values, the first superadmin, and signing
       `prompy_admin/docs/launch-checklist.md`. Runbooks: `prompy_admin/docs/runbooks.md`.
+- [ ] **Security page review fixes** (issue #57, after review). The lockout email goes only to logins
+      that pass the normal access rules (a banned admin is excluded), once per person per hour, from
+      the request whose own lock event came first. `prompy_admin_revoke_staff_sessions` refuses a
+      target who no longer holds a reviewer or admin role, even if a login row remains.

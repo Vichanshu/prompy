@@ -267,7 +267,7 @@ active again (trigger `entitlement_moves`); buying again needs a new order.
 | Function | Who | What it does |
 | --- | --- | --- |
 | `prompy_admin_signin_attention(actor, days)` | admin | Staff who need a look in the last 1 to 30 days: a lock that began, 5 or more wrong passwords or codes, or a sign-in from an address not seen for them in the 30 days before (only for someone who signed in then). Returns the address for the last kind, so it checks the actor instead of being a view. |
-| `prompy_admin_revoke_staff_sessions(actor, target)` | admin or superadmin | Signs a staff member out everywhere. An admin may do it for a reviewer; only the superadmin for an admin; never for the superadmin or oneself (`prompy_admin_superadmin_fixed`), and an admin acting on an admin gets `prompy_admin_not_superadmin`. Audited with the session count and the target's role. It was superadmin-only before. |
+| `prompy_admin_revoke_staff_sessions(actor, target)` | admin or superadmin | Signs a staff member out everywhere. An admin may do it for a reviewer; only the superadmin for an admin; never for the superadmin or oneself (`prompy_admin_superadmin_fixed`), and an admin acting on an admin gets `prompy_admin_not_superadmin`. Audited with the session count and the target's role. The target must still hold the reviewer or admin role, read under the row lock (migration `20261219010000_admin_security_fixes`); a removed person's leftover login row is refused as not found. It was superadmin-only before. |
 
 Member signals (sign-up bursts, many accounts from one address, many active sessions) are plain
 queries over `admin_user_overview`, `admin_user_login_methods` and `admin_user_sessions`, so they

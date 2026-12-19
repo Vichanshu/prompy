@@ -38,7 +38,7 @@ async function user(id: string, role: string, createdAgo = "0 days", method = tr
   members.push(id);
 }
 async function staffLogin(id: string) {
-  await pool.query(`INSERT INTO "admin_user" ("id", "name", "email", "prompy_user_id", "updated_at") VALUES ($1, $2, $3, $4, now())`, [AU(id), `Staff ${id.slice(-3)}`, `${id}@staff-test.invalid`, id]);
+  await pool.query(`INSERT INTO "admin_user" ("id", "name", "email", "prompy_user_id", "two_factor_enabled", "updated_at") VALUES ($1, $2, $3, $4, true, now())`, [AU(id), `Staff ${id.slice(-3)}`, `${id}@security-test.invalid`, id]);
 }
 async function staffSession(id: string, n: number, over: { ago?: string; expires?: string; address?: string } = {}) {
   await pool.query(
@@ -46,7 +46,7 @@ async function staffSession(id: string, n: number, over: { ago?: string; expires
     [`${id}-s${n}`, over.expires ?? "1 hour", `${id}-tok${n}`, AU(id), over.address ?? ip("office"), `ua-${tag}`, over.ago ?? "5 minutes"]);
 }
 const event = (id: string | null, type: string, ago: string, address: string | null, reason: string | null = null) =>
-  pool.query(`INSERT INTO "admin_auth_event" ("id", "occurred_at", "event_type", "admin_user_id", "ip_address", "user_agent", "reason") VALUES (uuidv7(), now() - ($1)::interval, $2, $3, $4, $5, $6)`,
+  pool.query(`INSERT INTO "admin_auth_event" ("id", "occurred_at", "event_type", "admin_user_id", "ip_address", "user_agent", "reason") VALUES (uuidv7(), now() - ($1)::interval, $2, $3, $4, $5, $6) RETURNING "id", "occurred_at"`,
     [ago, type, id ? AU(id) : null, address, `ua-${tag}`, reason]);
 async function memberSession(userId: string, n: string, over: { ago?: string; address?: string; expires?: string; impersonated?: string } = {}) {
   await pool.query(`INSERT INTO "session" ("id", "expires_at", "token", "created_at", "updated_at", "ip_address", "user_agent", "user_id", "impersonated_by") VALUES ($1, now() + ($2)::interval, $3, now() - ($4)::interval, now(), $5, $6, $7, $8)`,
@@ -178,8 +178,16 @@ describe("member signals", () => {
     for (let i = 0; i < 4; i += 1) { await user(`${tag}-ip4-${i}`, "user", "0 days", false); await memberSession(`${tag}-ip4-${i}`, `4-${i}`, { address: ip("four"), ago: `${i} hours` }); }
     for (let i = 0; i < 5; i += 1) { await user(`${tag}-ips-${i}`, "user", "0 days", false); await memberSession(`${tag}-ips-${i}`, `s-${i}`, { address: ip("spread"), ago: `${i * 40} hours` }); }
     for (let i = 0; i < 5; i += 1) { await user(`${tag}-ipi-${i}`, "user", "0 days", false); await memberSession(`${tag}-ipi-${i}`, `i-${i}`, { address: ip("imp"), ago: `${i} hours`, impersonated: i === 4 ? S.su : undefined }); }
+    // Six accounts on one address, the oldest session just outside the seven days the page looks at: the count and the names must agree.
+    for (const [i, hours] of [169, 167, 166.9, 166.8, 166.7, 166.6].entries()) {
+      await user(`${tag}-ipe-${i}`, "user", "0 days", false);
+      await memberSession(`${tag}-ipe-${i}`, `e-${i}`, { address: ip("edge"), ago: `${hours} hours` });
+    }
     const found = (await security.ipClusters()).filter((c) => c.ip.startsWith(`ip-${tag}-`));
-    assert.deepEqual(found.map((c) => c.ip), [ip("five")]);
+    const edge = found.find((c) => c.ip === ip("edge"));
+    assert.ok(edge && edge.accounts === 5 && edge.handles.length === 5, "five accounts counted, the same five named");
+    assert.ok(!edge.handles.some((h) => h.includes("ipe-0") || h === handle(`${tag}-ipe-0`)), "the session older than seven days is not listed");
+    assert.deepEqual(found.filter((c) => c.ip !== ip("edge")).map((c) => c.ip), [ip("five")]);
     assert.equal(found[0].accounts, 5);
     assert.equal(found[0].handles.length, 5);
     assert.ok(found[0].handles.every((h) => h.startsWith(`h${tag}`)));
@@ -193,11 +201,15 @@ describe("member signals", () => {
     assert.deepEqual(found.map((m) => [m.userId.slice(tag.length + 1), m.sessions]), [["ms10", 10]]);
   });
   it("counts the flags the overview tile shows", async () => {
+    // A burst ten days ago is outside the last week but on the Security page, so the tile counts it.
+    for (let i = 0; i < 12; i += 1) await user(`${tag}-ob${i}`, "user", "10 days");
     const now = new Date();
-    const [attention, days, clusters, many] = await Promise.all([security.signInAttention(S.a1), security.signups(now), security.ipClusters(), security.manySessions()]);
-    const expected = attention.length + days.slice(-rules.SIGN_IN_DAYS).filter((d) => d.burst).length + clusters.length + many.length;
+    const [attention, days, clusters, many] = await Promise.all([security.signInAttention(S.a1), security.signups(now), security.ipClusters(now), security.manySessions()]);
+    // Every burst day the Security page lists counts, not only the last week's.
+    const expected = attention.length + days.filter((d) => d.burst).length + clusters.length + many.length;
+    assert.equal(days.find((d) => d.day === dayAgo(10))?.burst, true, "the older burst is flagged");
     assert.equal(await security.flagCount(S.a1, now), expected);
-    assert.ok(expected >= 3 + 1 + 1, "this run's A1 flags, the five-account address and the ten-session account");
+    assert.ok(expected >= 3 + 1 + 2 + 1, "this run's A1 flags, the five-account address and the ten-session account");
   });
 });
 
@@ -224,6 +236,15 @@ describe("who may sign whom out", () => {
     assert.equal(await sessionCount(S.a2), 0);
     assert.match(await refusal(revoke(S.su, S.su)), /prompy_admin_superadmin_fixed/);
     assert.equal(await sessionCount(S.su), 1);
+  });
+  it("refuses a login whose person is no longer a reviewer or an admin, and signs nobody out", async () => {
+    await user(`${tag}-gone`, "user", "0 days", false);
+    await staffLogin(`${tag}-gone`); await staffSession(`${tag}-gone`, 1);
+    assert.match(await refusal(revoke(S.a1, `${tag}-gone`)), /prompy_admin_staff_not_found/);
+    assert.match(await refusal(revoke(S.su, `${tag}-gone`)), /prompy_admin_staff_not_found/);
+    assert.equal(await sessionCount(`${tag}-gone`), 1);
+    const audits = await pool.query(`SELECT 1 FROM "audit_log" WHERE "action" = 'staff.revoke_sessions' AND "target_id" = $1`, [`${tag}-gone`]);
+    assert.equal(audits.rowCount, 0, "no audit entry for a refused revoke");
   });
   it("refuses a reviewer, a member, a banned admin, and an unknown or non-staff target", async () => {
     assert.match(await refusal(revoke(S.r2, S.a1)), /prompy_admin_not_admin/);
@@ -254,35 +275,61 @@ describe("the lockout alert", () => {
   const unconfigure = () => { delete process.env.RESEND_API_KEY; delete process.env.ADMIN_EMAIL_FROM; };
   after(() => { globalThis.fetch = realFetch; unconfigure(); });
 
+  const lock = async (who: string, ago = "0 seconds") => (await event(who, "locked", ago, ip("home"), "too_many_failures")).rows[0].id as string;
+  const on = () => { process.env.RESEND_API_KEY = "re_test_key"; process.env.ADMIN_EMAIL_FROM = "alerts@example.invalid"; stub(); };
+
   it("says it is off, and sends nothing, when no email provider is configured", async () => {
     unconfigure(); stub();
     assert.equal(alerts.lockoutAlertsConfigured(), false);
-    assert.deepEqual(await alerts.alertAdminsOfLockout(AU(S.a1)), { decision: "not_configured", sent: 0 });
+    assert.deepEqual(await alerts.alertAdminsOfLockout(AU(S.a1), await lock(S.a1, "5 hours")), { decision: "not_configured", sent: 0 });
     assert.equal(sent.length, 0);
   });
-  it("emails the other active admins once, never the locked person or a reviewer, and carries no address", async () => {
-    process.env.RESEND_API_KEY = "re_test_key"; process.env.ADMIN_EMAIL_FROM = "alerts@example.invalid"; stub();
+  it("emails the other active admins once, never the locked person, a reviewer, a banned admin or a switched-off login, and carries no address", async () => {
+    on();
     assert.equal(alerts.lockoutAlertsConfigured(), true);
-    await pool.query(`UPDATE "admin_user" SET "disabled_at" = now() WHERE "id" = $1`, [AU(S.banned)]);
-    const result = await alerts.alertAdminsOfLockout(AU(S.a1));
+    // The banned admin is banned in Prompy only: their login is not switched off, so only the access rules keep them out.
+    await pool.query(`UPDATE "user" SET "banned" = true, "ban_expires" = NULL WHERE "id" = $1`, [S.banned]);
+    const result = await alerts.alertAdminsOfLockout(AU(S.a1), await lock(S.a1));
     assert.equal(result.decision, "send");
     const to = sent.map((m) => m.to);
-    assert.ok(to.includes(`${S.su}@staff-test.invalid`) && to.includes(`${S.a2}@staff-test.invalid`));
-    assert.ok(!to.includes(`${S.a1}@staff-test.invalid`), "not the person locked out");
+    assert.ok(to.includes(`${S.su}@security-test.invalid`) && to.includes(`${S.a2}@security-test.invalid`));
+    assert.ok(!to.includes(`${S.a1}@security-test.invalid`), "not the person locked out");
     assert.ok(!to.some((address) => address.startsWith(S.r1) || address.startsWith(S.r2)), "not a reviewer");
-    assert.ok(!to.includes(`${S.banned}@staff-test.invalid`), "not a switched-off login");
+    assert.ok(!to.includes(`${S.banned}@security-test.invalid`), "not a banned admin");
     assert.equal(result.sent, sent.length);
-    assert.ok(sent.every((m) => !m.text.includes("ip-") && !m.text.includes("@staff-test") && m.text.includes("/security")));
+    assert.ok(sent.every((m) => !m.text.includes("ip-") && !m.text.includes("@security-test") && m.text.includes("/security")));
   });
-  it("stays quiet when an alert already went out for the same person within the hour", async () => {
-    process.env.RESEND_API_KEY = "re_test_key"; process.env.ADMIN_EMAIL_FROM = "alerts@example.invalid"; stub();
-    // A lock started a few minutes ago (its alert went out) and another starts now: two lock starts within the hour.
-    await event(S.a1, "locked", "3 minutes", ip("home"), "too_many_failures");
-    await event(S.a1, "locked", "1 minute", ip("home"), "too_many_failures");
-    assert.deepEqual(await alerts.alertAdminsOfLockout(AU(S.a1)), { decision: "already_alerted", sent: 0 });
+  it("does not email a login that is switched off", async () => {
+    on();
+    await pool.query(`UPDATE "admin_user" SET "disabled_at" = now() WHERE "id" = $1`, [AU(S.a2)]);
+    await alerts.alertAdminsOfLockout(AU(S.r2), await lock(S.r2));
+    assert.ok(!sent.some((m) => m.to === `${S.a2}@security-test.invalid`));
+    assert.ok(sent.some((m) => m.to === `${S.su}@security-test.invalid`));
+    await pool.query(`UPDATE "admin_user" SET "disabled_at" = NULL WHERE "id" = $1`, [AU(S.a2)]);
+  });
+  it("stays quiet for a second lock of the same person within the hour, and speaks for another person", async () => {
+    on();
+    await lock(S.r1, "3 minutes"); // the first lock of the hour (its alert went out then)
+    assert.deepEqual(await alerts.alertAdminsOfLockout(AU(S.r1), await lock(S.r1, "1 minute")), { decision: "already_alerted", sent: 0 });
     assert.equal(sent.length, 0);
-    // Another person's first lock is a fresh alert.
-    await event(S.r2, "locked", "1 minute", ip("home"), "too_many_failures");
-    assert.equal((await alerts.alertAdminsOfLockout(AU(S.r2))).decision, "send");
+    assert.equal((await alerts.alertAdminsOfLockout(AU(S.su), await lock(S.su, "1 minute"))).decision, "send");
+  });
+  it("sends again once the hour has passed", async () => {
+    on();
+    await lock(S.a2, "3 hours");
+    assert.equal((await alerts.alertAdminsOfLockout(AU(S.a2), await lock(S.a2))).decision, "send");
+  });
+  it("two locks that commit together send exactly one email, not none and not two", async () => {
+    on();
+    const first = await lock(S.banned, "2 hours");
+    const same = (await pool.query(`INSERT INTO "admin_auth_event" ("id", "occurred_at", "event_type", "admin_user_id", "ip_address", "user_agent", "reason") SELECT uuidv7(), "occurred_at", "event_type", "admin_user_id", "ip_address", "user_agent", "reason" FROM "admin_auth_event" WHERE "id" = $1 RETURNING "id"`, [first])).rows[0].id as string;
+    const [a, b] = await Promise.all([alerts.alertAdminsOfLockout(AU(S.banned), first), alerts.alertAdminsOfLockout(AU(S.banned), same)]);
+    assert.deepEqual([a.decision, b.decision].sort(), ["already_alerted", "send"]);
+  });
+  it("sends nothing when this lock's own event was not recorded, so a failed write cannot cause a repeat", async () => {
+    on();
+    await lock(S.a1, "10 minutes"); // an alert already went out for this person
+    assert.deepEqual(await alerts.alertAdminsOfLockout(AU(S.a1), "00000000-0000-7000-8000-000000000000"), { decision: "not_recorded", sent: 0 });
+    assert.equal(sent.length, 0);
   });
 });
