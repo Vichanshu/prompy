@@ -84,7 +84,7 @@
   max-width: 100%;
   min-height: 36px;
   padding: 7px 13px;
-  border: 1px solid #bdc1b4;
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
@@ -97,7 +97,7 @@
   font-size: 10px;
 }
 a.tag-chip:hover {
-  background: #e7e8de;
+  background: var(--hover);
 }
 .tag-chip.active {
   border-color: var(--ink);
@@ -105,10 +105,10 @@ a.tag-chip:hover {
   color: var(--light);
 }
 .tag-chip.active > span:not(.sr-only) {
-  color: #c9cec0;
+  color: var(--on-ink-muted);
 }
 .tag-chip.active:hover {
-  background: #2c2f29;
+  background: var(--ink-hover);
 }
 .tag-chip.disabled {
   opacity: 0.55;

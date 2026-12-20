@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, Compass, Menu, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDemo } from "@/components/providers/demo-provider";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { signInHref } from "@/lib/auth/redirect";
 
 const links = [
@@ -73,6 +74,7 @@ export function SiteHeader() {
           </Link>
         </nav>
         <div className="header-actions">
+          <ThemeToggle />
           <Link
             href="/explore"
             className="header-icon"

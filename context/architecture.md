@@ -8,7 +8,7 @@ where they change this picture.
 | Layer | Choice |
 | --- | --- |
 | Framework | Next.js 16 (App Router), React 19, TypeScript 5 |
-| Styling | Tailwind CSS 3 plus route-specific CSS in `prompy/styles/` |
+| Styling | Tailwind CSS 3 plus route-specific CSS in `prompy/styles/`; every colour is a token in `prompy/styles/theme.css` (light and dark, issue #121) |
 | Database | PostgreSQL on Neon, with pgvector for search embeddings |
 | ORM | Prisma 7 with `@prisma/adapter-pg`; client generated to `lib/generated/prisma` |
 | Auth | Better Auth 1.7 with the Prisma adapter and admin plugin (roles, bans) |
@@ -41,6 +41,7 @@ where they change this picture.
    │  ├─ payments/        provider-neutral payments: types, `PaymentProvider` interface, policy,
    │  │                   fees, config, registry; `providers/<name>/` holds one gateway (pure + tested)
    │  ├─ checkout/        browser-side checkout helpers (no gateway names)
+   │  ├─ theme/           light/dark theme rules and the start-up script (pure, unit tested)
    │  ├─ catalog.ts       legacy sample catalog (still used by a few pages; seed source)
    │  └─ db.ts            lazy server-only Prisma client
    ├─ prisma/             schema.prisma, migrations/, README.md
@@ -49,6 +50,32 @@ where they change this picture.
    ├─ docs/               authentication, backend-contract, taxonomy-admin
    └─ proxy.ts            site-wide sign-in gate
 ```
+
+## Light and dark theme (issue #121)
+
+- **Tokens.** `prompy/styles/theme.css` holds every colour as a CSS custom
+  property: a light block (`:root`, the original palette) and a dark block
+  (`:root[data-theme="dark"]`, the "night field" palette). The other
+  stylesheets and components use only these tokens; a unit test
+  (`tests/unit/theme.test.ts`) fails on a hard-coded colour and checks
+  WCAG AA contrast for the main text pairs in both themes. Panels that are
+  dark in both themes (footer, code output) and text on photos have tokens
+  defined once.
+- **One shared context.** `components/providers/theme-provider.tsx` wraps the
+  whole app in the root layout. `useTheme()` gives `theme`, `setTheme` and
+  `toggleTheme`; the theme itself is the `data-theme` attribute on `<html>`,
+  which all CSS follows. The landing page's contour canvas re-reads the
+  colours when the theme changes. Tailwind has `paper`, `ink` and `surface`
+  colours backed by the tokens.
+- **No flash.** `lib/theme/theme.ts` builds a small inline script that runs in
+  `<head>` before paint: the saved choice (`localStorage` key `prompy-theme`)
+  or else the device's light/dark setting. Nothing is stored on the server.
+  Other open tabs follow a change; the device setting is followed until the
+  visitor picks.
+- **Toggle.** `components/theme-toggle.tsx`, a sun/moon button in the header on
+  every page (`aria-pressed`).
+- Scope: the member app only. The admin website and emails keep their own
+  styling.
 
 ## Data model overview
 
