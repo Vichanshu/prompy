@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { cardAction, reopenAction } from "@/app/(admin)/curation/actions";
+import { TryPrompt } from "@/components/curation/try-prompt";
 import { SubmitButton } from "@/components/submit-button";
 import {
   AI_TOOL_CHOICES, BEST_MODELS, LANGUAGE_CODES, languageLabel, LICENSES, LIMITS, STATUS_LABELS, type LicenseId,
@@ -121,6 +122,8 @@ export function CurationCard({
               </label>
             </div>
           </div>
+
+          <TryPrompt />
 
           <div className="card-selects">
             <label className="field">

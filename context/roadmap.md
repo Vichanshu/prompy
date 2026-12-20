@@ -109,6 +109,7 @@ owner on 2026-12-21. Branch `reviewer-curation`.
 | --- | --- |
 | Staging table, views and functions (migrations `20261223000000_admin_curation` and `20261223010000_admin_curation_fixes`) | Built, tested on the Neon test branch; applied to production 2026-12-21 (the hub photos migration was left out on purpose) |
 | `/curation` card screen (edit, tags, three buttons at the bottom), `/curation/batch` lists and the admin-only Publish button | Built |
+| Copy and Try in Claude / ChatGPT / Perplexity / Grok buttons on the card, so reviewers can check real output | Built |
 | `npm run curation:import` script for CSV or JSON files with a licence gate | Built; no source imported yet |
 | Importers that fetch from GitHub or other sites, the "submit a repository" flow, a Curated badge on prompt pages | Not started |
 
