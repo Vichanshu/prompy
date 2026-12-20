@@ -1,3 +1,4 @@
+import { demoOutputImage } from "@/lib/discovery/output-image";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
@@ -42,6 +43,7 @@ const row: CardRow = {
       { tag: { slug: "chatgpt", name: "ChatGPT", kind: "ai_tool" } },
       { tag: { slug: "brief", name: "brief", kind: "topic" } },
     ],
+    examples: [],
   },
 };
 
@@ -69,7 +71,7 @@ describe("listing privacy", () => {
   it("builds cards with no field that could carry prompt text", () => {
     const card = toCard(row);
     assert.deepEqual(Object.keys(card).sort(), [
-      "access", "author", "currency", "hub", "id", "isSample", "priceMinor",
+      "access", "author", "currency", "hub", "id", "isSample", "outputImage", "priceMinor",
       "slug", "starCount", "summary", "tags", "title", "type",
     ]);
     assert.deepEqual(card.tags, [
@@ -86,6 +88,13 @@ describe("listing privacy", () => {
     });
     assert.equal(card.hub?.image, "/images/observatory.webp");
     assert.equal(card.isSample, true);
+  });
+
+  it("shows the prompt's output image, or a demo output when it has none", () => {
+    assert.equal(toCard(row).outputImage, demoOutputImage(row.id));
+    const revision = row.publishedRevision!;
+    const withOutput = { ...row, publishedRevision: { ...revision, examples: [{ outputImageUrl: "https://res.cloudinary.com/x/out.png" }] } };
+    assert.equal(toCard(withOutput).outputImage, "https://res.cloudinary.com/x/out.png");
   });
 
   it("links banned creators nowhere until the ban expires", () => {

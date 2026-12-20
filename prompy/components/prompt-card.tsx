@@ -5,7 +5,6 @@ import { formatPrice } from "@/lib/config";
 import { AuthorAvatar } from "@/components/profile/author-avatar";
 import { tagHref } from "@/lib/discovery/query";
 import { StarButton, StarTally } from "@/components/star-button";
-import { promptCardImage } from "@/lib/discovery/card-art";
 
 /** `refreshOnStar`: re-render the page after starring, for lists of your own stars. */
 export function PromptCard({ prompt, refreshOnStar = false }: { prompt: PromptCardData; refreshOnStar?: boolean }) {
@@ -25,7 +24,7 @@ export function PromptCard({ prompt, refreshOnStar = false }: { prompt: PromptCa
       <Link
         href={href}
         className="prompt-card-art"
-        style={{ backgroundImage: `url(${promptCardImage(prompt.id)})` }}
+        style={{ backgroundImage: `url(${prompt.outputImage})` }}
         aria-label={`View ${prompt.title}`}
       >
         <span className="art-corner">P / {prompt.type.toUpperCase()}</span>
