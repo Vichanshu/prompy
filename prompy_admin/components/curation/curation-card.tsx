@@ -200,11 +200,11 @@ export function CurationCard({
             <SubmitButton name="action" value="save" className="button secondary-button" pendingText="Saving…">
               Save changes
             </SubmitButton>
-            <SubmitButton name="action" value="rejected" className="button danger-button" pendingText="Rejecting…">
-              Reject
-            </SubmitButton>
             <SubmitButton name="action" value="second_look" className="button warn-button" pendingText="Marking…">
               Needs a second glance
+            </SubmitButton>
+            <SubmitButton name="action" value="rejected" className="button danger-button" pendingText="Rejecting…">
+              Reject
             </SubmitButton>
             <SubmitButton name="action" value="accepted" className="button accept-button" pendingText="Accepting…">
               Accept
