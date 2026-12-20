@@ -356,3 +356,86 @@
     padding: 24px 0 32px;
   }
 }
+
+/* Tap targets: every link and button is at least 24px tall (WCAG 2.2 AA), and
+   44px on touch screens. Text links keep their look; only the hit area grows. */
+.footer-grid a,
+.footer-bottom a,
+.card-hub-link,
+.card-tags a,
+.tag-links a,
+.hero-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+.footer-grid > div > a {
+  display: flex;
+}
+@media (pointer: coarse) {
+  .footer-grid a,
+  .footer-bottom a,
+  .card-hub-link,
+  .card-tags a,
+  .tag-links a,
+  .hero-secondary-link,
+  .text-link {
+    min-height: 44px;
+  }
+}
+
+/* Wallet, top-up and payment screens: forms and lists that fit any width. */
+.checkout-page {
+  max-width: 760px;
+}
+.checkout-page p,
+.checkout-page li {
+  overflow-wrap: anywhere;
+}
+.checkout-page h2 {
+  margin: 32px 0 10px;
+}
+.checkout-page > ul {
+  display: grid;
+  gap: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.checkout-page > ul > li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.5;
+}
+.pay-box {
+  width: 100%;
+  max-width: 460px;
+}
+.pay-box input:not([type="radio"]):not([type="checkbox"]) {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+}
+.pay-box label:has(input[type="radio"]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-right: 14px;
+}
+.pay-box input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--blue);
+}
+@media (max-width: 560px) {
+  .pay-box .button,
+  .checkout-page > .button {
+    width: 100%;
+  }
+}
