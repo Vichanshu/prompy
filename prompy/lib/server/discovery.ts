@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { hubImage, hubImagePosition } from "@/lib/discovery/hub-art";
+import { hubImage } from "@/lib/discovery/hub-art";
 import {
   cardSelect,
   cursorFor,
@@ -128,7 +128,6 @@ export async function listHubs(): Promise<HubSummary[]> {
     name: hub.name,
     description: hub.description,
     image: hubImage(hub.imageKey),
-    imagePosition: hubImagePosition(hub.slug),
     promptCount: byHub.get(hub.id) ?? 0,
   }));
 }

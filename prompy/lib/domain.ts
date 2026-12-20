@@ -14,7 +14,6 @@ export type Hub = {
   name: string;
   description: string;
   image: string;
-  imagePosition?: string;
 };
 
 export type Creator = {

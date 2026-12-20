@@ -805,3 +805,4 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 ## 2026-12-20 (prompt card images)
 
 - 2026-12-20: owner asked for five Pinterest images to replace the prompt card images, allotted randomly. Owner then clarified that the card should show the prompt's output and the five images are demo outputs for now, so the card uses a real example output image when there is one and the demo output otherwise (PR #122).
+- 2026-12-20: owner asked for the hub images to be replaced with images that match each hub's topic, found on the internet. Done with free Unsplash photos stored in the repo, a data migration for the existing hubs (needs the owner's OK to apply to production), and the admin picture list updated.

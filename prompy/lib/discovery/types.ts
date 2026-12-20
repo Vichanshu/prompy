@@ -56,7 +56,6 @@ export type HubSummary = {
   name: string;
   description: string;
   image: string;
-  imagePosition?: string;
   /** Published public prompts in this hub that the viewer can see. */
   promptCount: number;
 };

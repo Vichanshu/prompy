@@ -54,8 +54,13 @@ Show these as plain messages in the admin website rather than retrying.
   used; the database refuses otherwise, so attempt the delete and show the
   refusal instead of counting first.
 - **Hub images:** `image_key` must name a file in this site's `/public/images`
-  (today `categories.webp`, `observatory.webp`, `resource-plates.webp`,
-  `creator-portraits.webp`). An unknown name shows the default artwork.
+  (today one photo per starting hub, `hub-students.webp`, `hub-accounting.webp`,
+  `hub-work.webp`, `hub-writing.webp`, `hub-careers.webp`, `hub-business.webp`,
+  `hub-coding.webp`, `hub-everyday.webp`, plus the older shared artwork
+  `categories.webp`, `observatory.webp`, `resource-plates.webp`,
+  `creator-portraits.webp`). An unknown name shows the default artwork. The hub
+  photos are free photos from Unsplash (Unsplash License); credits are in
+  `public/images/CREDITS.md`.
 - **Fix a tag's display name:** only changes that keep the same slug, such as
   capital letters, spacing or accents (`Javascript` to `JavaScript`). For a tag
   whose slug starts with `u-` (names with no Latin letters), change only letter
