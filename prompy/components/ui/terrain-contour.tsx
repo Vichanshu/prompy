@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { useTheme } from "@/components/providers/theme-provider";
 import {
   ArrowRight,
   Code,
@@ -19,12 +20,30 @@ import {
  * discovery pills, and smooth cursor ripple distortion.
  */
 
+type MapColours = { field: string; dots: string };
+
+/** The map is drawn in the theme's own colours (styles/theme.css). */
+function readMapColours(): MapColours {
+  const css = getComputedStyle(document.documentElement);
+  return {
+    field: css.getPropertyValue("--hero-field").trim(),
+    dots: css.getPropertyValue("--ink").trim(),
+  };
+}
+
 export default function TerrainContour({
   hubSlugs = [],
 }: {
   hubSlugs?: readonly string[];
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { theme } = useTheme();
+  const coloursRef = useRef<MapColours | null>(null);
+
+  // Re-read the colours whenever the theme changes; the next frame uses them.
+  useEffect(() => {
+    coloursRef.current = readMapColours();
+  }, [theme]);
 
   const hubSet = new Set(hubSlugs);
   const quickTopics = [
@@ -227,7 +246,9 @@ export default function TerrainContour({
       const { width: w, height: h, time: t } = state;
       if (w <= 0 || h <= 0) return;
 
-      ctx.fillStyle = "#F9F5EE";
+      const colours = (coloursRef.current ??= readMapColours());
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = colours.field;
       ctx.fillRect(0, 0, w, h);
 
       const { cx, cy, u } = getContourLayout(w, h);
@@ -258,14 +279,17 @@ export default function TerrainContour({
         }
       }
       buckets.forEach((path, key) => {
-        ctx.fillStyle = `rgba(25, 30, 18, ${Math.max(0.16, key / 12)})`;
+        ctx.fillStyle = colours.dots;
+        ctx.globalAlpha = Math.max(0.16, key / 12);
         ctx.fill(path);
+        ctx.globalAlpha = 1;
       });
 
       // Subtle cartographic reticle around active cursor
       if (state.pointerActive) {
         ctx.save();
-        ctx.strokeStyle = "rgba(25, 30, 18, 0.28)";
+        ctx.strokeStyle = colours.dots;
+        ctx.globalAlpha = 0.28;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.arc(state.smoothPointerX, state.smoothPointerY, 16, 0, Math.PI * 2);
@@ -356,15 +380,15 @@ export default function TerrainContour({
       >
         <defs>
           <linearGradient id="hero-arc-top" x1="520" y1="65" x2="95" y2="470" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#191E12" stopOpacity="0" />
-            <stop offset="0.18" stopColor="#191E12" stopOpacity="0.3" />
-            <stop offset="0.8" stopColor="#191E12" stopOpacity="0.3" />
-            <stop offset="1" stopColor="#191E12" stopOpacity="0" />
+            <stop offset="0" stopColor="currentColor" stopOpacity="0" />
+            <stop offset="0.18" stopColor="currentColor" stopOpacity="0.3" />
+            <stop offset="0.8" stopColor="currentColor" stopOpacity="0.3" />
+            <stop offset="1" stopColor="currentColor" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="hero-arc-bottom" x1="400" y1="720" x2="840" y2="583" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#191E12" stopOpacity="0" />
-            <stop offset="0.3" stopColor="#191E12" stopOpacity="0.32" />
-            <stop offset="1" stopColor="#191E12" stopOpacity="0.32" />
+            <stop offset="0" stopColor="currentColor" stopOpacity="0" />
+            <stop offset="0.3" stopColor="currentColor" stopOpacity="0.32" />
+            <stop offset="1" stopColor="currentColor" stopOpacity="0.32" />
           </linearGradient>
         </defs>
         <path
@@ -377,14 +401,14 @@ export default function TerrainContour({
           stroke="url(#hero-arc-bottom)"
           strokeWidth="1.2"
         />
-        <circle cx="704" cy="684" r="6" fill="#191E12" />
+        <circle cx="704" cy="684" r="6" fill="currentColor" />
         <path
           d="M 100.5 643.5 Q 102.5 653.3 112.5 656.3 Q 102.5 659.3 100.5 669.3 Q 98.5 659.3 88.5 656.3 Q 98.5 653.3 100.5 643.5 Z"
-          stroke="#191E12"
+          stroke="currentColor"
           strokeWidth="2"
           strokeLinejoin="round"
         />
-        <g stroke="#191E12" strokeWidth="2.6" strokeLinecap="round">
+        <g stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
           <path d="M 757.5 164.9 L 747.5 191.8" />
           <path d="M 780 179.3 L 757.5 198" />
           <path d="M 786.9 202.1 L 762.5 208" />

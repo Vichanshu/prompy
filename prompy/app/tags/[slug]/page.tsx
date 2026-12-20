@@ -4,6 +4,7 @@ import { cache } from "react";
 import { BrowsePage } from "@/components/browse-page";
 import { isSlug, parseBrowseParams, tagHref, tagTitle } from "@/lib/discovery/query";
 import { getPublicTag } from "@/lib/server/discovery";
+import { TrackView } from "@/components/analytics/track-page";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -27,10 +28,13 @@ export default async function TagPage({
   const tag = await findTag((await params).slug);
   if (!tag) notFound();
   return (
-    <BrowsePage
-      basePath={tagHref(tag.slug)}
-      query={parseBrowseParams(await searchParams)}
-      fixedTag={tag}
-    />
+    <>
+      <TrackView />
+      <BrowsePage
+        basePath={tagHref(tag.slug)}
+        query={parseBrowseParams(await searchParams)}
+        fixedTag={tag}
+      />
+    </>
   );
 }

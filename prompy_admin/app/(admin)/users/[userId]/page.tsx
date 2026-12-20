@@ -5,13 +5,17 @@ import { notFound } from "next/navigation";
 import { auditHref } from "@/lib/audit/filters";
 import { can } from "@/lib/auth/permissions";
 import { formatDateTime, formatMoney } from "@/lib/format";
+import { entitlementLabel, orderStatusLabel } from "@/lib/orders/rules";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { getUser, getUserParts, LIST_CAP, recordUserView } from "@/lib/server/users";
 import { messageFor } from "@/lib/review/decision";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { availableActions, USER_NOTICES } from "@/lib/users/actions";
 import { banLabel, initials } from "@/lib/users/filters";
+import { paidPublishing } from "@/lib/users/eligibility";
+import { getEligibility } from "@/lib/server/withdrawals";
 import { setOfficialAction } from "../actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "User", referrer: "no-referrer" };
 
@@ -32,7 +36,8 @@ export default async function UserPage({ params, searchParams }: { params: Promi
   if (!user) notFound();
   // Opening this page shows an email, IP addresses and purchases, so it is written to the audit log first.
   await recordUserView(staff.prompyUserId, userId);
-  const parts = await getUserParts(userId);
+  const [parts, eligibility] = await Promise.all([getUserParts(userId), getEligibility(userId)]);
+  const paid = paidPublishing(eligibility, process.env);
   const showNetwork = can(staff.role, "user.view_network");
   const query = await searchParams;
   const notice = messageFor(query.notice, USER_NOTICES);
@@ -53,6 +58,13 @@ export default async function UserPage({ params, searchParams }: { params: Promi
 
       {notice ? <p role="status" className="form-notice">{notice}</p> : null}
       {error ? <p role="alert" className="form-error">{error}</p> : null}
+
+      <h2>Money</h2>
+      {can(staff.role, "wallet.view") ? <p><Link href={`/users/${user.userId}/wallet`}>Wallet and ledger</Link></p> : null}
+      <p>
+        Paid publishing: {eligibility.stars} stars from others on public prompts, {eligibility.publishedFree} approved free prompts.
+        <span className="muted"> {paid.allowed ? "Qualifies" : "Does not qualify yet"}: needs {paid.minStars} stars or {paid.minPublished} prompts.</span>
+      </p>
 
       <h2>Account</h2>
       <dl className="facts">
@@ -75,7 +87,7 @@ export default async function UserPage({ params, searchParams }: { params: Promi
         <form action={setOfficialAction} className="form-inline">
           <input type="hidden" name="target" value={user.userId} />
           <input type="hidden" name="official" value={user.isOfficial ? "false" : "true"} />
-          <button type="submit" className="link-button">{user.isOfficial ? "Remove the official mark" : "Mark as an official account"}</button>
+          <SubmitButton className="link-button">{user.isOfficial ? "Remove the official mark" : "Mark as an official account"}</SubmitButton>
           <span className="muted"> (needs a fresh emailed code)</span>
         </form>
       ) : null}
@@ -151,20 +163,24 @@ export default async function UserPage({ params, searchParams }: { params: Promi
       )}
       {user.promptsTotal > parts.prompts.length ? <p className="muted">Showing the newest {parts.prompts.length} of {user.promptsTotal}.</p> : null}
 
-      <h2>Purchases and access</h2>
-      <p className="muted">Payments are not connected yet. This fills in when purchases go live.</p>
-      <p>{user.ordersPaid} paid orders · {parts.activeEntitlements} active access grants</p>
+      <h2>Purchase history</h2>
+      <p>
+        {user.ordersPaid} paid live order{user.ordersPaid === 1 ? "" : "s"} · {parts.activeEntitlements} active access grant{parts.activeEntitlements === 1 ? "" : "s"}
+        {can(staff.role, "commerce.view") ? <> · <Link href={`/orders?buyer=${encodeURIComponent(user.userId)}`}>All of this member&apos;s orders</Link></> : null}
+      </p>
+      {parts.orders.length === 0 ? <p className="muted">This member has not placed an order.</p> : null}
       {parts.orders.length > 0 ? (
         <div className="table-wrap">
           <table className="table">
             <thead>
-              <tr><th scope="col">Date</th><th scope="col">Prompt</th><th scope="col">Amount</th><th scope="col">Order</th><th scope="col">Access</th></tr>
+              <tr><th scope="col">Date</th><th scope="col">Prompt</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Access</th><th scope="col"><span className="sr-only">Open</span></th></tr>
             </thead>
             <tbody>
               {parts.orders.map((order) => (
                 <tr key={order.orderId}>
                   <td className="nowrap">{formatDateTime(order.createdAt)}</td><td className="break">{order.promptSlug}</td>
-                  <td>{formatMoney(order.amountMinor, order.currency)}</td><td>{order.status}</td><td>{order.entitlementStatus ?? "-"}</td>
+                  <td>{formatMoney(order.amountMinor, order.currency)}</td><td>{orderStatusLabel(order.status)}{order.test ? <span className="muted"> · test order</span> : null}</td><td>{entitlementLabel(order.entitlementStatus)}</td>
+                  <td>{can(staff.role, "commerce.view") ? <Link href={`/orders/${order.orderId}`} prefetch={false}>Open</Link> : null}</td>
                 </tr>
               ))}
             </tbody>

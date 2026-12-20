@@ -13,6 +13,8 @@ import { safeRedirect, signInHref } from "@/lib/auth/redirect";
 const isPublicPage = (pathname: string) =>
   pathname === "/" ||
   pathname === "/auth" ||
+  // What is collected about visitors, which they must be able to read without an account.
+  pathname === "/privacy" ||
   pathname.startsWith("/auth/") ||
   // Generated avatars: pictures drawn from a random seed, no user data, cached for a year.
   pathname.startsWith("/avatars/voxel/");
@@ -21,7 +23,22 @@ const isPublicPage = (pathname: string) =>
  * Called by Vercel Cron, not by people. The route itself checks CRON_SECRET
  * and answers 404 without it.
  */
-const isCronRoute = (pathname: string) => pathname === "/api/internal/search-index";
+const CRON_ROUTES = new Set(["/api/internal/search-index", "/api/internal/payment-check", "/api/internal/analytics-daily"]);
+const isCronRoute = (pathname: string) => CRON_ROUTES.has(pathname);
+
+/**
+ * Payment gateways post webhooks here. They are not users, so there is no
+ * session; the route verifies the gateway's signature on the raw body instead
+ * and answers 400 without one (app/api/webhooks/[provider]/route.ts).
+ */
+const isWebhookRoute = (pathname: string) => pathname.startsWith("/api/webhooks/");
+
+/**
+ * Page-view and other analytics events from the browser, signed in or not
+ * (docs/analytics.md). This exact path only; the route checks the origin and
+ * always answers 204 with no body.
+ */
+const isEventsRoute = (pathname: string) => pathname === "/api/events";
 
 /** Sign-in pages that a signed-in visitor should skip. */
 const SIGN_IN_PAGES = new Set(["/auth", "/auth/register", "/auth/forgot-password"]);
@@ -29,7 +46,7 @@ const SIGN_IN_PAGES = new Set(["/auth", "/auth/register", "/auth/forgot-password
 export async function proxy(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
   if (isPublicPage(pathname) && !SIGN_IN_PAGES.has(pathname)) return NextResponse.next();
-  if (isCronRoute(pathname)) return NextResponse.next();
+  if (isCronRoute(pathname) || isWebhookRoute(pathname) || isEventsRoute(pathname)) return NextResponse.next();
 
   const session = await auth.api.getSession({ headers: request.headers });
   const signedIn = Boolean(session?.user.emailVerified);

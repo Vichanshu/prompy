@@ -7,10 +7,7 @@ export function HubCard({ hub, index }: { hub: HubSummary; index: number }) {
     <Link href={`/hubs/${hub.slug}`} className="hub-card">
       <div
         className="hub-art"
-        style={{
-          backgroundImage: `url(${hub.image})`,
-          backgroundPosition: hub.imagePosition ?? "center",
-        }}
+        style={{ backgroundImage: `url(${hub.image})`, backgroundPosition: "center" }}
       />
       <div className="hub-info">
         <span className="eyebrow">

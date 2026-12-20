@@ -71,7 +71,7 @@
   background: var(--light);
 }
 a.stat-tile:hover {
-  border-color: #aab6a0;
+  border-color: var(--border-hover);
 }
 .stat-tile strong {
   font-family: "Cormorant Garamond", Georgia, serif;
@@ -100,7 +100,7 @@ a.stat-tile:hover {
   display: inline-flex;
   align-items: center;
   padding: 3px 9px;
-  border: 1px solid #bdc1b4;
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
@@ -109,24 +109,24 @@ a.stat-tile:hover {
 }
 .stage-ready,
 .stage-published {
-  border-color: #b5c7a6;
-  background: #e9eee4;
-  color: #394734;
+  border-color: var(--green-border);
+  background: var(--green-tint);
+  color: var(--green-ink);
 }
 .stage-in_review {
-  border-color: #9fb6e6;
-  background: #e3eaf9;
+  border-color: var(--blue-border);
+  background: var(--blue-bg);
   color: var(--blue);
 }
 .stage-changes_requested,
 .stage-not_approved {
-  border-color: #dcb7ad;
-  background: #f6e8e4;
-  color: #8f483d;
+  border-color: var(--danger-border-soft);
+  background: var(--danger-bg);
+  color: var(--danger-muted);
 }
 .stage-update {
-  border-color: #9fb6e6;
-  background: #e3eaf9;
+  border-color: var(--blue-border);
+  background: var(--blue-bg);
   color: var(--blue);
 }
 .dashboard-notice {

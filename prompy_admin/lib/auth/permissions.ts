@@ -39,6 +39,11 @@ export const PERMISSIONS = {
   "jobs.view": rule("admin", false, "Cron run history and the background job queue"),
   "commerce.view": rule("admin", false, "Orders, payments, refunds and webhook logs"),
   "commerce.revoke": rule("admin", true, "Revoke an entitlement"),
+  "analytics.view": rule("admin", false, "Analytics: sign-ups, publishing, reviews and stars over time"),
+  "wallet.view": rule("admin", false, "Wallets, ledger entries, top-ups and withdrawal requests"),
+  "withdrawal.act": rule("admin", true, "See payout details, approve, reject and mark a withdrawal paid"),
+  "security.view": rule("admin", false, "Security signals, staff sign-in summary and active staff sessions"),
+  "security.revoke_sessions": rule("admin", true, "Sign a staff member out everywhere: reviewers by an admin, admins only by the superadmin"),
   "audit.view_all": rule("admin", false, "The full audit log and staff sign-in events"),
   "audit.export": rule("admin", true, "Export the audit log to a CSV file"),
   // Superadmin only

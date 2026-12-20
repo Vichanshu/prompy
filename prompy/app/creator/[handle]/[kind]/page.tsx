@@ -9,6 +9,7 @@ import { creatorHref, previewHref, profileView } from "@/lib/profiles/links";
 import { KIND_LABEL, parseKind, parseTab, tabsFor, TAB_LABEL } from "@/lib/profiles/tabs";
 import { getPublicProfile, listCollection } from "@/lib/server/public-profiles";
 import { pageWithViewerStars } from "@/lib/server/stars";
+import { TrackView } from "@/components/analytics/track-page";
 
 // Owner-only tabs depend on the signed-in viewer: never cached across people.
 export const dynamic = "force-dynamic";
@@ -48,26 +49,29 @@ export default async function CollectionPage({ params, searchParams }: Props) {
 
   const label = KIND_LABEL[kind];
   return (
-    <main className="site-shell standard-page profile-page">
-      {profile.viewer.isOwner && <OwnerBanner handle={profile.handle} previewing={view.previewing} />}
-      <Link
-        href={view.previewing ? previewHref(profile.handle) : creatorHref(profile.handle)}
-        className="text-link back-to-profile"
-      >
-        <ArrowLeft size={15} aria-hidden="true" /> {profile.displayName}
-      </Link>
-      <div className="page-heading compact">
-        <span className="eyebrow">
-          @{profile.handle} · {TAB_LABEL[tab].toUpperCase()}
-        </span>
-        <h1>
-          {label.title}
-          <em>.</em>
-        </h1>
-        {isOwner && tab !== "public" && <p>Only you can see this tab.</p>}
-      </div>
-      <CollectionTabs handle={profile.handle} kind={kind} tabs={tabsFor(isOwner)} active={tab} />
-      <CollectionList page={page} handle={profile.handle} kind={kind} tab={tab} isOwner={isOwner} preview={view.previewing} />
-    </main>
+    <>
+      <TrackView />
+      <main className="site-shell standard-page profile-page">
+        {profile.viewer.isOwner && <OwnerBanner handle={profile.handle} previewing={view.previewing} />}
+        <Link
+          href={view.previewing ? previewHref(profile.handle) : creatorHref(profile.handle)}
+          className="text-link back-to-profile"
+        >
+          <ArrowLeft size={15} aria-hidden="true" /> {profile.displayName}
+        </Link>
+        <div className="page-heading compact">
+          <span className="eyebrow">
+            @{profile.handle} · {TAB_LABEL[tab].toUpperCase()}
+          </span>
+          <h1>
+            {label.title}
+            <em>.</em>
+          </h1>
+          {isOwner && tab !== "public" && <p>Only you can see this tab.</p>}
+        </div>
+        <CollectionTabs handle={profile.handle} kind={kind} tabs={tabsFor(isOwner)} active={tab} />
+        <CollectionList page={page} handle={profile.handle} kind={kind} tab={tab} isOwner={isOwner} preview={view.previewing} />
+      </main>
+    </>
   );
 }

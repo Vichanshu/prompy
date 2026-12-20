@@ -39,6 +39,9 @@ const AUTH_WRITES: Record<string, string[]> = {
 // Everything the role may read. Keep in step with docs/admin-database.md.
 const READABLE = [
   ...Object.keys(AUTH_WRITES),
+  "admin_analytics_daily",
+  "admin_analytics_status",
+  "admin_analytics_today",
   "admin_content_matches",
   "admin_cron_runs",
   "admin_revision_labels",
@@ -61,7 +64,18 @@ const READABLE = [
   "admin_user_follows",
   "admin_staff_access",
   "admin_staff_list",
+  "admin_creator_eligibility",
+  "admin_creator_dispute_flags",
+  "admin_topup_log",
+  "admin_wallet_entries",
+  "admin_wallet_overview",
+  "admin_withdrawal_overview",
   "admin_order_overview",
+  "admin_order_webhooks",
+  "admin_security_changes",
+  "admin_signin_daily",
+  "admin_star_daily",
+  "admin_staff_sessions",
   "admin_payment_log",
   "admin_prompt_overview",
   "admin_refund_log",
@@ -94,6 +108,12 @@ const RUNNABLE = [
   "prompy_admin_read_revision_body",
   "prompy_admin_reissue_invite",
   "prompy_admin_remove_staff",
+  "prompy_admin_revoke_entitlement",
+  "prompy_admin_approve_withdrawal",
+  "prompy_admin_reject_withdrawal",
+  "prompy_admin_pay_withdrawal",
+  "prompy_admin_reveal_payout",
+  "prompy_admin_signin_attention",
   "prompy_admin_revoke_staff_sessions",
   "prompy_admin_search_reindex",
   "prompy_admin_search_retry_failed",
@@ -477,7 +497,8 @@ describe("admin views", () => {
         await query(
           `INSERT INTO "payment_webhook_event" ("id", "provider", "event_id", "event_type", "payload", "error")
            VALUES (uuidv7(), 'razorpay', $1, 'payment.captured', '{"card":{"last4":"4242"},"contact":"+910000000000"}'::jsonb, $2)`,
-          [eventId, "x".repeat(500)],
+          // The table itself refuses errors over 200 characters (issue #15); the view still cuts at 200.
+          [eventId, "x".repeat(200)],
         );
       },
     );
@@ -507,13 +528,13 @@ describe("admin views", () => {
         );
         // The database only lets an order become paid after a captured payment (issue #14).
         const [order] = await query(
-          `INSERT INTO "purchase_order" ("id", "buyer_id", "prompt_id", "revision_id", "amount_minor", "currency", "status", "updated_at")
-           VALUES (uuidv7(), $1, $2, $3, 10000, 'INR', 'created', now()) RETURNING "id"`,
+          `INSERT INTO "purchase_order" ("id", "buyer_id", "prompt_id", "revision_id", "amount_minor", "currency", "status", "provider", "fee_bps", "platform_fee_minor", "creator_earnings_minor", "updated_at")
+           VALUES (uuidv7(), $1, $2, $3, 10000, 'INR', 'created', 'test', 0, 0, 10000, now()) RETURNING "id"`,
           [buyer, prompt.id, revision.id],
         );
         const [payment] = await query(
-          `INSERT INTO "payment" ("id", "order_id", "provider_payment_id", "status", "amount_minor", "currency", "updated_at")
-           VALUES (uuidv7(), $1, $2, 'captured', 10000, 'INR', now()) RETURNING "id"`,
+          `INSERT INTO "payment" ("id", "order_id", "provider", "provider_payment_id", "status", "amount_minor", "currency", "captured_at", "updated_at")
+           VALUES (uuidv7(), $1, 'test', $2, 'captured', 10000, 'INR', now(), now()) RETURNING "id"`,
           [order.id, `pay_${unique()}`],
         );
         await query(`UPDATE "purchase_order" SET "status" = 'paid', "paid_at" = now() WHERE "id" = $1`, [order.id]);

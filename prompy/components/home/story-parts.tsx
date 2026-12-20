@@ -10,8 +10,8 @@ export function InkFilters() {
           <feDisplacementMap in="SourceGraphic" in2="n" scale="1.2" />
         </filter>
         <radialGradient id="story-glow">
-          <stop offset="0" stopColor="#f3dc95" stopOpacity="0.95" />
-          <stop offset="1" stopColor="#f3dc95" stopOpacity="0" />
+          <stop offset="0" className="story-glow-stop" stopOpacity="0.95" />
+          <stop offset="1" className="story-glow-stop" stopOpacity="0" />
         </radialGradient>
       </defs>
     </svg>

@@ -13,7 +13,8 @@ from a specific conversation, `decisions.md` and `chat.md` give the date.
    branch with a clean, readable name (for example `prompt-detail-page`). When
    another task already has uncommitted work in that folder, use a separate git
    worktree instead of touching its branch.
-3. **One issue, one pull request**, with a description that says what changed,
+3. **One pull request per issue, or per group of closely related issues** (owner,
+   2026-12-19: batch them so review limits cost less time), with a description that says what changed,
    how it was tested, and what is not done.
 4. **Update `context/` in the same pull request, every time.** Whenever a change
    lands or is decided (a feature, a fix, a migration, a rule or preference, a
@@ -24,7 +25,12 @@ from a specific conversation, `decisions.md` and `chat.md` give the date.
    template has a checklist for this, and the PR description must say which
    files were updated, or why none needed it. Never put secrets, tokens,
    connection strings or personal emails in `context/`.
-5. **Fix review comments.** Read every CodeRabbit comment, fix the valid ones,
+5. **Payment code stays behind the provider interface.** Gateway-specific code
+   lives only in `lib/payments/providers/<name>/` (and its browser launcher);
+   nothing else imports `cashfree-pg` or names a gateway (a unit test checks it).
+   Access is granted only from a verified webhook or a server-side fetch from the
+   provider, never from the browser.
+6. **Fix review comments.** Read every CodeRabbit comment, fix the valid ones,
    and say which were skipped and why.
 
 ## Commits, pull requests and issues
@@ -39,6 +45,11 @@ from a specific conversation, `decisions.md` and `chat.md` give the date.
 ## Code
 
 - Keep the existing visual style.
+- **Colours come from `prompy/styles/theme.css` only.** Add a new colour there as
+  a token with a light and a dark value, then use `var(--token)`; never write a
+  hex, `rgb()` or `white` in another stylesheet or a component (a unit test
+  fails on it). Text on a filled control uses an `on-*` token so it stays
+  readable in both themes.
 - Keep code modular and clean: small focused components and modules, split
   files early, no single large page file.
 - Check what the repo already uses before adding a dependency.
@@ -90,6 +101,15 @@ from a specific conversation, `decisions.md` and `chat.md` give the date.
   `npm test` and `npm run build` there too. Never use inline `style`
   attributes (the CSP blocks them). Previews and local runs use a Neon test
   branch, never the production database.
+
+## Wallet and money (decided 2026-12-19)
+
+- Money added by a user is never withdrawable; only sales earnings are.
+- Withdrawals are paid by staff by hand. Do not add a gateway split or payout
+  product without the owner asking.
+- Payout details (bank, UPI, PAN) are encrypted, masked, and never in logs,
+  URLs, the ledger or `context/`.
+- No real money until the legal and gateway approvals in issue #91.
 
 ## Secrets
 

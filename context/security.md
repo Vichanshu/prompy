@@ -42,7 +42,7 @@ new work can avoid them up front.
       Prompy API routes return 401 and re-check the session themselves.
 - [ ] **API wrapper.** Write routes use `withAuth` (`lib/server/api.ts`): verified
       session, trusted origin, permission check, `private, no-store`.
-- [ ] **Cards carry example output only, never the prompt.** A card's preview comes from the first saved text example (public by design, also for paid prompts), clipped on the server, and is rendered as elements from a markdown subset, never as HTML. The card select still never reads the revision body (a unit test checks it).
+- [ ] **Cards carry example output only, never the prompt.** Cards show an output image today (main's `output-image.ts`); the text preview from #13 is left out for now. If a text preview returns, it comes from the first saved text example (public by design, also for paid prompts), clipped on the server, and is rendered as elements from a markdown subset, never as HTML. The card select still never reads the revision body (a unit test checks it).
 - [ ] **Public views exclude private data.** Public counts, tag lists, hub pages,
       profiles and search use only published public prompts.
 - [ ] **Validate input on the server** with the same module the form uses
@@ -78,9 +78,10 @@ new work can avoid them up front.
       (including staff viewing their own prompt in `prompy_admin`) or other users.
 - [ ] **Search.** Index only published public text (`prompy_search_refresh`);
       per-user search limits (120 a minute, 30 meaning-based); a daily embedding
-      budget; the cron route `/api/internal/search-index` is the only sign-in
-      exception for a server route and answers 404 without `CRON_SECRET`
-      (GET) or the separate `SEARCH_ADMIN_SECRET` (POST), constant-time
+      budget; the cron routes `/api/internal/search-index`, `GET
+      /api/internal/payment-check` and `GET /api/internal/analytics-daily` are the only sign-in exceptions
+      besides webhooks, and answer 404 without `CRON_SECRET` (GET) or, for search, the
+      separate `SEARCH_ADMIN_SECRET` (POST), constant-time
       compare, secrets under 32 characters rejected; admin search functions
       have EXECUTE revoked from PUBLIC and are granted to the admin role only;
       every SECURITY DEFINER function sets `search_path = public, pg_temp`
@@ -163,7 +164,8 @@ new work can avoid them up front.
       test checks every action against every role and fails if an admin Server
       Action file exports a function that does not go through the wrapper. The
       database functions check the actor's role again. Reviewers may review and
-      take prompts down; only admins restore; nobody acts on their own prompt;
+      take prompts down; only admins restore; a reviewer never acts on their own prompt, an admin
+      or the superadmin may and the audit entry is marked `ownPrompt`;
       only the superadmin manages staff. Hiding a button is never the gate.
 - [ ] **Admin review screens** (issue #47). Reviewers, admins and the superadmin
       only (`review.decide`; the text needs `prompt.read_text`). The review page
@@ -210,6 +212,24 @@ new work can avoid them up front.
       read; the directory list is not audited. The page sends `no-referrer`, shows
       initials instead of loading an avatar from an outside host, and caps the
       follow lists at 50. Read-only: bans and role changes come in a later issue.
+- [ ] **Payments (issue #15).** Access comes only from `recordPayment`, called
+      by a signature-verified webhook or a server-side fetch from the provider;
+      the browser result, return URL and query string are never trusted. The
+      webhook verifies the HMAC over the exact raw bytes in constant time before
+      parsing, caps the body at 256 KB, returns no bodies, and sits outside the
+      sign-in gate only for `/api/webhooks/`. Events are deduplicated by the hash
+      of the signed body; the payment amount and currency must equal the order's
+      exactly (otherwise nothing is granted and it is audited). The price, fee
+      and revision come from the database inside the checkout transaction, never
+      from the browser; checkout and confirm are rate limited and buyer-only
+      (another person's order is a 404). Provider keys are server-only, production
+      keys are refused outside a production deployment, the SDK's telemetry is off,
+      stored webhook payloads are trimmed summaries (no names, emails, phones or
+      card or UPI details), and error text is a short code. The database triggers
+      still refuse a paid order without a captured payment for the exact amount.
+      A lost dispute is kept on the order even if it arrives before the payment, and
+      an out-of-date open order is replaced only after the provider confirms it is
+      closed, so two live payment sessions never exist for one prompt.
 - [ ] **Admin member actions** (issue #46). Ban, unban, sign out everywhere and
       the official mark: admins only, each with a fresh emailed code, each through
       `adminFormAction` and one audited database function
@@ -252,6 +272,24 @@ new work can avoid them up front.
       earlier takedown's reason), and a restore is bound to the takedown the admin was
       shown (a hash of its reason and time, compared under the lock; the role runs
       only `prompy_admin_restore_bound`, not the unbound `prompy_moderation_restore`).
+- [ ] **Wallet (issue #85).** Money moves only through `applyEntry` in a
+      transaction with a unique idempotency key; never update `wallet` balances or
+      edit `wallet_entry`. Top-up money must never become withdrawable.
+      A top-up adds balance only from a verified webhook or the provider's API,
+      for the exact amount.
+- [ ] **Buying (#87).** Price and fee come from the database; wallets are locked
+      in one order; debit, credit, order and access commit together. A spend
+      balance below zero counts against earnings, and withdrawals (#90) must
+      subtract it too.
+- [ ] **Paid listings (#88).** Eligibility is checked on the server at draft save and
+      submission; the editor only displays it. Stars can be farmed with extra
+      accounts, so review stays the final gate.
+- [ ] **Payout details (#89).** Sealed with a public key; only the admin server can
+      open them. Only the masked summary is sent back; values are never logged.
+- [ ] **Withdrawals (#90, #93).** Money is held under the wallet lock; staff
+      functions refuse stale pages (an admin may handle their own request; it is marked `ownRequest`), a reference is used
+      once, reject returns the money in the same transaction; reveal, approve,
+      reject and pay need a fresh code and are audited.
 - [ ] **Secrets stay server-side**, by name only in docs.
 
 ## Bug classes found in review (CodeRabbit), with the fix pattern
@@ -367,3 +405,79 @@ change avoids it. Keep doing that in plans.
       opened with, the function refuses a stale one under a row lock, and labels count only
       records for the current submission, so withdrawing, editing and resubmitting a version
       starts it untested.
+- [ ] **Orders and revoke** (issue #55). The admin role reads the order, payment, refund and
+      webhook views only (never the raw tables or a webhook payload) and has no write grant on
+      any commerce table. `prompy_admin_revoke_entitlement` is the only change: admin only,
+      reason chargeback, fraud or staff, refuses an entitlement already revoked or changed since
+      the page was opened (`prompy_entitlement_stale`) and the admin's own purchase
+      (`prompy_entitlement_self`), writes the audit entry with ids and the reason (no email or
+      note), and the page needs a fresh emailed code. A revoked entitlement stays revoked (trigger
+      `entitlement_moves`); there is no grant and no refund action. Sales and purchase history
+      show only to admins (`commerce.view`), not reviewers.
+- [ ] **Security page** (issue #57). Admins only (`security.view`); addresses and browsers are
+      shown to admins only and never put in a URL. The admin role reads three views (staff
+      sessions without the token, security changes without the entry's data, daily sign-in
+      counts) and one admin-checked function (`prompy_admin_signin_attention`); no new write
+      grant. `prompy_admin_revoke_staff_sessions` checks the actor's role and the target's role in
+      the database: an admin may sign out a reviewer, only the superadmin an admin, never the
+      superadmin or oneself, and it audits the target role and session count. The lockout email
+      is sent only when email is configured, at most once per person per hour, to other active
+      admins, with no address, IP or password in it. Staff sign-in records are deleted after 180
+      days by the daily job (`prompy_admin_purge_auth_events`, owner only, never below 30 days).
+- [ ] **Launch review** (issue #58). The route and action checks, the no-secrets scan of tracked
+      files and the header check are tests or scripts (`prompy_admin/tests/unit/launch-review.test.ts`,
+      `npm run check:headers -- <url>`). The production grants were checked read-only on 2026-12-19: the
+      role reads only the listed views and its own eight login tables, runs only the listed definer
+      functions, writes only the eight login tables, has no superuser, create or bypass-RLS rights, and
+      every `prompy_` definer function pins its search path. Open for the owner before the domain is
+      enabled: header check on the live domain, GitHub secret scanning, Vercel Deployment Protection,
+      Production-only environment values, the first superadmin, and signing
+      `prompy_admin/docs/launch-checklist.md`. Runbooks: `prompy_admin/docs/runbooks.md`.
+- [ ] **Security page review fixes** (issue #57, after review). The lockout email goes only to logins
+      that pass the normal access rules (a banned admin is excluded), once per person per hour, from
+      the request whose own lock event came first. `prompy_admin_revoke_staff_sessions` refuses a
+      target who no longer holds a reviewer or admin role, even if a login row remains.
+- [ ] **Self-review by admins**. Only an unbanned admin or superadmin may review, take down, test
+      or handle reports about their own prompts (`prompy_staff_may_decide_own`, checked inside the
+      database functions, never only in a page). The audit entry is marked `ownPrompt` by a trigger
+      so it can be found, and shown with a badge. Reports about their own prompts stay hidden from a
+      reviewer so a creator who reviews cannot learn who reported them.
+- [ ] **Analytics page** (issue #98). Admins only (`analytics.view`); a reviewer gets the not-found page
+      and no query runs. Read-only through views. The one new grant is SELECT on `admin_star_daily`:
+      stars per prompt and UTC day, never who starred. The page shows counts and the titles of prompts
+      that are public now, never emails, names, private titles or prompt text. A failed query logs only
+      the section, error name and code.
+- [ ] **Visit analytics pages** (issues #105, #106). Same admin-only check as Analytics, on every page.
+      They read daily totals and two views with counts only, so no page can show what one visitor or member
+      did. Prompts are named only while public and published. The new grant is SELECT on
+      `admin_analytics_today` (today's counts, no keys).
+- [ ] **Privacy notice** (issue #108). `/privacy` is public and is a promise: change it in the same pull
+      request as any change to what is collected or how long it is kept.
+- [ ] **Test orders** (issue #97). The payments environment comes from the server's own keys, never from the
+      browser, defaults to `sandbox`, and a trigger refuses any later change. Every money total and paid
+      count on the admin website must filter on `environment = 'live'`.
+- [ ] **Analytics events** (issues #99, #100). `/api/events` is open to signed-out visitors by one exact
+      exception in `proxy.ts`. It accepts our own origin only, 10 events and 8 KB at most, and only names,
+      fields and values in `lib/analytics/catalog.ts`; the database repeats the name, length and shape checks.
+      Nothing about the visitor is read from the body. Never stored: addresses, browser strings, emails,
+      account ids, query strings, search text, prompt text or titles, ids of prompts that are not public.
+      Keys are HMACs with a salt that changes daily. Staff, bots, Do Not Track and Global Privacy Control
+      are dropped. It always answers 204 with no body. The admin role can read daily totals and collection
+      status, and has no right on the raw tables.
+- [ ] **Sending events** (issues #101, #102). The browser sends page patterns, never an address; from a
+      sign-in link it reads only the wanted page's pattern and campaign tags, so a reset or verify token
+      never leaves the page. An unlisted prompt's id is not sent, and a private prompt's use is an action
+      with no id. Analytics must never delay, change or fail the action it describes.
+- [ ] **Daily analytics job** (issue #103). `/api/internal/analytics-daily` is a sign-in exception by exact
+      path and answers 404 without `CRON_SECRET`. Totals hold no keys or account ids. New analytics data
+      needs a deletion rule in `daily.ts` and a line in `docs/analytics.md`.
+
+## Payout keys and manual transfers
+
+- Do not replace the payout key pair while withdrawal requests are open: saved
+  details and requests are sealed with the old key and only one private key is
+  configured. Keep the old key until every such request is paid or rejected.
+- Rejecting an approved request asks the admin to confirm no money was sent.
+  This is a reminder, not a lock: check with whoever is sending before rejecting.
+- [ ] **Admin CSP in development.** Only `next dev` allows inline styles, for Next.js's own tools; production keeps
+      the nonce. So an inline `style` that works locally is still blocked live: use classes.

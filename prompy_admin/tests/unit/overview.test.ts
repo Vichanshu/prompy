@@ -56,6 +56,11 @@ describe("links and the samples switch", () => {
     assert.equal(links.users([["ban", "now"]]), "/users?ban=now");
     assert.equal(links.users(), "/users");
     assert.equal(links.newUsers(NOW, 7), "/users?from=2026-12-11");
+    assert.equal(links.orders(), "/orders");
+    assert.equal(links.orders("paid"), "/orders?status=paid");
+    // The paid tile counts payments from the first day of its window, so its list starts at the same day.
+    assert.equal(links.orders("paid", dayText(windowStart(NOW, 30))), "/orders?status=paid&paidFrom=2026-11-18");
+    assert.equal(links.orders("paid", null, "live"), "/orders?status=paid&env=live");
     assert.equal(links.search("failed"), "/search?tab=jobs&job=failed");
     assert.equal(links.review(), "/review");
   });

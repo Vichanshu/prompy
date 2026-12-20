@@ -9,6 +9,7 @@ import { hasFreshCode, requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { getBudgetUsed } from "@/lib/server/search";
 import { reindexBulkAction } from "../actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Re-index", referrer: "no-referrer" };
 
@@ -49,7 +50,7 @@ export default async function ReindexPage({ searchParams }: { searchParams: Prom
           </select>
         </label>
         <label className="check"><input type="checkbox" name="confirm" value="yes" required /> I understand this uses part of the daily budget.</label>
-        <button type="submit" className="button danger" disabled={!fresh}>Queue re-index</button>
+        <SubmitButton className="button danger" disabled={!fresh}>Queue re-index</SubmitButton>
       </form>
     </section>
   );

@@ -13,11 +13,14 @@ import { messageFor } from "@/lib/review/decision";
 import { SEARCH_NOTICES } from "@/lib/search/run";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
+import { promptSales } from "@/lib/server/orders";
 import { getPrompt, getPromptParts } from "@/lib/server/prompts";
 import { listLog } from "@/lib/server/search";
 import { labelsForPrompt, testsForPrompt } from "@/lib/server/tests";
 import { parseSearchFilters } from "@/lib/search/filters";
 import { reindexOneAction } from "../../search/actions";
+import { SubmitButton } from "@/components/submit-button";
+import { mayActOnOwn } from "@/lib/auth/roles";
 
 export const metadata: Metadata = { title: "Prompt", referrer: "no-referrer" };
 
@@ -37,8 +40,9 @@ export default async function PromptPage({
   if (!UUID.test(promptId)) notFound();
   const prompt = await getPrompt(promptId);
   if (!prompt) notFound();
-  const isOwnPrompt = prompt.ownerId !== null && prompt.ownerId === staff.prompyUserId;
+  const isOwnPrompt = prompt.ownerId !== null && prompt.ownerId === staff.prompyUserId && !mayActOnOwn(staff.role);
   const parts = await getPromptParts(promptId, { hideReports: isOwnPrompt });
+  const sales = can(staff.role, "commerce.view") ? await promptSales(promptId) : null;
   const indexLog = can(staff.role, "search.operate") ? (await listLog(parseSearchFilters({}), promptId, 8)).rows : [];
   const [labels, tests] = await Promise.all([labelsForPrompt(promptId), testsForPrompt(promptId)]);
   const query = await searchParams;
@@ -123,11 +127,11 @@ export default async function PromptPage({
         </ul>
       )}
 
-      <TestRecords promptId={promptId} back="prompt" labels={labels} tests={tests} canRecord={canRecordTest(can(staff.role, "test.record"), prompt.ownerId, staff.prompyUserId)} />
+      <TestRecords promptId={promptId} back="prompt" labels={labels} tests={tests} canRecord={canRecordTest(can(staff.role, "test.record"), prompt.ownerId, staff.prompyUserId, staff.role)} />
 
       <h2>Reports</h2>
       {isOwnPrompt ? (
-        <p className="muted">Reports on your own prompt are hidden from you to protect reporters.</p>
+        <p className="muted">Reports on your own prompt are hidden from you, a reviewer, to protect reporters. An admin sees them.</p>
       ) : parts.reports.length === 0 ? <p className="muted">No reports.</p> : (
         <ul className="plain-list">
           {parts.reports.map((report, index) => (
@@ -160,16 +164,25 @@ export default async function PromptPage({
           ) : null}
           <form action={reindexOneAction} className="actions-row">
             <input type="hidden" name="target" value={promptId} />
-            <button type="submit" className="button">Re-index this prompt</button>
+            <SubmitButton>Re-index this prompt</SubmitButton>
             {can(staff.role, "search.force") ? <Link href={`/search/reindex?target=${promptId}`} className="link-button">Force re-index…</Link> : null}
             <Link href={`/search?tab=log&q=${encodeURIComponent(prompt.slug)}`} className="link-button">Full log</Link>
           </form>
         </>
       ) : null}
 
-      <h2>Orders and access</h2>
-      <p className="muted">Payments are not connected yet. This fills in when purchases go live.</p>
-      <p>{parts.orders} orders · {parts.activeEntitlements} active access grants</p>
+      {sales ? (
+        <>
+          <h2>Sales and access</h2>
+          <p>
+            {sales.orders} live order{sales.orders === 1 ? "" : "s"} · {sales.paid} paid · {sales.activeAccess} active access grant{sales.activeAccess === 1 ? "" : "s"}
+            {sales.revokedAccess ? ` · ${sales.revokedAccess} revoked` : ""}
+            {sales.tests ? ` · ${sales.tests} test order${sales.tests === 1 ? "" : "s"}, not counted` : ""}
+          </p>
+          <p>Paid in total: {sales.revenue.length ? sales.revenue.map((r) => formatMoney(r.amountMinor, r.currency)).join(" · ") : "nothing yet"}</p>
+          <p><Link href={`/orders?prompt=${encodeURIComponent(prompt.slug)}`}>This prompt&apos;s orders</Link></p>
+        </>
+      ) : null}
 
       <h2>Audit trail</h2>
       <p><Link href={auditHref("prompt", promptId)}>Actions staff took on this prompt</Link></p>

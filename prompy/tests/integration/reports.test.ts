@@ -97,11 +97,16 @@ async function grantEntitlement(buyerId: string, prompt: { id: string; revisionI
       amountMinor: 9900,
       currency: "INR",
       status: "created",
+      provider: "test",
+      feeBps: 0,
+      platformFeeMinor: 0,
+      creatorEarningsMinor: 9900,
     },
   });
   await db.payment.create({
     data: {
       orderId: order.id,
+      provider: "test",
       providerPaymentId: `${prefix}-pay-${randomBytes(4).toString("hex")}`,
       status: "captured",
       amountMinor: 9900,

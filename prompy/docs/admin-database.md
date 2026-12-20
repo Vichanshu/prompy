@@ -56,11 +56,19 @@ the check again after a minute.)
 
 | View | Shows | Leaves out |
 | --- | --- | --- |
-| `admin_user_overview` | id, name, email, verified, role, ban state (`is_banned_now` ignores an expired ban), handle, official flag, follower counts, prompt, star, paid-order and active-session counts | passwords, tokens |
+| `admin_user_overview` | id, name, email, verified, role, ban state (`is_banned_now` ignores an expired ban), handle, official flag, follower counts, prompt, star, paid live order and active-session counts | passwords, tokens |
 | `admin_user_login_methods` | user id, provider (`credential`, `google`, `github`), linked date, `has_password` yes or no | password hash, access, refresh and id tokens, the provider's account id |
 | `admin_user_sessions` | session id, user id, created, updated, expires, active flag, IP, user agent, impersonated by | the session token |
 | `admin_prompt_overview` | prompt id, slug, owner, type, visibility, status, access, price, stars, takedown fields, published and newest version, title, hub | all prompt text |
-| `admin_order_overview` | order, buyer, prompt, amount, status, provider order id, entitlement status and dates, payment count | |
+| `admin_order_overview` | order, buyer, prompt, amount, status, provider order id, entitlement status and dates, payment count, bought version number and title, entitlement `updated_at` (the revoke page's version), `environment` (`sandbox` or `live`) | |
+| `admin_staff_sessions` | session id, staff login id, Prompy user id, name, highest role, started, last seen, expires, address, browser, for sessions that have not expired | the session token |
+| `admin_security_changes` | audit entries about bans, unbans, sign-outs, role changes, official marks, staff invites, removals and logins switched off, session revokes and entitlement revokes (last 90 days), with actor and target names | the entry's data |
+| `admin_signin_daily` | staff sign-in events counted per UTC day and type for the last 31 days | addresses, browsers, who |
+| `admin_star_daily` | stars that exist now, counted per prompt and the UTC day they were added (issue #98) | who starred; stars given by staff accounts |
+| `admin_analytics_daily` | daily analytics totals: day, metric, dimension, label, total (issue #99) | the raw events, visitor and member keys |
+| `admin_analytics_status` | days collection started, stopped or is missing events (issue #99) | the salts; the role has no right on any `analytics_*` table |
+| `admin_analytics_today` | one row of counts for the current UTC day (issue #105) | any event row, key, page or prompt |
+| `admin_order_webhooks` | order id, webhook event row id, provider, event type, status, error cut to 200 characters, received and processed times, for the events whose payload holds the order's or one of its payments' provider id as a whole value | the payload itself |
 | `admin_payment_log` | payment, order, buyer, provider payment id, status, amount, method, error code, captured date, `refunded_minor` (processed refunds only) and `pending_refund_minor` (refunds not yet processed; failed ones count in neither) | |
 | `admin_refund_log` | refund, payment, order, provider refund id, amount, status, reason | |
 | `admin_webhook_log` | provider, event id, event type, status, error cut to 200 characters, received and processed times | the raw payload (customer and provider details) |
@@ -224,7 +232,7 @@ rolls back everything it creates.
 | Function | Who | What it does |
 | --- | --- | --- |
 | `prompy_admin_resolve_report(actor, report, status, note, expected)` | reviewer or admin | Sets one open report to `actioned` or `dismissed` with a required note (1 to 2,000 characters). Refused as stale if the report is no longer open or its `updated_at` is not `expected`; refused when the actor owns the prompt. Writes the audit entry (status, prompt, reason, note length, never the note). |
-| `prompy_admin_bulk_dismiss_reporter(actor, reporter, note, ids)` | admin | Dismisses the listed reports that are still open, belong to that reporter, and are not about the actor's own prompts (1 to 50 ids). Returns how many changed; one audit entry lists them. |
+| `prompy_admin_bulk_dismiss_reporter(actor, reporter, note, ids)` | admin | Dismisses the listed reports that are still open, belong to that reporter, and (since migration `20261219020000_admin_self_review`) include the actor's own prompts (1 to 50 ids). Returns how many changed; one audit entry lists them. |
 
 The admin role has no write grant on `report`; both functions are `SECURITY DEFINER` with a pinned search path and `EXECUTE` revoked from `PUBLIC`.
 ### Test records (issue #54)
@@ -245,3 +253,55 @@ submission and reports the rest as `earlier_records`; `admin_revision_tests` mar
 `is_current`. Earlier records stay as history. Recording the same result again right after it
 (a double click) returns the existing record, but only when it is the newest record of the
 version, so pass, fail, pass stays three records.
+
+### Orders and revoke (issue #55)
+
+| Function | Who | What it does |
+| --- | --- | --- |
+| `prompy_admin_revoke_entitlement(actor, entitlement, reason, expected)` | admin | Sets one active entitlement to `revoked` with reason `chargeback`, `fraud` or `staff` and returns the order id. Locks the row; refuses a reason outside those three (`prompy_entitlement_reason`), an unknown entitlement (`prompy_entitlement_not_found`), one already revoked or changed since the page showed it (`prompy_entitlement_stale`, bound to its `updated_at`) and the actor's own purchase (`prompy_entitlement_self`). Writes `entitlement.revoke` to the audit log with the order, prompt, buyer and reason. |
+
+The admin role has no write grant on `purchase_order`, `payment`, `refund`, `entitlement` or
+`payment_webhook_event`; the function is `SECURITY DEFINER` with a pinned search path and `EXECUTE`
+revoked from `PUBLIC`. Nothing grants access: an entitlement exists only for a verified paid order.
+The order stays paid after a revoke, nothing is refunded, and a revoked entitlement cannot be made
+active again (trigger `entitlement_moves`); buying again needs a new order.
+
+### Security signals (issue #57)
+
+| Function | Who | What it does |
+| --- | --- | --- |
+| `prompy_admin_signin_attention(actor, days)` | admin | Staff who need a look in the last 1 to 30 days: a lock that began, 5 or more wrong passwords or codes, or a sign-in from an address not seen for them in the 30 days before (only for someone who signed in then). Returns the address for the last kind, so it checks the actor instead of being a view. |
+| `prompy_admin_revoke_staff_sessions(actor, target)` | admin or superadmin | Signs a staff member out everywhere. An admin may do it for a reviewer; only the superadmin for an admin; never for the superadmin or oneself (`prompy_admin_superadmin_fixed`), and an admin acting on an admin gets `prompy_admin_not_superadmin`. Audited with the session count and the target's role. The target must still hold the reviewer or admin role, read under the row lock (migration `20261219010000_admin_security_fixes`); a removed person's leftover login row is refused as not found. It was superadmin-only before. |
+
+Member signals (sign-up bursts, many accounts from one address, many active sessions) are plain
+queries over `admin_user_overview`, `admin_user_login_methods` and `admin_user_sessions`, so they
+need no new object. The owner-only `prompy_admin_purge_auth_events(days)` (never below 30) is now
+called once a day by the main app's search-index job and its count is recorded in the run log
+(`prunedSignIns`).
+
+### Admins act on their own prompts (migration `20261219020000_admin_self_review`)
+
+Every admin is also a reviewer, and the superadmin is also an admin. The old rule "nobody acts on their own
+prompt" is now by role: a reviewer still cannot review, take down, record a test run for or resolve a report
+about their own prompt; an admin or the superadmin can. `prompy_staff_may_decide_own(user)` (unbanned admin or
+superadmin) decides it inside `prompy_review_check_reviewer`, `prompy_admin_resolve_report` and
+`prompy_admin_record_test`. `prompy_admin_bulk_dismiss_reporter` (admin only) no longer skips the actor's own
+prompts. The trigger `audit_log_mark_own` adds `"ownPrompt": true` to the audit entry of a review, takedown,
+restore, test record or report resolution when the actor owns the prompt, so self-review can be found later.
+Reports about their own prompts are still hidden from a reviewer (so they never learn who reported them) and
+shown to an admin. Buying and revoking access to your own purchase stays blocked (`prompy_entitlement_self`).
+
+The bulk dismiss writes one entry for the whole batch, so it marks `ownPrompt` itself (migration
+`20261219030000_admin_self_review_fixes`), and only when a report it actually dismissed is about a prompt the
+actor owns.
+
+## Withdrawals and wallets (issues #90, #93, migration `20261219050000_withdrawals`)
+
+Views: `admin_withdrawal_overview`, `admin_wallet_overview`, `admin_wallet_entries`,
+`admin_topup_log`, `admin_creator_eligibility`. Functions (admins only):
+`prompy_admin_approve_withdrawal`, `prompy_admin_reject_withdrawal`,
+`prompy_admin_pay_withdrawal`, `prompy_admin_reveal_payout` (returns the sealed
+value and writes an audit entry each time).
+
+An admin may act on their own request; those audit entries carry `ownRequest`
+(migration `20261219060000_withdrawals_admin_own`).

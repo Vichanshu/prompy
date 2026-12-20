@@ -1,13 +1,13 @@
 /**
  * Rules for the Jobs page (issue #51): the missed-run badge, the run states, the counts
  * wording and the page filters. Pure, so tests need no database. The 26-hour limit is the
- * daily schedule (00:30 UTC) plus two hours of slack.
+ * daily schedules (00:30 to 02:00 UTC) plus two hours of slack.
  */
 export const MISSED_AFTER_HOURS = 26;
 export const RUN_STATES = ["ok", "partial", "failed", "running", "did_not_finish"] as const;
 export const TRIGGERS = ["vercel-cron", "admin", "script"] as const;
 export const JOB_PAGE_SIZE = 50;
-export const JOB_NAMES = ["search-index"] as const;
+export const JOB_NAMES = ["search-index", "payment-check", "analytics-daily"] as const;
 
 export type MissedState = { state: "none" | "ok" | "missed"; since: Date | null };
 
@@ -33,8 +33,9 @@ export const STATE_LABEL: Record<(typeof RUN_STATES)[number], string> = {
 export const TRIGGER_LABEL: Record<(typeof TRIGGERS)[number], string> = { "vercel-cron": "Scheduled", admin: "Run now (admin)", script: "Script" };
 
 const LABELS: Record<string, string> = {
-  claimed: "picked up", done: "done", retried: "to retry", failed: "gave up", budgetReached: "budget reached", pending: "still waiting",
-  prunedJobs: "old jobs removed", prunedLog: "log rows removed", prunedCache: "cached queries removed", prunedLimits: "counters removed", prunedRuns: "old runs removed",
+  claimed: "picked up", done: "done", retried: "to retry", failed: "gave up", budgetReached: "budget reached", pending: "still waiting", closed: "unpaid top-ups removed",
+  prunedJobs: "old jobs removed", prunedLog: "log rows removed", prunedCache: "cached queries removed", prunedLimits: "counters removed", prunedSignIns: "old sign-in records removed", prunedRuns: "old runs removed",
+  prunedEvents: "old analytics events removed", prunedMemberDays: "old activity days removed", prunedSalts: "old analytics keys removed",
 };
 
 /** Counts as readable lines. Only whole numbers and flags are shown, with a fixed wording for known keys. */

@@ -27,15 +27,14 @@ export function EngravedLoader({ label = "Loading" }: { label?: string }) {
         <text
           x="14"
           y="54"
-          className="engraved-word-text"
-          fill="#2348A8"
+          className="engraved-word-text engraved-blue"
           clipPath={`url(#${cobaltClipId})`}
         >
           prompy.
         </text>
         <g clipPath={`url(#${inkClipId})`}>
-          <text x="14" y="54" className="engraved-word-text" fill="#1B1E14">
-            prompy<tspan fill="#2348A8">.</tspan>
+          <text x="14" y="54" className="engraved-word-text engraved-ink">
+            prompy<tspan className="engraved-blue">.</tspan>
           </text>
         </g>
       </svg>

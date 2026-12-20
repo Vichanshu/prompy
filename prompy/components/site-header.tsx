@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, Compass, Menu, Search, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useDemo } from "@/components/providers/demo-provider";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { signInHref } from "@/lib/auth/redirect";
 
 const links = [
@@ -169,6 +170,7 @@ export function SiteHeader() {
           )}
         </nav>
         <div className="header-actions">
+          <ThemeToggle />
           <Link
             href="/explore"
             className="header-icon"
@@ -207,6 +209,9 @@ export function SiteHeader() {
                   </Link>
                   <Link href="/dashboard" role="menuitem" onClick={() => setMenu(false)}>
                     Dashboard
+                  </Link>
+                  <Link href="/wallet" role="menuitem" onClick={() => setMenu(false)}>
+                    Wallet
                   </Link>
                   <Link href="/dashboard/starred" role="menuitem" onClick={() => setMenu(false)}>
                     Starred prompts

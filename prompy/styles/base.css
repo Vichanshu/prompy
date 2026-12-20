@@ -1,16 +1,3 @@
-:root {
-  --paper: #f3f1ec;
-  --light: #fbfaf6;
-  --ink: #191e12;
-  --muted: #596052;
-  --line: #d7d8ce;
-  --olive: #35412c;
-  --blue: #2449a5;
-  --radius-card: 20px;
-  --radius-panel: 16px;
-  --radius-control: 12px;
-  --radius-pill: 999px;
-}
 * {
   box-sizing: border-box;
 }
@@ -28,6 +15,7 @@ button,
 input,
 select,
 textarea {
+  color: inherit;
   font: inherit;
 }
 button {
@@ -38,7 +26,7 @@ a {
   text-decoration: none;
 }
 ::selection {
-  background: #cdd8b8;
+  background: var(--selection);
   color: var(--ink);
 }
 :focus-visible {
@@ -54,7 +42,7 @@ a {
   font-family: "JetBrains Mono", monospace;
 }
 .topo-hairline {
-  border-color: #191e1224;
+  border-color: color-mix(in srgb, var(--ink) 14%, transparent);
 }
 @keyframes slow-spin {
   to {
@@ -122,7 +110,7 @@ a {
   padding: 108px 0 110px;
 }
 .section-tint {
-  background: #e9e9df;
+  background: var(--tint-section);
 }
 .section-heading {
   display: flex;
@@ -188,18 +176,18 @@ a {
 }
 .button-outline {
   color: var(--ink);
-  border-color: #bdc1b4;
+  border-color: var(--border-strong);
   background: transparent;
 }
 .button-outline:hover {
-  background: #e7e8de;
+  background: var(--hover);
 }
 .button-light {
   color: var(--ink);
   background: var(--light);
 }
 .button-light:hover {
-  background: white;
+  background: var(--surface);
 }
 .back-link {
   display: inline-flex;
@@ -218,19 +206,19 @@ a {
   padding: 5px 8px;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
-  background: #fff9;
+  background: color-mix(in srgb, var(--light) 60%, transparent);
   color: var(--muted);
   font-size: 9px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 .button-danger-outline {
-  color: #8f483d;
-  border-color: #d6b6af;
+  color: var(--danger-muted);
+  border-color: var(--danger-border-soft);
   background: transparent;
 }
 .button-danger-outline:hover:not(:disabled) {
-  background: #f6e8e4;
+  background: var(--danger-bg);
 }
 
 /* Skip link */
@@ -245,7 +233,7 @@ a {
   color: var(--light);
   font-size: 13px;
   font-weight: 700;
-  box-shadow: 0 12px 30px rgba(25, 30, 18, 0.24);
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--shadow) 24%, transparent);
   transition: top 0.15s ease;
 }
 .skip-link:focus {
@@ -284,9 +272,9 @@ a {
   width: 100%;
   min-height: 44px;
   padding: 9px 13px;
-  border: 1px solid #cbd0c4;
+  border: 1px solid var(--border-input);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--surface);
   color: var(--ink);
   font-size: 13px;
   font-weight: 500;
@@ -307,7 +295,7 @@ a {
   cursor: not-allowed;
 }
 .designer-select-trigger[aria-invalid="true"] {
-  border-color: #b4523f;
+  border-color: var(--danger-border);
 }
 .designer-select-value {
   min-width: 0;
@@ -335,10 +323,10 @@ a {
   margin: 0;
   padding: 6px;
   list-style: none;
-  border: 1px solid #cbd0c4;
+  border: 1px solid var(--border-input);
   border-radius: var(--radius-panel);
   background: var(--light);
-  box-shadow: 0 18px 36px rgba(25, 30, 18, 0.14);
+  box-shadow: 0 18px 36px color-mix(in srgb, var(--shadow) 14%, transparent);
 }
 .designer-select.compact .designer-select-menu {
   min-width: 210px;
@@ -362,10 +350,10 @@ a {
 }
 .designer-select-option.active,
 .designer-select-option:hover {
-  background: #efede6;
+  background: var(--hover);
 }
 .designer-select-option.selected {
-  background: #e6eddd;
+  background: var(--green-bg);
   font-weight: 600;
 }
 
@@ -399,9 +387,15 @@ a {
   font-size: 54px;
   letter-spacing: -0.045em;
 }
+.engraved-blue {
+  fill: var(--loader-blue);
+}
+.engraved-ink {
+  fill: var(--loader-ink);
+}
 .engraved-stroke-path {
   fill: none;
-  stroke: #1b1e14;
+  stroke: var(--loader-ink);
   stroke-width: 1.25;
   stroke-dasharray: 280;
   stroke-dashoffset: 280;
@@ -472,7 +466,7 @@ a {
 .skeleton-block {
   display: block;
   border-radius: 10px;
-  background: linear-gradient(90deg, #e7e4db 0%, #efede6 50%, #e7e4db 100%);
+  background: linear-gradient(90deg, var(--hover) 0%, var(--skeleton) 50%, var(--hover) 100%);
   background-size: 200% 100%;
   animation: skeleton-wave 1.5s ease-in-out infinite;
 }
@@ -566,3 +560,11 @@ a {
 .skeleton-directory-grid {
   margin-top: 24px;
 }
+
+/* The privacy notice: plain running text. */
+.privacy-page { max-width: 760px; }
+.privacy-page h2 { margin: 28px 0 8px; font-size: 1.3rem; }
+.privacy-page p,
+.privacy-page li { line-height: 1.6; }
+.privacy-page ul { padding-left: 20px; list-style: disc; }
+.privacy-page a { text-decoration: underline; }

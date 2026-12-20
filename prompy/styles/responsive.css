@@ -32,7 +32,7 @@
     justify-content: space-between;
     gap: 18px 28px;
     padding-top: 30px;
-    border-top: 1px solid #35412c;
+    border-top: 1px solid var(--olive);
   }
   .footer-last span {
     max-width: none;
@@ -324,12 +324,12 @@
   .footer-banner-word {
     animation: none !important;
     background: none !important;
-    color: #fbfaf6 !important;
-    -webkit-text-fill-color: #fbfaf6 !important;
+    color: var(--banner-text) !important;
+    -webkit-text-fill-color: var(--banner-text) !important;
   }
   .footer-banner-dot {
     animation: none !important;
-    color: #4e78e8 !important;
+    color: var(--banner-dot) !important;
     transform: none !important;
     filter: none !important;
   }

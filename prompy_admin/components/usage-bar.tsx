@@ -1,3 +1,4 @@
+import { Bar } from "@/components/bar";
 import { barColor, budgetText, levelFor, untilReset, usedPercent } from "@/lib/search/budget";
 
 /**
@@ -15,8 +16,8 @@ export function UsageBar({ used, label, now }: { used: number; label: string; no
         <strong>{label}</strong>
         <span className="muted">resets at 00:00 UTC, in {untilReset(now)}</span>
       </div>
-      <div className="usage-track" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)} aria-valuetext={summary}>
-        <div className="usage-fill" style={{ width: `${percent}%`, backgroundColor: barColor(percent) }} />
+      <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)} aria-valuetext={summary}>
+        <Bar className="usage-track" percent={percent} color={barColor(percent)} />
       </div>
       <p className="usage-text">{summary}. These are estimates counted by the app, not the provider&apos;s own figures.</p>
       {warning ? <p role="status" className="usage-warning">{warning}</p> : null}

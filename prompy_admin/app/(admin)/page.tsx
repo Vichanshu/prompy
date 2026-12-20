@@ -2,15 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { Bar } from "@/components/bar";
 import { UsageBar } from "@/components/usage-bar";
 import { can } from "@/lib/auth/permissions";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatMoney } from "@/lib/format";
 import { MISSED_AFTER_HOURS, missedState } from "@/lib/jobs/rules";
-import { barWidth, LOGIN_METHODS, links, METHOD_LABEL, parseSamples, samplesToggle, sectionsFor, share, waitText } from "@/lib/overview/rules";
+import { barWidth, LOGIN_METHODS, links, METHOD_LABEL, parseSamples, samplesToggle, sectionsFor, share, waitText, windowStart } from "@/lib/overview/rules";
+import { dayText } from "@/lib/labels/rules";
+import { ORDER_STATUSES, ORDER_STATUS_LABEL } from "@/lib/orders/rules";
 import { STATUS_FILTERS, STATUS_LABEL } from "@/lib/prompts/filters";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { jobSummary } from "@/lib/server/jobs";
 import { contentTiles, reportTiles, searchTiles, userTiles } from "@/lib/server/overview";
+import { orderTiles } from "@/lib/server/orders";
+import { openWithdrawalCount } from "@/lib/server/withdrawals";
+import { flagCount } from "@/lib/server/security";
 import { getBudgetUsed } from "@/lib/server/search";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -32,13 +38,17 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const samples = parseSamples(await searchParams);
   const show = sectionsFor(staff.role);
   const now = new Date();
-  const [users, content, reports, search, budget, cron] = await Promise.all([
+  const showSecurity = can(staff.role, "security.view");
+  const [users, content, reports, search, budget, cron, orders, flags, withdrawals] = await Promise.all([
     show.users ? userTiles(now, samples) : null,
     show.content ? contentTiles(now, samples) : null,
     show.reports ? reportTiles(samples) : null,
     show.search ? searchTiles() : null,
     show.search ? getBudgetUsed() : null,
     show.cron ? jobSummary("search-index") : null,
+    show.commerce ? orderTiles(windowStart(now, 30)) : null,
+    showSecurity ? flagCount(staff.prompyUserId, now) : null,
+    can(staff.role, "wallet.view") ? openWithdrawalCount() : null,
   ]);
   const statusMax = content ? Math.max(0, ...Object.values(content.byStatus)) : 0;
   const methodMax = users ? Math.max(0, ...Object.values(users.methods)) : 0;
@@ -68,10 +78,19 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             {LOGIN_METHODS.map((method) => (
               <Link key={method} href={links.users([["method", method]])} className="bar-row">
                 <span>{METHOD_LABEL[method]}</span>
-                <span className="bar-track"><span className="bar-fill" style={{ width: `${barWidth(users.methods[method], methodMax)}%` }} /></span>
+                <Bar percent={barWidth(users.methods[method], methodMax)} />
                 <span className="bar-count">{users.methods[method]}</span>
               </Link>
             ))}
+          </div>
+        </>
+      ) : null}
+
+      {withdrawals !== null ? (
+        <>
+          <h2>Payouts</h2>
+          <div className="tiles">
+            <Tile label="Open withdrawals" value={withdrawals} note="requested or approved" href="/withdrawals" />
           </div>
         </>
       ) : null}
@@ -88,7 +107,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             {STATUS_FILTERS.map((status) => (
               <Link key={status} href={links.prompts(status, samples)} className="bar-row">
                 <span>{STATUS_LABEL[status]}</span>
-                <span className="bar-track"><span className="bar-fill" style={{ width: `${barWidth(content.byStatus[status] ?? 0, statusMax)}%` }} /></span>
+                <Bar percent={barWidth(content.byStatus[status] ?? 0, statusMax)} />
                 <span className="bar-count">{content.byStatus[status] ?? 0}</span>
               </Link>
             ))}
@@ -127,10 +146,31 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         </>
       ) : null}
 
-      {show.commerce ? (
+      {flags !== null ? (
+        <>
+          <h2>Security</h2>
+          <div className="tiles">
+            <Tile label="Security flags" value={flags} note={flags ? "things to look at" : "nothing flagged"} href="/security" />
+          </div>
+        </>
+      ) : null}
+
+      {orders ? (
         <>
           <h2>Commerce</h2>
-          <div className="tiles"><Tile label="Orders and revenue" value="Not connected yet" note="Shown once payments are live (issue #15)" /></div>
+          {orders.total === 0 ? (
+            <div className="tiles"><Tile label="Orders and revenue" value="Payments are not live yet" note={orders.tests ? `${orders.tests} test order${orders.tests === 1 ? "" : "s"}, not counted` : "no orders"} href={links.orders()} /></div>
+          ) : (
+            <>
+              <div className="tiles">
+                <Tile label="Orders" value={orders.total} note="live ones, every status" href={links.orders(null, null, "live")} />
+                <Tile label="Paid, last 30 days" value={orders.paid30} note={orders.revenue30.length ? orders.revenue30.map((r) => formatMoney(r.amountMinor, r.currency)).join(" · ") : "no revenue"} href={links.orders("paid", dayText(windowStart(now, 30)), "live")} />
+                <Tile label="Revenue, all time" value={orders.revenueAll.length ? orders.revenueAll.map((r) => formatMoney(r.amountMinor, r.currency)).join(" · ") : "none"} note="paid live orders only" href={links.orders("paid", null, "live")} />
+                <Tile label="Active access" value={orders.activeAccess} note={orders.revokedAccess ? `${orders.revokedAccess} revoked` : "none revoked"} href={links.orders(null, null, "live")} />
+              </div>
+              <p className="muted">{ORDER_STATUSES.map((status) => `${ORDER_STATUS_LABEL[status]} ${orders.byStatus[status] ?? 0}`).join(" · ")}{orders.tests ? ` · plus ${orders.tests} test order${orders.tests === 1 ? "" : "s"}, not counted` : ""}</p>
+            </>
+          )}
         </>
       ) : null}
     </section>

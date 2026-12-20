@@ -8,7 +8,9 @@ import { cookieName } from "../../auth/cookies";
 import { clientIp, userAgentOf } from "../../auth/ip";
 import { FAILURES_BEFORE_LOCK, GENERIC_SIGN_IN_ERROR, LIMITS, lockMinutes } from "../../auth/policy";
 import { evaluateAccess, loadStaffAccess } from "./access";
+import { alertAdminsOfLockout } from "./alerts";
 import { staffAuth } from "./config";
+import { runInBackground } from "../mail";
 import { recordAuthEvent, type AuthEventInput } from "./events";
 import { withinLimit } from "./rate-limit";
 
@@ -106,7 +108,10 @@ export async function startSignIn(input: { email: string; password: string; head
   } catch (error) {
     if (!(error instanceof APIError)) throw error;
     const minutes = await registerPasswordFailure(user.id);
-    await log({ type: minutes > 0 ? "locked" : "password_failed", adminUserId: user.id, reason: minutes > 0 ? "too_many_failures" : "wrong_password" });
+    const eventId = await log({ type: minutes > 0 ? "locked" : "password_failed", adminUserId: user.id, reason: minutes > 0 ? "too_many_failures" : "wrong_password" });
+    // A new lock tells the other admins, if email is set up. It runs after the response and never changes the sign-in result.
+    // It needs this lock's own event: without it the alert is skipped rather than risk a second email within the hour.
+    if (minutes > 0 && eventId) runInBackground(alertAdminsOfLockout(user.id, eventId), "lockout alert");
     return { ok: false, error: GENERIC_SIGN_IN_ERROR };
   }
 

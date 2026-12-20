@@ -9,12 +9,15 @@
 }
 .library-tabs a.active {
   background: var(--ink);
-  color: white;
+  color: var(--on-ink);
 }
 .library-tabs a span {
-  color: #899482;
+  color: var(--text-faint);
   font-family: "JetBrains Mono", monospace;
   font-size: 11px;
+}
+.library-tabs a.active span {
+  color: var(--on-ink-muted);
 }
 .library-tabs a.button {
   justify-content: center;
@@ -55,10 +58,10 @@
 .review-note {
   margin-top: 10px;
   padding: 10px 12px;
-  border-left: 3px solid #dcb7ad;
+  border-left: 3px solid var(--danger-border-soft);
   border-radius: 6px;
-  background: #f6e8e4;
-  color: #4a2a24;
+  background: var(--danger-bg);
+  color: var(--danger-ink);
   font-size: 13px;
 }
 .review-note b {
@@ -89,12 +92,12 @@
   cursor: not-allowed;
 }
 .button-danger {
-  background: #8f483d;
-  color: white;
-  border: 1px solid #8f483d;
+  background: var(--danger-fill);
+  color: var(--on-danger);
+  border: 1px solid var(--danger-fill);
 }
 .button-danger:hover:not(:disabled) {
-  background: #763a31;
+  background: var(--danger-fill-hover);
 }
 .confirm-dialog {
   width: min(440px, calc(100vw - 32px));
@@ -103,10 +106,10 @@
   border-radius: 24px;
   background: var(--light);
   color: var(--ink);
-  box-shadow: 0 24px 60px rgba(25, 30, 18, 0.22);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--shadow) 22%, transparent);
 }
 .confirm-dialog::backdrop {
-  background: rgba(20, 24, 18, 0.45);
+  background: var(--backdrop);
   backdrop-filter: blur(5px);
 }
 .confirm-dialog h2 {

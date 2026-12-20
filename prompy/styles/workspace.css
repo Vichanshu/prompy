@@ -28,10 +28,10 @@
   align-items: center;
   gap: 12px;
   padding: 14px 17px;
-  border: 1px solid #bec7b7;
+  border: 1px solid var(--border-soft);
+  background: var(--green-tint);
+  color: var(--green-ink);
   border-radius: var(--radius-panel);
-  background: #e9eee4;
-  color: #394734;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -60,12 +60,15 @@
 }
 .library-tabs button.active {
   background: var(--ink);
-  color: white;
+  color: var(--on-ink);
 }
 .library-tabs button span {
-  color: #899482;
+  color: var(--text-faint);
   font-family: "JetBrains Mono", monospace;
   font-size: 11px;
+}
+.library-tabs button.active span {
+  color: var(--on-ink-muted);
 }
 .library-tabs .button {
   margin-top: 18px;
@@ -106,8 +109,8 @@
   place-items: center;
   width: 42px;
   height: 42px;
+  background: var(--tint-panel);
   border-radius: var(--radius-control);
-  background: #e6ebdf;
 }
 .local-item h3 {
   margin: 5px 0;
@@ -120,7 +123,7 @@
   font-size: 12px;
 }
 .local-item small {
-  color: #7b8377;
+  color: var(--text-subtle);
 }
 .local-item-actions {
   display: flex;
@@ -130,7 +133,7 @@
 .delete-local-button {
   border: 0;
   background: transparent;
-  color: #8f483d;
+  color: var(--danger-muted);
 }
 .editor-layout {
   display: grid;
@@ -183,7 +186,7 @@
   line-height: 1.7;
 }
 .editor-form label > span {
-  color: #8a6b43;
+  color: var(--text-warm);
   font-weight: 400;
 }
 .editor-form textarea {
@@ -203,12 +206,12 @@
   gap: 8px;
   padding: 18px;
   border: 1px solid var(--line);
+  background: var(--surface-muted);
   border-radius: var(--radius-panel);
-  background: #f8f8f3;
 }
 .choice-card.selected {
-  border-color: #789273;
-  background: #edf3e8;
+  border-color: var(--green-strong);
+  background: var(--green-wash);
 }
 .choice-card input {
   position: absolute;
@@ -236,8 +239,8 @@
 .editor-aside {
   padding: 25px;
   border: 1px solid var(--line);
+  background: var(--green-tint);
   border-radius: var(--radius-card);
-  background: #e9eee4;
 }
 .editor-aside h3 {
   margin: 0;
@@ -266,8 +269,8 @@
   min-width: 0;
   padding: 17px;
   border: 1px solid var(--line);
+  background: var(--surface);
   border-radius: var(--radius-control);
-  background: white;
 }
 .preview-panels h3 {
   margin: 0 0 11px;
@@ -330,11 +333,11 @@
 /* Draft editor */
 .editor-form label > .field-label,
 .field-group > .field-label {
-  color: #495144;
+  color: var(--text-label);
   font-weight: 700;
 }
 .field-label > span {
-  color: #8a6b43;
+  color: var(--text-warm);
   font-weight: 400;
 }
 .field-label > .field-hint {
@@ -342,11 +345,11 @@
 }
 .editor-form label > .field-error,
 .field-group > .field-error {
-  color: #9a3a2b;
+  color: var(--danger-text);
   font-weight: 600;
 }
 .editor-form [aria-invalid="true"] {
-  border-color: #b4523f;
+  border-color: var(--danger-border);
 }
 .field-count {
   color: var(--muted);
@@ -366,9 +369,9 @@
   gap: 7px;
   align-items: center;
   padding: 7px 9px;
-  border: 1px solid #cbd0c4;
+  border: 1px solid var(--border-input);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--surface);
 }
 .tag-input:focus-within {
   outline: 2px solid var(--blue);
@@ -390,8 +393,8 @@
   gap: 4px;
   padding: 4px 4px 4px 9px;
   border-radius: 999px;
-  background: #e6eddd;
-  color: #3d5c2c;
+  background: var(--green-bg);
+  color: var(--success-text);
   font-size: 12px;
   font-weight: 600;
 }
@@ -406,7 +409,7 @@
   color: inherit;
 }
 .tag-chip button:hover {
-  background: #d3dfc7;
+  background: var(--green-hover);
 }
 .placeholder-note {
   margin: -6px 0 0;
@@ -416,8 +419,8 @@
   margin: 0 5px 0 2px;
   padding: 2px 6px;
   border-radius: 3px;
-  background: #e3e8f2;
-  color: #294783;
+  background: var(--blue-bg);
+  color: var(--blue-ink);
   font-family: "JetBrains Mono", monospace;
   font-size: 11px;
 }
@@ -443,10 +446,10 @@
   font-size: 12px;
 }
 .save-status.success-text {
-  color: #3d5c2c;
+  color: var(--success-text);
 }
 .save-status.form-error {
-  color: #9a3a2b;
+  color: var(--danger-text);
 }
 .spin {
   animation: slow-spin 1s linear infinite;
@@ -467,7 +470,7 @@
   gap: 7px;
   margin: 0 12px;
   padding: 8px 10px;
-  background: #fbfaf6ee;
+  background: color-mix(in srgb, var(--light) 93%, transparent);
   font-size: 11px;
   font-weight: 700;
   text-align: center;
@@ -500,8 +503,8 @@
 }
 .drafts-list a:hover,
 .drafts-list a[aria-current="page"] {
-  border-color: #bec7b7;
-  background: #f3f6ef;
+  border-color: var(--border-soft);
+  background: var(--green-wash);
 }
 .drafts-list small {
   color: var(--muted);

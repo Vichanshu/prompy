@@ -9,7 +9,11 @@ import { z } from "zod";
 import { HUB_SLUG } from "./slug";
 
 /** The artwork files the main app ships in `public/images`. Adding one means adding it there first. */
-export const HUB_IMAGES = ["categories.webp", "observatory.webp", "resource-plates.webp", "creator-portraits.webp"] as const;
+export const HUB_IMAGES = [
+  "hub-students.webp", "hub-accounting.webp", "hub-work.webp", "hub-writing.webp",
+  "hub-careers.webp", "hub-business.webp", "hub-coding.webp", "hub-everyday.webp",
+  "categories.webp", "observatory.webp", "resource-plates.webp", "creator-portraits.webp",
+] as const;
 
 const id = z.uuid();
 const expectedTime = z.iso.datetime();

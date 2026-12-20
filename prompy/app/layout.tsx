@@ -6,15 +6,21 @@ import "@fontsource/dm-sans/500.css";
 import "@fontsource/dm-sans/600.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/700.css";
+import { connection } from "next/server";
+import { Analytics } from "@/components/analytics/track-page";
 import { DemoProvider } from "@/components/providers/demo-provider";
+import { ThemeProvider } from "@/components/providers/theme-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { collectionOn } from "@/lib/server/analytics/settings";
+import { themeInitScript } from "@/lib/theme/theme";
 import "./globals.css";
+import "@/styles/theme.css";
 import "@/styles/base.css";
 import "@/styles/shell.css";
 import "@/styles/auth.css";
 import "@/styles/discovery.css";
-import "@/styles/card-output.css";
+import "@/styles/markdown.css";
 import "@/styles/hero.css";
 import "@/styles/story.css";
 import "@/styles/browse.css";
@@ -32,22 +38,32 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  // Read the switch on each request, so no page is built with an old value.
+  await connection();
   return (
-    <html lang="en">
+    // The start-up script sets data-theme before paint, so React must accept
+    // the attribute it finds on <html> (see lib/theme/theme.ts).
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body>
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <DemoProvider>
-          <SiteHeader />
-          <div id="main-content" tabIndex={-1} className="skip-target">
-            {children}
-          </div>
-          <SiteFooter />
-        </DemoProvider>
+        <ThemeProvider>
+          <DemoProvider>
+            {collectionOn(process.env) && <Analytics />}
+            <SiteHeader />
+            <div id="main-content" tabIndex={-1} className="skip-target">
+              {children}
+            </div>
+            <SiteFooter />
+          </DemoProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

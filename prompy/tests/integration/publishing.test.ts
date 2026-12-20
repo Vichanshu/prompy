@@ -93,6 +93,9 @@ after(async () => {
   await db.$disconnect();
 });
 
+// These tests are about other rules; the paid-listing limit has its own (paid-eligibility.test.ts).
+process.env.PAID_MIN_PROMPTS = "0";
+
 describe("submitting and withdrawing", () => {
   it("refuses an incomplete draft and lists what is missing", async () => {
     const made = await createDraft(owner, values({ access: "paid", price: "99" }));
@@ -200,7 +203,7 @@ describe("review functions for the admin website", () => {
     await submitForReview(owner, made.id, revisionId);
     assert.match(await dbError(requestChanges(revisionId, "  ")), /prompy_review_note_required/);
     assert.match(await dbError(approve(revisionId, plain)), /prompy_review_not_staff/);
-    await db.user.update({ where: { id: owner }, data: { role: "admin" } });
+    await db.user.update({ where: { id: owner }, data: { role: "reviewer" } });
     try {
       assert.match(await dbError(approve(revisionId, owner)), /prompy_review_self/);
     } finally {
@@ -418,13 +421,20 @@ describe("archiving and takedowns", () => {
     ]);
   });
 
-  it("never lets staff of any role review their own prompt", async () => {
+  it("never lets a reviewer review their own prompt, but lets an admin and the superadmin, with an audit mark", async () => {
     for (const role of selfRoles) {
       const self = `${prefix}-self-${role}`;
       const made = await createDraft(self, values({ ...complete, title: `Own ${role} ${run}` }));
       await submitForReview(self, made.id, made.workflow.revisionId);
-      assert.match(await dbError(approve(made.workflow.revisionId, self)), /prompy_review_self/, role);
-      assert.equal((await promptRow(made.id)).status, "submitted");
+      if (role === "reviewer") {
+        assert.match(await dbError(approve(made.workflow.revisionId, self)), /prompy_review_self/, role);
+        assert.equal((await promptRow(made.id)).status, "submitted");
+      } else {
+        await approve(made.workflow.revisionId, self);
+        assert.equal((await promptRow(made.id)).status, "published", role);
+        const entry = await db.auditLog.findFirst({ where: { action: "review.approve", targetId: made.workflow.revisionId } });
+        assert.equal((entry?.data as { ownPrompt?: boolean } | null)?.ownPrompt, true, role);
+      }
     }
   });
 });

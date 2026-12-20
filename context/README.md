@@ -10,8 +10,9 @@ Prompy from the repository alone. Read these in order:
 | [security.md](security.md) | Security rules and a review checklist built from past review findings |
 | [architecture.md](architecture.md) | Stack, repo layout, data model, auth, deploys, environment variables (names only) |
 | [decisions.md](decisions.md) | Decision log: date, decision, reason |
-| [roadmap.md](roadmap.md) | Issues #1 to #20, the admin website issues #39 to #58, and their status |
+| [roadmap.md](roadmap.md) | Issues #1 to #20, the admin website issues #39 to #58, the analytics issues #96 to #108, and their status |
 | [admin-website-plan.md](admin-website-plan.md) | Plan and security model for the separate admin website in `prompy_admin/` (staff sign-in decided: email code, superadmin) |
+| [analytics-plan.md](analytics-plan.md) | First-party analytics (issues #96 to #108): design, event catalog, metric definitions, privacy limits, order of work |
 | [chat.md](chat.md) | Dated digest of the project conversation and what was decided |
 
 Deeper references that already live next to the code:
@@ -19,6 +20,7 @@ Deeper references that already live next to the code:
 - `prompy/docs/authentication.md`: Better Auth setup, flows, what is public
 - `prompy/docs/backend-contract.md`: data and authorization boundaries, API surface
 - `prompy/docs/taxonomy-admin.md`: rules for the separate admin website (hubs, tags)
+- `prompy/docs/analytics.md`: analytics events, what is stored and for how long, the collection endpoint
 - `prompy/docs/admin-database.md`: the admin website's database role and every grant
 - `prompy/prisma/README.md`: database setup, tables, rules that live in SQL, migrations
 

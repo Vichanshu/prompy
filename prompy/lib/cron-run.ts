@@ -6,7 +6,11 @@
 export const CRON_TRIGGERS = ["vercel-cron", "admin", "script"] as const;
 export type CronTrigger = (typeof CRON_TRIGGERS)[number];
 export const CRON_RETENTION_DAYS = 180;
+/** How long staff sign-in records (admin_auth_event) are kept: 180 days, the same as the run log. */
+export const AUTH_EVENT_RETENTION_DAYS = 180;
 export const SEARCH_INDEX_JOB = "search-index";
+export const ANALYTICS_DAILY_JOB = "analytics-daily";
+export const PAYMENT_CHECK_JOB = "payment-check";
 
 export type CronRunTotals = { claimed: number; done: number; retried: number; failed: number; budgetReached: boolean };
 

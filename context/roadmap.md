@@ -24,21 +24,32 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | --- | --- | --- | --- | --- | --- |
 | 8 | Implement private prompt library | P1 | Full stack, Security | Done | #31 |
 | 9 | Implement hybrid semantic search | P1 | Backend, AI | Done (PR #33 merged; migrations applied to production 2026-12-14) | #33 |
-| 10 | Implement starring and starred prompts | P1 | Full stack | Done (`/api/me/stars`, star buttons, dashboard Starred; migration `20261214030000_star_rules`) | #36 |
+| 10 | Implement starring and starred prompts | P1 | Full stack | Done (`/api/me/stars`, star buttons, dashboard Starred; migration `20261214030000_star_rules`, applied to production 2026-12-14) | #36 |
 | 11 | Implement prompt publishing workflow | P1 | Full stack | Done (PR #38 merged; migration `20261215000000_publishing_workflow` applied to production 2026-12-14 after a Neon snapshot; review decisions come from the admin website, #16) | #38 |
-| 12 | Implement user dashboard | P1 | Frontend, Backend | Done (`/dashboard`; Starred goes live with #10, Purchases waits on #15) | #35 |
-| 13 | Implement responsive design and accessibility | P1 | Frontend | In review (PR #82) | #82 |
+| 12 | Implement user dashboard | P1 | Frontend, Backend | Done (`/dashboard`; Starred goes live with #10, Purchases goes live with #15) | #35 |
+| 13 | Implement responsive design and accessibility | P1 | Frontend | In review (PR #82; `main` merged in 2026-12-20: dark-mode colours moved to `theme.css`, prompt cards keep main's output images, header keeps both the #13 menu and the theme toggle) | #82 |
+| 121 | Dark mode for the whole website | P2 | Frontend | PR open (light and dark themes from one token file, `styles/theme.css`; one shared `ThemeProvider`; header toggle; no migration) | #123 |
 
 ## Phase 3: Marketplace, administration and security
 
 | # | Issue | Area | Status |
 | --- | --- | --- | --- |
-| 14 | Implement paid prompt access control | Backend, Security | In review (PR #64: access service, entitlement interface for #15; migration `20261216000000_entitlement_rules` applied to production 2026-12-16) |
-| 15 | Implement payment gateway integration | Backend, Payments | Not started (provider not chosen) |
+| 14 | Implement paid prompt access control | Backend, Security | Done (PR #64 merged; migration applied to production 2026-12-16) |
+| 15 | Implement payment gateway integration | Backend, Payments | In review (Cashfree, sandbox; migration `20261217000000_payment_gateway` applied to the main Neon branch 2026-12-16 with the owner's approval; review follow-up migration `20261217010000_order_dispute_lost` is applied to a test branch; obtain the owner's approval and apply it to the main Neon branch before merging, since `recordPayment` selects `dispute_lost_at`) |
 | 16 | Implement admin dashboard and moderation | Full stack | Not started here; planned as a separate website |
 | 17 | Implement prompt reporting system | Full stack | In review (`POST /api/me/reports`, `report_guard` migration `20261217030000_report_rules`, real report form; staff moderation queue is in #53) |
 | 18 | Implement reviewed and tested prompt labels | Full stack | Not started |
 | 19 | Implement SEO and social sharing | Frontend, SEO | Not started |
+| 85 | Wallet: ledger and balances | Payments, Backend | PR 94 open (branch `wallet-ledger`; migration `20261219000000_wallet_ledger` applied to the main Neon branch with the owner's approval) |
+| 86 | Wallet: top-up through the gateway | Payments | PR 95 open (branch `wallet-topup`; migration `20261219010000_wallet_topup` applied to the main Neon branch with the owner's approval) |
+| 87 | Wallet: buy paid prompts with the balance | Payments | PR open (branch `wallet-purchase`, no migration) |
+| 88 | Limit who can publish paid prompts | Full stack | Done (PR #113) |
+| 89 | Creator payout details (manual payouts) | Payments, Security | In PR #114; its migration is applied to production |
+| 90 | Withdrawal requests and manual payment | Payments, Admin | In PR #114 (migration `20261219050000_withdrawals` not yet on production) |
+| 91 | Legal and gateway approvals before real money | Payments | Open |
+| 119 | Verify creators with documents before withdrawals | Full stack, Security | Open (needs a plan and owner approval) |
+| 93 | Admin: withdrawal requests, payout details and wallet views | Admin, Payments | Done (PR #114) |
+| 92 | Wallet payments: plan and tracking | Payments | Approved 2026-12-19 |
 | 20 | Set up CI/CD, testing and security checks | DevOps, Testing | Not started (only the deploy workflow exists) |
 
 ## Admin website (`prompy_admin/`, tracking issue #39)
@@ -65,10 +76,29 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 | 52 | Overview dashboard from real data | C Search and jobs | P1 | PR open (no migration: counts read the existing admin views; users, content, reports, search and jobs tiles, sign-in mix and status bars, a samples switch, role-based sections; every number tested against a direct SQL count) |
 | 53 | Reports moderation queue | D Trust | P1 | Done (PR 79 merged) (migration `20261217010000_admin_reports_queue` applied to production 2026-12-17: queue, report page, resolve and bulk-dismiss functions; built against test reports, real ones arrive with #17) |
 | 54 | Record prompt tests for Reviewed and Tested labels | D Trust | P2 | PR open (migration `20261217020000_admin_test_records` applied to production 2026-12-17: append-only test records, label views and one audited function; the app shows the labels with #18) |
-| 55 | Orders, entitlements and purchase history | E Commerce | P1 | #15 (live data) |
-| 56 | Payment, refund and webhook logs | E Commerce | P1 | #15 |
-| 57 | Security signals and staff sign-in monitoring | F Security | P2 | #43 |
-| 58 | Security review and production launch checklist | F Security | P0 | before production |
+| 55 | Orders, entitlements and purchase history | E Commerce | P1 | PR open (migration `20261217060000_admin_orders` applied to production 2026-12-18: orders list with status tabs and filters, order page with payments, refunds and webhook events, admin-only revoke with step-up, purchase history on the user page, sales on the prompt page, real overview tile) |
+| 56 | Payment, refund and webhook logs | E Commerce | P1 | Partly done in PR #118 (webhook log, missed-payment check). Open: payment log page, reprocessing failed events |
+| 57 | Security signals and staff sign-in monitoring | F Security | P2 | PR open (migration `20261218010000_admin_security` applied to production 2026-12-19: Security page with sign-in counts, needs-a-look list, active staff sessions with revoke by hierarchy, recent account and staff changes, sign-up bursts, address clusters, many-session accounts, lockout email alert, 180-day purge of sign-in records wired into the daily job) |
+| 58 | Security review and production launch checklist | F Security | P0 | PR open (review kept as tests, runbooks and launch checklist in `prompy_admin/docs/`, header check script, production grants checked read-only; owner sign-off and the live domain still to do; also loading screens and pressed-button feedback across the admin site) |
+
+## Analytics (tracking issue #96)
+
+Plan: [analytics-plan.md](analytics-plan.md), approved 2026-12-19. In working order.
+
+| # | Issue | Status |
+| --- | --- | --- |
+| 98 | Admin analytics: sign-ups, publishing and stars from existing data | Done (PR #115) (migration `20261219050000_admin_star_daily` applied to production 2026-12-19) |
+| 97 | Keep sandbox orders out of revenue | Done (PR #115) (migration `20261219070000_order_environment` applied to production 2026-12-19); wallet test money has to be cleared before payments go live |
+| 99 | Event catalog, tables and admin views | Done (PR #115) (migration `20261219080000_analytics_events` applied to production 2026-12-19) |
+| 100 | Event collection endpoint | Done (PR #115); off until `ANALYTICS_ENABLED` is set (#108) |
+| 101 | Page views, sessions and traffic sources | Done (PR #115); sends nothing until collection is on (#108) |
+| 102 | Search, copy, star, sign-in and submission events | Done (PR #115); records nothing until collection is on (#108) |
+| 103 | Daily totals job and data retention | Done (PR #115) (migration `20261220010000_analytics_first_week_copy` applied to production) |
+| 108 | Privacy notice and switch-on checklist | Notice page and runbook built; waiting on the owner: legal advice, approving the text, a contact address, then switching on |
+| 105 | Admin traffic, acquisition and engagement pages | Built (PR #120); migration `20261221000000_admin_analytics_today` applied to production |
+| 106 | Admin discovery, prompt performance and health pages | Built; speed and error numbers wait for #104 |
+| 104 | Page speed and error counts | Not started (needs #100) |
+| 107 | Admin CSV export | Not started (needs #105) |
 
 ## Known gaps on `main`
 
@@ -78,7 +108,7 @@ of #39; parent roadmap item #16. #40 is built and in review; the rest are
 - Creator, collection and checkout pages still partly read `lib/catalog.ts`
   (profiles move to the DB in PR #29).
 - Search is keyword-only and labelled so until issue #9 merges and the Cloudflare keys are set.
-- No purchases or payments yet (issues #14, #15).
+- Payments (issue #15) are built for Cashfree sandbox and stay closed until `PAYMENT_PROVIDER` and the Cashfree keys are set; the payout of creator earnings is not decided (the fee is a ledger only).
 - The app connects as the database owner role, so the database cannot tell
   app queries from review functions: the review triggers stop mistakes, not a
   stolen app credential. A separate least-privilege app role is a follow-up.

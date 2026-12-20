@@ -28,6 +28,11 @@ const EXPECTED: Record<Permission, StaffRole[]> = {
   "search.operate": ["admin", "superadmin"],
   "commerce.view": ["admin", "superadmin"],
   "commerce.revoke": ["admin", "superadmin"],
+  "analytics.view": ["admin", "superadmin"],
+  "wallet.view": ["admin", "superadmin"],
+  "withdrawal.act": ["admin", "superadmin"],
+  "security.view": ["admin", "superadmin"],
+  "security.revoke_sessions": ["admin", "superadmin"],
   "audit.view_all": ["admin", "superadmin"],
   "audit.export": ["admin", "superadmin"],
   "staff.view": ["superadmin"],
@@ -77,7 +82,7 @@ describe("permission matrix", () => {
   });
 
   it("makes every action that changes people, money or the live site need a fresh code", () => {
-    for (const permission of ["prompt.takedown", "prompt.restore", "user.ban", "user.sign_out", "commerce.revoke", "audit.export", "staff.invite", "staff.set_role", "staff.remove", "staff.disable", "staff.revoke_sessions", "staff.reissue_invite"] as Permission[]) {
+    for (const permission of ["prompt.takedown", "prompt.restore", "user.ban", "user.sign_out", "commerce.revoke", "security.revoke_sessions", "audit.export", "staff.invite", "staff.set_role", "staff.remove", "staff.disable", "staff.revoke_sessions", "staff.reissue_invite"] as Permission[]) {
       assert.equal(needsStepUp(permission), true, permission);
     }
     for (const permission of ["overview.view", "review.decide", "staff.view", "audit.view_all"] as Permission[]) {

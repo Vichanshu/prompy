@@ -10,6 +10,7 @@ import { hasFreshCode, requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { getPrompt, getTakedownVersion } from "@/lib/server/prompts";
 import { restoreAction, takedownAction } from "../../actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Confirm", referrer: "no-referrer" };
 
@@ -71,7 +72,7 @@ export default async function ConfirmPage({
             <label className="check">
               <input type="checkbox" name="confirm" value="yes" required /> I understand the effects above.
             </label>
-            <button type="submit" className="button danger" disabled={!fresh}>Take this prompt down</button>
+            <SubmitButton className="button danger" disabled={!fresh}>Take this prompt down</SubmitButton>
           </form>
         </>
       ) : null}
@@ -89,7 +90,7 @@ export default async function ConfirmPage({
             <label className="check">
               <input type="checkbox" name="confirm" value="yes" required /> List this prompt again.
             </label>
-            <button type="submit" className="button" disabled={!fresh}>Restore this prompt</button>
+            <SubmitButton disabled={!fresh}>Restore this prompt</SubmitButton>
           </form>
         </>
       ) : null}

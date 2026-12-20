@@ -271,21 +271,13 @@ async function purchasedTab(ownerId: string, type: PromptType | undefined, curso
     where: { AND: [{ buyerId: ownerId, status: "active", prompt: { type } }, keyset(cursor, "grantedAt", "id")] },
     orderBy: order(cursor, "grantedAt", "id") as unknown as Prisma.EntitlementOrderByWithRelationInput[],
     take,
-    select: { id: true, grantedAt: true, prompt: { select: { ...cardSelect, archivedByStaff: true } } },
+    select: { id: true, grantedAt: true, prompt: { select: cardSelect } },
   });
   const page = pageFromRows(rows, COLLECTION_PAGE_SIZE, cursor, "purchased", (row): Key => ({
     at: row.grantedAt,
     id: row.id,
   }));
-  // A staff takedown also closes the prompt's examples to buyers (the detail
-  // page refuses them), so such a card carries no example preview.
-  return {
-    ...page,
-    entries: page.items.map((row) => {
-      const card = serverCard(row.prompt);
-      return { kind: "card" as const, card: row.prompt.archivedByStaff ? { ...card, outputPreview: null } : card };
-    }),
-  };
+  return { ...page, entries: page.items.map((row) => ({ kind: "card" as const, card: serverCard(row.prompt) })) };
 }
 
 async function starredTab(ownerId: string, type: PromptType | undefined, cursor: CollectionCursor | null) {

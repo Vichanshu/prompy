@@ -40,7 +40,7 @@ export const cleanNote = (text: string): string | null => {
 
 export const REVIEW_ERRORS = {
   review_stale: "This was already decided or changed. The page has been reloaded.",
-  review_self: "This is your own prompt. Another reviewer has to decide it.",
+  review_self: "This is your own prompt. Another reviewer or an admin has to decide it.",
   review_not_staff: "Your account is not allowed to review.",
   review_not_found: "That version no longer exists.",
   review_note_required: "A note to the author is required.",

@@ -33,8 +33,9 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="site-shell footer-bottom">
-        {/* <span>© Prompy</span> */}
-        {/* <span>Made for useful ideas, shared well.</span> */}
+        <span>
+          © Prompy · <Link href="/privacy">Privacy</Link>
+        </span>
       </div>
       <div className="footer-designer-banner" aria-hidden="true">
         <div className="footer-banner-wordmark">

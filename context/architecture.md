@@ -8,12 +8,14 @@ where they change this picture.
 | Layer | Choice |
 | --- | --- |
 | Framework | Next.js 16 (App Router), React 19, TypeScript 5 |
-| Styling | Tailwind CSS 3 plus route-specific CSS in `prompy/styles/` |
+| Styling | Tailwind CSS 3 plus route-specific CSS in `prompy/styles/`; every colour is a token in `prompy/styles/theme.css` (light and dark, issue #121) |
 | Database | PostgreSQL on Neon, with pgvector for search embeddings |
 | ORM | Prisma 7 with `@prisma/adapter-pg`; client generated to `lib/generated/prisma` |
 | Auth | Better Auth 1.7 with the Prisma adapter and admin plugin (roles, bans) |
 | Email | Better Auth Infra, or Resend, or dev console fallback |
 | Avatars (PR #29) | DiceBear Voxel Art generated server-side; photo uploads to Cloudinary |
+| Prompt card image | The card shows the prompt's output: the image of its first saved example that has `output_image_url`. Demo phase: prompts without one show one of five demo outputs on `i.pinimg.com`, picked from a hash of the prompt id (`lib/discovery/output-image.ts`). Shown as a CSS background, so no `next/image` host setting. The app sets no page-wide content security policy; if one is added, `img-src` must allow `https://i.pinimg.com` |
+| Hub images | One free Unsplash photo per starting hub in `prompy/public/images/hub-<slug>.webp` (credits in `public/images/CREDITS.md`), chosen by the hub's `image_key`; the admin website's picture list (`HUB_IMAGES`) offers them |
 | Tests | Node's built-in runner (`node:test`), no Vitest/Jest |
 | Hosting | Vercel, deployed by a GitHub Actions workflow |
 
@@ -37,6 +39,10 @@ where they change this picture.
    │  ├─ prompt-detail/   access rules, serializer, output kinds (pure, unit tested)
    │  ├─ dashboard/       dashboard sections, links, feature flags (pure, unit tested)
    │  ├─ library/         owner list scopes, stages, cursors, readiness (pure)
+   │  ├─ payments/        provider-neutral payments: types, `PaymentProvider` interface, policy,
+   │  │                   fees, config, registry; `providers/<name>/` holds one gateway (pure + tested)
+   │  ├─ checkout/        browser-side checkout helpers (no gateway names)
+   │  ├─ theme/           light/dark theme rules and the start-up script (pure, unit tested)
    │  ├─ catalog.ts       legacy sample catalog (still used by a few pages; seed source)
    │  └─ db.ts            lazy server-only Prisma client
    ├─ prisma/             schema.prisma, migrations/, README.md
@@ -45,6 +51,32 @@ where they change this picture.
    ├─ docs/               authentication, backend-contract, taxonomy-admin
    └─ proxy.ts            site-wide sign-in gate
 ```
+
+## Light and dark theme (issue #121)
+
+- **Tokens.** `prompy/styles/theme.css` holds every colour as a CSS custom
+  property: a light block (`:root`, the original palette) and a dark block
+  (`:root[data-theme="dark"]`, the "night field" palette). The other
+  stylesheets and components use only these tokens; a unit test
+  (`tests/unit/theme.test.ts`) fails on a hard-coded colour and checks
+  WCAG AA contrast for the main text pairs in both themes. Panels that are
+  dark in both themes (footer, code output) and text on photos have tokens
+  defined once.
+- **One shared context.** `components/providers/theme-provider.tsx` wraps the
+  whole app in the root layout. `useTheme()` gives `theme`, `setTheme` and
+  `toggleTheme`; the theme itself is the `data-theme` attribute on `<html>`,
+  which all CSS follows. The landing page's contour canvas re-reads the
+  colours when the theme changes. Tailwind has `paper`, `ink` and `surface`
+  colours backed by the tokens.
+- **No flash.** `lib/theme/theme.ts` builds a small inline script that runs in
+  `<head>` before paint: the saved choice (`localStorage` key `prompy-theme`)
+  or else the device's light/dark setting. Nothing is stored on the server.
+  Other open tabs follow a change; the device setting is followed until the
+  visitor picks.
+- **Toggle.** `components/theme-toggle.tsx`, a sun/moon button in the header on
+  every page (`aria-pressed`).
+- Scope: the member app only. The admin website and emails keep their own
+  styling.
 
 ## Data model overview
 
@@ -87,14 +119,25 @@ Migrations on `main`:
 | `20261213030000_profiles_avatars_follows`, `20261213040000_follow_count_lock_order` | PR #29 (merged; both applied to production, the second on 2026-12-14 together with the search migrations) |
 | `20261214000000_hybrid_search` | Issue #9, PR #33 (applied to production 2026-12-14) |
 | `20261214010000_search_admin` | Issue #9 admin tools: embedding log, jobs view, re-index functions (applied to production 2026-12-14) |
-| `20261214020000_search_review_fixes` | PR #33 review: `pg_temp` last in SECURITY DEFINER search functions, hub row lock in `prompy_search_refresh` (test branch; production awaits approval) |
-| `20261214030000_star_rules` | Issue #10: `star_guard` trigger, deadlock-safe per-statement star counts, star rows immutable (Neon test branch `starred-prompts`; production awaits approval and must come after `20261214020000`) |
+| `20261214020000_search_review_fixes` | PR #33 review: `pg_temp` last in SECURITY DEFINER search functions, hub row lock in `prompy_search_refresh` (applied to production 2026-12-14) |
+| `20261214030000_star_rules` | Issue #10: `star_guard` trigger, deadlock-safe per-statement star counts, star rows immutable (applied to production 2026-12-14, after a Neon backup branch) |
 | `20261215010000_admin_database_role` | Issue #41: role `prompy_admin_site`, admin views (users, login methods, sessions, prompts, orders, payments, refunds, webhooks), `prompy_admin_read_revision_body`, grants (applied to production 2026-12-15, tested first on a Neon test branch) |
 | `20261215020000_admin_database_role_review_fixes` | Issue #41 PR review: `refunded_minor` counts processed refunds only (+ `pending_refund_minor`), audited admin-only wrappers for the two search functions, audit-boundary note on the body read (applied to production 2026-12-15 after `20261215010000`; tested on Neon test branch `admin-database-role`) |
 | `20261217010000_admin_reports_queue` | Issue #53 (applied to production 2026-12-17): views `admin_report_queue`, `admin_report_detail`, `admin_content_matches` (select-only for `prompy_admin_site`) and audited `SECURITY DEFINER` functions `prompy_admin_resolve_report` (reviewer and admin; stale, own-prompt and note rules in SQL) and `prompy_admin_bulk_dismiss_reporter` (admin; up to 50 ids); helper `prompy_admin_report_note`; no write grant on `report` |
 | `20261217030000_report_rules` | Issue #17: `report_guard` trigger (requires reporter, initial `open` state, details >= 10 chars, non-owner, publicly listed or entitled buyer on owner-archived paid prompt of non-banned creator) and `report_prompt_immutable` (pending Neon test branch & production approval) |
 | `20261217020000_admin_test_records` | Issue #54 (applied to production 2026-12-17): append-only `revision_test` trigger, views `admin_revision_tests` and `admin_revision_labels`, audited `prompy_admin_record_test` |
 | `20261217050000_admin_test_records_bound` | Issue #54 review fixes (applied to production 2026-12-18): records carry `submission_at`, labels count only the current submission, `prompy_admin_record_test` takes the submission time and merges a double submit |
+| `20261217060000_admin_orders` | Issue #55 (applied to production 2026-12-18): view `admin_order_webhooks`, three columns appended to `admin_order_overview`, audited `prompy_admin_revoke_entitlement` (admin only, reason chargeback, fraud or staff, stale and own-purchase refusals); no new write grant |
+| `20261218010000_admin_security` | Issue #57 (applied to production 2026-12-19): views `admin_staff_sessions`, `admin_security_changes`, `admin_signin_daily`, function `prompy_admin_signin_attention` (admin-checked, returns addresses), and `prompy_admin_revoke_staff_sessions` replaced to follow the staff hierarchy (admin: reviewers; superadmin: admins; never the superadmin or yourself). No table changes, no new write grant |
+| `20261219010000_admin_security_fixes` | Issue #57 review fixes (applied to production 2026-12-19): `prompy_admin_revoke_staff_sessions` now also requires the target to still hold the reviewer or admin role (a removed person keeps a login row, so a revoke that raced with the removal succeeded and audited a wrong role). Same signature and privileges, no table or grant changes |
+| `20261219020000_admin_self_review` | Admins are reviewers too, and only admins act on their own prompts (applied to production 2026-12-19): helper `prompy_staff_may_decide_own`, the self check of `prompy_review_check_reviewer`, `prompy_admin_resolve_report` and `prompy_admin_record_test` made role-aware, `prompy_admin_bulk_dismiss_reporter` no longer skips the actor's own prompts, and the trigger `audit_log_mark_own` that adds `ownPrompt` to the audit entry. Same signatures and grants, no table changes |
+| `20261219030000_admin_self_review_fixes` | Review fix for the row above (applied to production 2026-12-19): `prompy_admin_bulk_dismiss_reporter` marks its batch audit entry `ownPrompt` when a report it actually dismissed is about the acting admin's own prompt (the trigger cannot, the entry has no promptId). Same signature and grants |
+| `20261219050000_admin_star_daily` | Issue #98 (applied to production 2026-12-19): view `admin_star_daily` |
+| `20261219070000_order_environment` | Issue #97 (applied to production 2026-12-19): `environment` (`sandbox` or `live`, default `sandbox`, fixed by a trigger) on `purchase_order` and `wallet_topup`; `admin_order_overview` gains the column; `orders_paid` in `admin_user_overview` counts live orders only |
+| `20261219080000_analytics_events` | Issue #99 (applied to production 2026-12-19): tables `analytics_event`, `analytics_member_day`, `analytics_signup_source`, `analytics_daily`, `analytics_salt`, `analytics_status`; views `admin_analytics_daily` and `admin_analytics_status` |
+| `20261220010000_analytics_first_week_copy` | Issue #103 (applied to production 2026-12-19): `copied_in_first_week` on `analytics_signup_source` |
+| `20261221000000_admin_analytics_today` | Issue #105 (applied to production 2026-12-20): view `admin_analytics_today`, one row of counts for the current UTC day |
+| `20261222000000_hub_photos` | Hub photos (data only, **not yet applied to production**): the eight starting hubs move from the shared artwork to their own `hub-<slug>.webp`, only where the seed's picture is still set |
 | `20261217040000_admin_reports_queue_fixes` | Issue #53 review fixes (applied to production 2026-12-17): bulk dismiss leaves out the acting admin's own prompts; `admin_content_matches` returns one row per other prompt with its newest matching title |
 
 ## Authentication and access
@@ -215,6 +258,68 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
 - `/checkout/:slug` reads the database (public fields only), sends owners and
   buyers back to the prompt, and still collects no payment until issue 15.
 
+## Payments (issue #15)
+
+- **Layers.** `lib/payments/` is pure and provider-neutral (types, policy, fees,
+  config, IP allowlist, registry). `lib/payments/providers/cashfree/` is the only
+  place that knows Cashfree: `client.ts` (the only import of `cashfree-pg`),
+  `signature.ts`, `events.ts`, `money.ts`, `config.ts`, `index.ts`. Services live in
+  `lib/server/payments/` (`record`, `webhook`, `confirm`,
+  `transaction`). Browser side: `components/checkout/` with one launcher file per
+  gateway under `launchers/`. To change gateway: add a provider folder, one
+  registry line, one launcher, set `PAYMENT_PROVIDER`.
+- **Routes.** `GET /api/me/checkout/:orderId` and `POST .../confirm` (signed-in
+  buyer, own order only; for orders from before the wallet), `POST
+  /api/webhooks/:provider` (no sign-in; the signature is the gate; `proxy.ts`
+  exempts `/api/webhooks/`). Pages: `/checkout/:slug` (buy from the wallet, or
+  add money; an honest notice when payments are not configured) and
+  `/checkout/order/:orderId` (return page for old orders).
+- **Flow.** Money enters only as a wallet top-up; a prompt is bought from the
+  wallet in one transaction (see Wallet). A gateway payment is applied only by
+  `recordPayment` (verified webhook or confirm, which asks the provider): it
+  checks provider, currency and exact amount, then credits a top-up or, for an
+  old order, marks it paid and grants access. Webhook events are stored once
+  (`payment_webhook_event`, unique per provider and event id) and handled once.
+- **Migration** `20261217000000_payment_gateway` (see `prompy/prisma/README.md`):
+  per-provider uniqueness, the fee columns, payment guards. Applied to a Neon test
+  branch; production is applied only with the owner's approval.
+- **Review follow-ups (PR 75).** Migration `20261217010000_order_dispute_lost` adds
+  `purchase_order.dispute_lost_at`: a lost dispute is kept on the order even when
+  it arrives before the payment, and a later capture is recorded as paid but never
+  grants access (audited as `payment.captured_after_dispute`). Checkout replaces an
+  out-of-date open order only after the provider confirms the old one is closed
+  (`PaymentProvider.closeOrder`; Cashfree terminate, then read back); if it cannot
+  be confirmed, nothing is replaced. The return page also asks the provider about
+  cancelled or expired orders, because a late payment is honoured.
+- **Test and live orders (issue #97).** `environment` on `purchase_order` and
+  `wallet_topup` is set by the server from the provider's keys (`storedEnvironment` in
+  `lib/payments/registry.ts`) and never changes. Only `live` orders count as revenue, paid
+  orders or buyers on the admin website; test orders are labelled and can be filtered.
+  **Before going live, clear wallet balances that came from sandbox top-ups:** a wallet
+  does not know which of its money was test money, so it could buy a prompt as a live order
+  and become a creator's withdrawable earnings.
+- **Environment cutover rule.** Orders and top-ups store which environment they came from,
+  but the app holds one set of keys. Switch `CASHFREE_ENV` or the account keys only on a
+  database where no payment session was ever issued. Otherwise the old account's
+  webhook and API path must be kept until every open session is closed or
+  reconciled, and afterwards for later disputes on recorded payments, because
+  anything signed with the old secret fails verification.
+- **Rollback rule.** Once payment sessions have been issued, do not roll the app back
+  to a version without the webhook, confirm and dispute handlers. To stop new sales,
+  keep this version deployed and remove the pay path (or close checkout), so
+  callbacks are still handled.
+- **Dashboard.** `FEATURE_LIVE.purchases` is true; Purchases lists the buyer's
+  active entitlements.
+- **Confirmed in the Cashfree sandbox (2026-12-16):** the signature scheme
+  (timestamp + body, no separator); order creation requires `customer_details`
+  with a customer id and phone, so we send our buyer id and a placeholder phone
+  and no email or name; a real payment recorded a paid order, one grant and the
+  20% fee split; a failed payment left the prompt locked. **Still open:** the
+  dispute status names (no dispute seen yet) and whether production needs a real
+  phone number.
+- **Migration status:** `20261217000000_payment_gateway` is applied to the main
+  Neon branch (owner approved 2026-12-16; no real orders existed).
+
 ## Prompt reporting (issue #17)
 
 - `POST /api/me/reports` (`app/api/me/reports/route.ts`) through `withAuth`; logic
@@ -234,6 +339,51 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   with the report row. Users see only whether they already have an open report
   on a listing (`viewer.hasOpenReport`), never report details or resolution notes.
 - The staff moderation queue and resolution workflow live on `prompy_admin/` (issue #53, PR 79).
+
+## Wallet (issues #92, #85)
+
+- Tables `wallet` (two balances: `spend_minor`, never withdrawable, and
+  `earnings_minor`) and append-only `wallet_entry` (signed paise, kind,
+  reference, unique idempotency key). Migration `20261219000000_wallet_ledger`.
+- The database keeps balances: only inserting an entry moves them; direct
+  balance updates and entry edits or deletes are refused; only a `chargeback`
+  may go below zero; each kind is tied to its balance and direction.
+- `lib/wallet/rules.ts` (pure) and `lib/server/wallet/ledger.ts` (`applyEntry`
+  in the caller's transaction, `getBalances`) are the only write path.
+- **Top-up (#86).** Table `wallet_topup` (migration `20261219010000_wallet_topup`);
+  its id is the order id sent to the gateway. Routes
+  `/api/me/wallet/topups[/<id>[/confirm]]`, pages `/wallet` and
+  `/wallet/topup/<id>`. The same webhook and `recordPayment` credit `spend` once;
+  a lost dispute adds a `chargeback` entry. Limits: ₹10 to ₹50,000, 5 a minute,
+  20 a day, and at most ₹1,00,000 of added money in a wallet, counting
+  payments still open (`lib/wallet/topup.ts`). An unpaid top-up counts until the
+  provider settles it; a start that failed is removed at once.
+- Both wallet migrations are applied to the main Neon branch (2026-12-19, owner
+  approved). PRs are stacked and merge in order: 75, 94, 95.
+- **Buying (#87).** `POST /api/me/wallet/purchases` (`{promptId, priceMinor}`),
+  `lib/server/wallet/purchase.ts`: one transaction debits the buyer (added money
+  first, then earnings), credits the creator, records a paid order with provider
+  `wallet` and a `wallet` payment, and grants access. The direct gateway purchase
+  (`POST /api/me/checkout`, `payments/checkout.ts`) is removed; its status,
+  confirm and webhook handlers stay for old orders.
+- **Paid-listing limit (#88).** `lib/publishing/eligibility.ts` (rule) and
+  `lib/server/paid-eligibility.ts` (counts): 50 stars from others on public
+  prompts, or 5 approved public free prompts (`PAID_MIN_STARS`,
+  `PAID_MIN_PROMPTS`). Checked when a price is first set and at submission; a
+  prompt already sold as paid can still be updated.
+- **Payout details (#89).** `payout_detail`: one row per creator, sealed with
+  the app's `PAYOUT_PUBLIC_KEY` (AES-256-GCM key wrapped by RSA-OAEP, owner id
+  bound in) plus a masked summary. The app cannot read it back; only the admin
+  website has `PAYOUT_PRIVATE_KEY`. `PUT /api/me/wallet/payout-details`: needs
+  earnings for a first save, a sign-in under an hour old, 5 saves a day.
+- **Withdrawals (#90).** `withdrawal`; `POST /api/me/wallet/withdrawals` holds the
+  amount with a `withdrawal_hold` entry. Minimum Rs 100, sales wait 7 days, debt
+  from reversed payments is subtracted, one open request, 48 hours after details
+  are replaced.
+- **Admin (#93).** `/withdrawals` (queue, request, payout details),
+  `/users/:id/wallet`, `/orders/topups`, eligibility on the user page. Staff act
+  through `prompy_admin_approve_|reject_|pay_withdrawal` and
+  `prompy_admin_reveal_payout`, all audited.
 
 ## Admin website (separate)
 
@@ -268,6 +418,38 @@ role (#41), so do not attach a public domain before #42 and #43 land.
   (gitignored) and generates the Prisma client into `prompy_admin/lib/generated`.
   The package has no migrate scripts: schema changes come only from `prompy/`.
 - Commands (run in `prompy_admin/`): `npm run dev`, `typecheck`, `test`, `build`.
+- `docs/runbooks.md` and `docs/launch-checklist.md` (issue #58): the owner's runbooks (first
+  superadmin, invites, rotating secrets, signing everyone out, Neon restore, a compromised account)
+  and the launch checklist with its sign-off. `npm run check:headers -- <https address>` checks the
+  security headers, CSP and robots on a running site (read only).
+- Loading feedback: `app/(admin)/loading.tsx` (inside the page frame), a spinner on sidebar links
+  (`useLinkStatus`), `components/submit-button.tsx` (disables and spins while sending; use it for every
+  submit button) and `components/filter-form.tsx` (filters stay on the page). A test fails on a plain
+  submit button or a `method="get"` form in a page.
+
+- **Analytics (issue #98).** `/analytics` (admins and the superadmin) counts sign-ups, publishing, review
+  results and stars from existing records on each load: no tracking yet. `lib/analytics/range.ts`
+  (7, 30, 90 or custom UTC days, up to 366, with the period before), `lib/analytics/definitions.ts`
+  (what each number means), `lib/server/analytics.ts` (queries; `load` turns a failed section into an
+  error message, never a zero) and `components/analytics/` (range picker, trend chart, metric tile,
+  not-available and failed states) are shared by the later analytics pages. Stars come from the view
+  `admin_star_daily` (migration `20261219050000_admin_star_daily`).
+- **Event collection (issues #99, #100), off by default.** `prompy/lib/analytics/catalog.ts` is the one list
+  of events and fields; `prompy/docs/analytics.md` explains it. `POST /api/events` (open to signed-out
+  visitors, always 204) runs `lib/server/analytics/collect.ts`; `record.ts` holds the rules it shares with
+  the events the server sees itself, and `store.ts` the keys and writes.
+- **Who sends events (issues #101, #102).** In the browser, `components/analytics/` and `lib/analytics/visit.ts`
+  (page views, searches) and the copy button; the root layout loads the sender only while collection is on.
+  On the server, `recordEvent` after a star, sign-in, submission or private-library change, and
+  `recordSignupSource` when an account is created. Both run after the answer and swallow failures.
+- **Test or live orders.** An app version from before the `environment` column saves orders as tests. Once
+  payments are live, do not roll back past it, or real sales drop out of revenue.
+- **Daily analytics job (issue #103).** `GET /api/internal/analytics-daily`, Vercel Cron at 02:00 UTC with
+  `CRON_SECRET`, recorded in `cron_run` as `analytics-daily`. `lib/server/analytics/daily.ts` builds each day's
+  totals into `analytics_daily`, catches up on missed days, and deletes raw events after 30 days, member days
+  after 400 and each salt the next night.
+- Bars and charts are SVG (`components/bar.tsx`, `trend-chart.tsx`): sizes are attributes, because the
+  CSP drops an inline `style` when a page first loads. A test fails on `style={` in a page or component.
 
 ## Deploys
 
@@ -326,10 +508,18 @@ Template: `prompy/.env.example`.
 | `RESEND_API_KEY`, `EMAIL_FROM` | Alternative email delivery |
 | `AUTH_RATE_LIMIT` | Set to `off` only for local load testing |
 | `SHOW_SAMPLE_CONTENT` | Show seeded samples (default on in dev, off in production) |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Avatar uploads (PR #29); never `NEXT_PUBLIC_` |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Avatar uploads (PR #29); never `NEXT_PUBLIC_`. The key needs a Cloudinary role that can create and delete media; without it uploads fail with "The photo could not be uploaded" |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` | Workers AI embeddings for hybrid search (issue #9, free plan); without both, search is keyword-only and says so |
 | `SEARCH_SEMANTIC` | Optional; `off` forces keyword-only search |
-| `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` (daily, `prompy/vercel.json`). Each run of that route (and of `npm run search:index`) is recorded in `cron_run` (issue #51); recording never fails the run |
+| `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` and `/api/internal/analytics-daily` (daily, `prompy/vercel.json`). Each run of that route (and of `npm run search:index`) is recorded in `cron_run` (issue #51); recording never fails the run |
+| `PAYMENT_PROVIDER` | Gateway folder name (`cashfree`); unset keeps purchases closed |
+| `PLATFORM_FEE_BPS` | Platform fee in basis points, 0 to 5000 (default 2000); a bad value turns payments off |
+| `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` | Cashfree keys; server only, never `NEXT_PUBLIC_`; sandbox keys outside production |
+| `CASHFREE_ENV` | `sandbox` (default) or `production`; production only on a production deployment |
+| `PAYMENT_WEBHOOK_ALLOWED_IPS` | Optional comma-separated IP allowlist for the webhook route |
+| `ANALYTICS_ENABLED` | `on` collects analytics events, on the Vercel production deployment only; unset keeps it off. Do not set before #103 and #108 are done |
+| `PRIVACY_CONTACT_EMAIL` | Shared contact address shown on `/privacy`; unset shows that one will be added |
+| `ANALYTICS_ALLOW_LOCAL` | `on` allows collection outside Vercel, for tests with a test database; ignored on Vercel |
 | `SEARCH_ADMIN_SECRET` | Secret the admin website's server sends (POST) to the same route to run queued embeddings now; optional |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Actions secrets for the deploy workflow |
 | `VERCEL_ADMIN_PROJECT_ID`, `VERCEL_ADMIN_TOKEN` | GitHub Actions secrets: the admin website's Vercel project and its own Vercel token (issue #40). The admin job never uses `VERCEL_TOKEN`; `VERCEL_ORG_ID` is shared |
@@ -365,3 +555,10 @@ their auth origin.
 
 On the owner's Windows machine Node is installed with fnm and may not be on PATH
 in non-interactive shells.
+
+## Payment check (issue #56)
+
+- `lib/server/wallet/settle.ts` asks the provider about unpaid top-ups: on
+  `/wallet`, before refusing a top-up for lack of room, and daily from
+  `GET /api/internal/payment-check` (Vercel Cron 01:00 UTC, `CRON_SECRET`).
+- Admin website: `/orders/webhooks` lists `admin_webhook_log` (summary only).

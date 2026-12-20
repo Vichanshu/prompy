@@ -73,7 +73,7 @@ export type UserParts = {
   following: { handle: string | null; name: string | null; at: Date }[];
   prompts: { slug: string; title: string | null; status: string; staffTakedown: boolean; access: string; stars: number; createdAt: Date }[];
   promptCounts: { status: string; count: number }[];
-  orders: { orderId: string; promptSlug: string; amountMinor: number; currency: string; status: string; paidAt: Date | null; createdAt: Date; entitlementStatus: string | null }[];
+  orders: { orderId: string; promptSlug: string; amountMinor: number; currency: string; status: string; paidAt: Date | null; createdAt: Date; entitlementStatus: string | null; test: boolean }[];
   reportsFiled: number; reportsAgainst: number; activeEntitlements: number;
 };
 
@@ -96,8 +96,8 @@ export async function getUserParts(userId: string): Promise<UserParts> {
     db.$queryRaw<{ status: string; archived_by_staff: boolean; n: number }[]>`
       SELECT "status"::text AS "status", "archived_by_staff", count(*)::integer AS "n"
         FROM "admin_prompt_overview" WHERE "owner_id" = ${userId} GROUP BY 1, 2`,
-    db.$queryRaw<{ order_id: string; prompt_slug: string; amount_minor: number; currency: string; status: string; paid_at: Date | null; created_at: Date; entitlement_status: string | null }[]>`
-      SELECT "order_id", "prompt_slug", "amount_minor", "currency", "status"::text AS "status", "paid_at", "created_at", "entitlement_status"::text AS "entitlement_status"
+    db.$queryRaw<{ order_id: string; prompt_slug: string; amount_minor: number; currency: string; status: string; paid_at: Date | null; created_at: Date; entitlement_status: string | null; environment: string }[]>`
+      SELECT "order_id", "prompt_slug", "amount_minor", "currency", "status"::text AS "status", "paid_at", "created_at", "entitlement_status"::text AS "entitlement_status", "environment"
         FROM "admin_order_overview" WHERE "buyer_id" = ${userId} ORDER BY "created_at" DESC LIMIT ${LIST_CAP}`,
     db.$queryRaw<{ reports_filed: number; reports_against: number; active_entitlements: number }[]>`
       SELECT "reports_filed", "reports_against", "active_entitlements" FROM "admin_user_activity" WHERE "user_id" = ${userId}`,
@@ -109,7 +109,7 @@ export async function getUserParts(userId: string): Promise<UserParts> {
     following: following.map((r) => ({ handle: r.followee_handle, name: r.followee_name, at: r.created_at })),
     prompts: prompts.map((r) => ({ slug: r.slug, title: r.title, status: r.status, staffTakedown: r.archived_by_staff, access: r.access, stars: r.star_count, createdAt: r.created_at })),
     promptCounts: counts.map((r) => ({ status: r.archived_by_staff && r.status === "archived" ? "staff_takedown" : r.status, count: r.n })),
-    orders: orders.map((r) => ({ orderId: r.order_id, promptSlug: r.prompt_slug, amountMinor: r.amount_minor, currency: r.currency, status: r.status, paidAt: r.paid_at, createdAt: r.created_at, entitlementStatus: r.entitlement_status })),
+    orders: orders.map((r) => ({ orderId: r.order_id, promptSlug: r.prompt_slug, amountMinor: r.amount_minor, currency: r.currency, status: r.status, paidAt: r.paid_at, createdAt: r.created_at, entitlementStatus: r.entitlement_status, test: r.environment !== "live" })),
     reportsFiled: activity[0]?.reports_filed ?? 0, reportsAgainst: activity[0]?.reports_against ?? 0, activeEntitlements: activity[0]?.active_entitlements ?? 0,
   };
 }

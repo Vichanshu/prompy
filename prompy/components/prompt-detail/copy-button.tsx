@@ -2,6 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { track } from "@/lib/analytics/client";
+import type { PromptDetail } from "@/lib/prompt-detail/types";
+
+/** What a copy counts as: a listed prompt by id, the owner's own unlisted prompt without one, or nothing. */
+export type CopyTarget = { promptId: string; part: "main" | "variant" | "example" } | "library" | null;
+
+export function copyTarget(detail: PromptDetail, part: "main" | "variant" | "example"): CopyTarget {
+  if (detail.status === "published" && detail.visibility === "public") return { promptId: detail.id, part };
+  return detail.viewer.isOwner ? "library" : null;
+}
 
 /** Copies text the server already decided this viewer may read. */
 export function CopyButton({
@@ -9,6 +19,7 @@ export function CopyButton({
   label = "Copy prompt",
   what = "Prompt",
   compact = false,
+  target = null,
 }: {
   text: string;
   label?: string;
@@ -16,6 +27,7 @@ export function CopyButton({
   what?: string;
   /** A small button for secondary blocks such as the sample input. */
   compact?: boolean;
+  target?: CopyTarget;
 }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
 
@@ -29,6 +41,10 @@ export function CopyButton({
     try {
       await navigator.clipboard.writeText(text);
       setState("copied");
+      // A second click while it still says "Copied" is the same copy.
+      if (state === "copied" || !target) return;
+      if (target === "library") track("library_action", { action: "copied" });
+      else track("prompt_copied", target);
     } catch {
       setState("failed");
     }

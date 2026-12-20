@@ -388,6 +388,14 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - Fixed the CodeRabbit comments: the preview-copy check runs only for paid drafts and skips an oversized body; one visibility reading decides both who may see a listing and which version they see; a revoked entitlement must carry a reason; an order's buyer may be cleared only when the account is deleted.
 - The #41 admin test fixture now pays an order through a captured payment, because the database refuses an order inserted as `paid`.
 - Owner approved the production migration. Neon's snapshot and branch limits were both full, so no backup branch was made; production had no orders, payments or entitlements, and the restore point is 2026-12-16 02:14 UTC (Neon point-in-time restore). `20261216000000_entitlement_rules` was applied with `prisma migrate deploy`; drift is empty.
+
+## 2026-12-16: Payment gateway integration plan and build (issue #15)
+
+- Owner asked for the plan first, with clean, modular, secure code, built in the local folder. Owner then chose **Cashfree** instead of Razorpay (test mode for now) and asked for a design where the gateway can be swapped; after discussing the official SDK, chose to use it (`cashfree-pg`, pinned) behind a provider interface. Owner approved the plan on 2026-12-16.
+- Built: provider-neutral payments layer, Cashfree adapter, checkout, verified webhook, confirm path, return page, Purchases tab live, migration `20261217000000_payment_gateway`. Applied first to a Neon test branch, then to the main branch with the owner's approval the same day.
+- Checked: typecheck, unit tests, payments and full database tests on the test branch, build, drift. A sandbox end-to-end run needs the owner's Cashfree sandbox keys in `prompy/.env.local` (never in chat).
+- Sandbox run done: a ₹600 test purchase paid, fee split 20/80 recorded, one access grant; a failed ₹900 attempt stayed locked. Cashfree needs a customer id and phone, fixed in code. Owner approved applying the migration to the main Neon branch.
+- Open (older note, mostly resolved): confirm the signature scheme, phone requirement, failed-payment error path and dispute status names in the sandbox; payouts of creator earnings are undecided.
 - With the owner's approval the #46 migration was applied to production on
   2026-12-16 after the backup branch `backup-before-admin-user-actions-2026-12-16`.
   Production already had the entitlement rules migration from #14, so `main` was
@@ -635,6 +643,43 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   both views are select-only; the role still has no access to `revision_test`; the append-only
   trigger is enabled; the role writes only the eight `admin_*` login tables. The drift check
   showed only the unrelated payment-gateway changes.
+- Issue #55 (orders, entitlements and purchase history) was planned, approved and built on branch
+  `admin-orders`: a new Orders section (list with status tabs that add up to all, filters by buyer,
+  prompt, provider order id and date; order page with payments, refunds, access and the webhook
+  events that mention the order), an admin-only revoke page with step-up, purchase history on the
+  user page, sales on the prompt page and real numbers on the overview tile. Migration
+  `20261217060000_admin_orders` was applied to production on 2026-12-18 (see below). It builds only on columns already on `main`, so it works with or without the open
+  payment gateway PR (75).
+- With the owner's approval `20261217060000_admin_orders` was applied to production on 2026-12-18
+  after the backup branch `backup-before-admin-orders-2026-12-18` (the owner chose to delete the
+  older `backup-before-admin-search-ops-2026-12-16` branch to stay under Neon's 10-branch limit).
+  Checked: `prompy_admin_revoke_entitlement` is SECURITY DEFINER with a pinned search path,
+  runnable by the admin role and not PUBLIC; `admin_order_overview` and `admin_order_webhooks`
+  keep their security barrier and are select-only for the role; the role has no access to
+  `purchase_order`, `payment`, `refund`, `entitlement` or `payment_webhook_event` and writes only
+  the eight `admin_*` login tables. The drift check showed only the unrelated payment-gateway
+  changes.
+- CodeRabbit review of PR 81 (two comments, both valid) was fixed: the overview's paid tile now
+  links to the paid list with a `paidFrom` filter that uses the same `paid_at` boundary, and the
+  Orders date filters drop year 0 (PostgreSQL has no year zero, so the page would have thrown). No
+  database change.
+- Issue #57 (security signals and staff sign-in monitoring) was planned and approved with one
+  change from the owner: admins sign out reviewers, only the superadmin signs out admins (and the
+  owner described the wider hierarchy: admins control users and reviewers, the superadmin controls
+  admins; role and permission changes by admins are a later, separate change). Built on branch
+  `admin-security`: a Security page, the revoke hierarchy, signals computed from real rows, a
+  lockout email alert, and the 180-day purge of sign-in records wired into the daily job.
+  Migration `20261218010000_admin_security` was applied to production on 2026-12-19 (see below).
+- With the owner's approval `20261218010000_admin_security` was applied to production on 2026-12-19
+  after the backup branch `backup-before-admin-security-2026-12-19` (the owner chose to delete the
+  older `backup-before-admin-prompt-directory-2026-12-16` branch to stay under Neon's 10-branch
+  limit). Checked: `prompy_admin_signin_attention` and the replaced
+  `prompy_admin_revoke_staff_sessions` are SECURITY DEFINER with a pinned search path, runnable by
+  the admin role and not PUBLIC, and the revoke function now holds the admin-versus-superadmin
+  rule; the owner-only purge function is not runnable by the role or PUBLIC; the three new views
+  keep their security barrier, are select-only, and have no token, entry data, password or
+  identifier hash column; the role still writes only the eight `admin_*` login tables. The drift
+  check showed only the unrelated payment-gateway changes.
 
 ## 2026-12-16 (issue #13, responsive design, accessibility & UI polish)
 
@@ -660,3 +705,134 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - 2026-12-17: Added copy buttons for sample input and example output.
 - 2026-12-17: Consistency pass: creator Preview and website notes use MarkdownView; Copy output only on text examples.
 - 2026-12-18: Fixed the valid CodeRabbit comments on PR #82 (no-JS fallbacks, loader label, draft-switch dialog and autosave, checklist and copy announcements, header ArrowUp, live reduced motion, hero height, table parsing, card preview kind and staff-takedown rule). `decisions.md` and `roadmap.md` updated.
+
+## 2026-12-19: Wallet plan
+
+- Owner changed the plan: a wallet that users top up and buy with; only sales earnings can be withdrawn; paid listings limited to eligible creators; payout details taken at first withdrawal; withdrawals paid by hand (no gateway split or payouts). Owner approved the plan (issue #92) and the PR 75 follow-up migration was applied to the main Neon branch.
+- Started the wallet ledger (issue #85).
+- Built wallet top-up (issue #86): a wallet page, top-up through the gateway, credit once, reversal on a lost dispute. Top-up limits ₹10 to ₹50,000.
+- Owner asked for the admin website side of withdrawals: added issue #93 and admin sections on issues #86 to #90. Then asked for `context/` to be audited for both apps; wallet rules, product spec, admin plan and migration notes were added.
+- A second CodeRabbit round on PR 75 was fixed (expired-order finality, checkout races, access from another order, cutover and rollback rules).
+- With the owner's approval, the wallet ledger and top-up migrations were applied to the main Neon branch. Open pull requests: 75, 94 (ledger), 95 (top-up), to merge in that order.
+- The owner saw no wallet screen before top-up existed; the wallet page is on the `wallet-topup` branch and buying from it comes with issue #87.
+- Owner merged PRs 75 and 94 and said to continue. Built buying with the wallet (issue #87).
+- Issue #58 (security review and launch checklist) was planned and approved, with one addition from
+  the owner: the admin site gave no sign that a click did anything, so loading screens and pressed
+  button feedback were added (a loading screen inside the page frame, a spinner on sidebar links,
+  submit buttons that disable and spin, filters that stay on the page). Built on branch
+  `admin-launch-review` from `main`: the review as tests, a header-check script, the runbooks and the
+  checklist. No migration. The live domain does not exist yet, so the header check on it and the
+  owner items stay open in the checklist.
+- CodeRabbit's review of PR 84 (#57) was checked and its seven comments fixed on branch
+  `admin-security-fixes`: the Security page text, the alert cooldown and its concurrency, banned
+  admins as alert recipients, the address-cluster cutoff, the overview burst tile and the revoke
+  function's target role. The last one is a new migration `20261219010000_admin_security_fixes`,
+  applied to production on 2026-12-19 (see below).
+- With the owner's approval `20261219010000_admin_security_fixes` was applied to production on
+  2026-12-19 after the backup branch `backup-before-admin-security-fixes-2026-12-19` (the owner
+  chose to delete `backup-before-admin-reports-queue-2026-12-17` to stay under Neon's 10-branch
+  limit). Checked: `prompy_admin_revoke_staff_sessions` is still SECURITY DEFINER with a pinned
+  search path, runnable by the admin role and not PUBLIC, and now requires a current reviewer or
+  admin role; the role still runs the same 35 definer functions and writes only the eight `admin_*`
+  login tables. The drift check shows only the `wallet_topup` table from another branch's migration,
+  which this branch does not contain.
+- CodeRabbit reviewed PR 95; fixed closed-order rechecks, provider re-confirmation, lock key spelling, second-capture flagging, the wallet limit, test env loading and the cutover rule.
+- Design change from the owner: every admin is also a reviewer, and admins (and, as recommended, the
+  superadmin) may review their own prompts while a reviewer may not; reports about their own prompts
+  must also be visible to admins and the superadmin. Built on branch `admin-reviewer-self-review`:
+  migration `20261219020000_admin_self_review` (applied to production 2026-12-19, see below), role
+  helper `mayActOnOwn`, pages and messages made role-aware, the `ownPrompt` audit mark and badge,
+  role labels. Owner's answers to the plan questions: proceed with the recommended answers.
+- With the owner's approval `20261219020000_admin_self_review` was applied to production on
+  2026-12-19 after the backup branch `backup-before-admin-self-review-2026-12-19` (the owner chose to
+  delete `backup-before-test-records-bound-2026-12-18` to stay under Neon's 10-branch limit). Checked:
+  the helper and the replaced functions keep their pinned search path and grants (the admin role runs
+  the same 35 definer functions, PUBLIC runs none of the new ones), the append-only trigger and the new
+  `audit_log_mark_own` trigger are both enabled on `audit_log`, and the role still writes only the
+  eight `admin_*` login tables. The drift check shows only the `wallet_topup` table from another
+  branch's migration, which this branch does not contain.
+- CodeRabbit's one comment on PR 112 (bulk dismiss left no `ownPrompt` mark) was fixed with the new
+  migration `20261219030000_admin_self_review_fixes`, applied to production on 2026-12-19 (see below). The merge conflict with `main` was in `context/` only (both sides kept).
+- With the owner's approval `20261219030000_admin_self_review_fixes` was applied to production on
+  2026-12-19 after the backup branch `backup-before-admin-self-review-fixes-2026-12-19` (the owner chose
+  to delete `backup-before-report-rules-2026-12-17` to stay under Neon's 10-branch limit). Checked:
+  the bulk dismiss function keeps its pinned search path and grants (the admin role runs it, PUBLIC does
+  not), now contains the `ownPrompt` mark, the role still runs the same 35 definer functions and writes
+  only the eight `admin_*` login tables. The drift check shows only the `wallet_topup` table from
+  another branch's migration.
+- CodeRabbit reviewed PR 109; fixed the lost-response message, how top-up reservations are released, dispute attribution for top-ups and the payments section of the architecture notes.
+- Owner merged PRs 95 and 109 and asked for the next step: built the paid-listing limit (issue #88).
+- CodeRabbit reviewed PR 113; a paid prompt keeps its exemption across editor tabs and when an update goes free and back to paid.
+- Owner merged PR 113 and asked for the next step: built encrypted payout details (issue #89).
+- Owner approved the payout migration on production and asked for issues to be batched per pull request: withdrawals and admin screens (#90, #93) joined PR 114, with CodeRabbit fixes.
+- Owner asked that admins not be restricted on their own withdrawal requests.
+- Owner asked for a loading state while a profile photo uploads and a check of avatar upload on
+  production. Built the loading state in Settings. The Cloudinary key was refused with 403 (missing
+  `create` permission); the owner fixed its role the same day. Checked after that: a real upload,
+  display, reload and removal work on a local build with a Neon test branch, and production recorded
+  a successful photo upload (later removed by its owner).
+- Fixed the second CodeRabbit review of PR 114 (dispute warning, ban and top-up flags, queue paging, kept input across the emailed code).
+- Owner approved the next plan: built the missed-payment check and the admin webhook log (issue #56).
+
+## 2026-12-19 (issue #96, first-party analytics)
+
+- Owner asked for first-party analytics kept in Prompy's own database and shown on the admin website,
+  with GitHub issues first. The audit found no tracking of any kind, and that the overview counts a
+  sandbox order as revenue (#97). Plan and sub-issues #97 to #108 were created and the owner approved them.
+- Owner confirmed that the dashboard goes in `prompy_admin/`. A separate `admin-context/` folder was
+  asked for and then dropped: admin notes stay here.
+- Built the first page (issue #98) from existing records. It needed one small view for stars per day,
+  applied to the Neon test branch `admin-database-role` only. Bars on the overview, Security and Search
+  index pages moved from inline styles to SVG. Tests that read source files now also run on Windows.
+- Owner asked to do two or more issues at a time because review limits make each round slow, so #97, #99
+  and #100 were added to PR #115. Orders and top-ups now say whether they are tests; the event catalog,
+  its tables and the collection endpoint exist but stay off. With the owner's approval all three
+  migrations were applied to production on 2026-12-19, after deleting the backup branch
+  `backup-before-admin-test-records-2026-12-17` (Neon's 10-branch limit) and making
+  `backup-before-analytics-2026-12-19`. Checked: drift is empty, the admin role reads the five views and
+  none of the `analytics_*` tables, all three orders and the one top-up are marked `sandbox`, no events.
+- Found while building #97: wallet balances from sandbox top-ups would still be spendable after payments
+  go live, so they have to be cleared first (see `architecture.md`).
+- Owner asked again for several issues at a time, so #101, #102 and #103 were added to PR #115 (still open
+  and not reviewed by CodeRabbit). The browser and server events and the daily job are built and checked in
+  a real browser against the Neon test branch; collection stays off. One more small migration,
+  `20261220010000_analytics_first_week_copy`, waits for the owner's approval on production.
+- 2026-12-20: merged `main` (payment check) into PR #115 and fixed CodeRabbit's review: old unbuilt days are
+  retried, salts go the next night, formatted phone numbers are refused, missing pages count as `other`, and the
+  database tests no longer touch rows they did not make.
+- Owner approved ("yes") and `20261220010000_analytics_first_week_copy` was applied to production, with
+  `backup-before-analytics-2026-12-19` as the backup. Drift is empty. Collection is still off.
+
+## 2026-12-19 (issue #10, production record)
+
+- Recording what the PR 36 merge missed. On 2026-12-14, with the owner's OK, a
+  Neon backup branch was taken, then `20261214020000_search_review_fixes` and
+  `20261214030000_star_rules` were applied to production (drift empty) and the
+  10 production samples were moved to the Prompy Samples profile.
+- Fixed the CodeRabbit review of PR 118 (queue rotation, time limit, refusals, dispute links); issue #56 stays open for the rest.
+- PR #115 was merged and deployed. The admin dev server now hides the Next.js dev badge, whose styles the
+  content security policy blocks, so its help text showed on the page.
+- 2026-12-20: owner said to do issues #108, #105 and #106 together in one pull request. Switching collection on still
+  waits for legal advice, approval of the `/privacy` text and a contact address.
+- 2026-12-20: owner approved applying `20261221000000_admin_analytics_today` to production; applied, drift empty.
+- 2026-12-20: fixed the CodeRabbit review of PR #120 (today's counts, retention period, conversion labels, retention
+  wording on `/privacy`, deletion runbook).
+
+## 2026-12-20 (issue #121, dark mode)
+
+- Owner asked for a light and a dark mode for the whole Prompy website, with the toggle shared by every
+  component and nothing camouflaged, planned and built in one go, with an issue and one PR for it.
+- Palette decided ("night field", see `decisions.md`), plan written into issue #121, built in one PR: colour
+  tokens in `styles/theme.css`, one `ThemeProvider`, header toggle, theme-aware landing map, contrast tests.
+- Fixed in passing: the footer's "Start exploring" button had dark text on the dark footer; it is now a light pill.
+- Light mode looks the same: a few near-identical shades were merged into one token each, and the count on an active library tab is now lighter so it stays readable.
+
+## 2026-12-20 (prompt card images)
+
+- 2026-12-20: owner asked for five Pinterest images to replace the prompt card images, allotted randomly. Owner then clarified that the card should show the prompt's output and the five images are demo outputs for now, so the card uses a real example output image when there is one and the demo output otherwise (PR #122).
+- 2026-12-20: owner asked for the hub images to be replaced with images that match each hub's topic, found on the internet. Done with free Unsplash photos stored in the repo, a data migration for the existing hubs (needs the owner's OK to apply to production), and the admin picture list updated.
+
+## 2026-12-20 (issue #13, merging main into the branch)
+
+- Owner asked for `main` (70 new commits: wallet and Cashfree payments, analytics, admin orders, withdrawals and security pages, dark mode, card and hub images) to be merged into `issue-13-responsive-accessibility`. Decisions: keep main's output images on cards and leave the #13 text preview for later; keep both the #13 header changes and main's theme toggle; keep the #13 `TerrainContour` and re-apply main's changes; move #13 colours to `theme.css` tokens; add loading screens for the routes main added. Context files merged in date order.
+- 2026-12-20: merge done. Dropped the card text preview but kept `MarkdownView` and its parser (the detail page uses them); its styles moved from `card-output.css` to `styles/markdown.css`. The footer keeps the #13 signature banner plus main's Privacy link. Every colour from the hero, story, banner, loader and new controls now comes from `theme.css` tokens (light and dark), including new `--hero-field`, `--banner-*` and `--st-*` tokens. Added loading screens for `/wallet`, `/wallet/topup/[id]`, `/checkout/order/[id]`, `/me`, `/practice/[slug]` and `/privacy`. Typecheck, unit tests (343) and build pass; database tests were not run. Not yet done: a mobile and keyboard pass over main's new wallet, payout, withdraw and privacy screens.

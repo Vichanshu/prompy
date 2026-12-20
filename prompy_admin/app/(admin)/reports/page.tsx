@@ -9,6 +9,9 @@ import { messageFor } from "@/lib/review/decision";
 import { requireStaff } from "@/lib/server/auth/staff";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { listQueue, statusCounts } from "@/lib/server/reports";
+import { SubmitButton } from "@/components/submit-button";
+import { FilterForm } from "@/components/filter-form";
+import { ownReportsScope } from "@/lib/reports/scope";
 
 export const metadata: Metadata = { title: "Reports" };
 
@@ -17,7 +20,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   if (!can(staff.role, "report.resolve")) notFound();
   const query = await searchParams;
   const filters = parseReportFilters(query);
-  const [queue, counts] = await Promise.all([listQueue(filters, staff.prompyUserId), statusCounts(filters.reason, staff.prompyUserId)]);
+  const [queue, counts] = await Promise.all([listQueue(filters, ownReportsScope(staff)), statusCounts(filters.reason, ownReportsScope(staff))]);
   const notice = messageFor(query.notice, REPORT_NOTICES);
   const error = messageFor(query.error, STAFF_ERRORS);
 
@@ -37,7 +40,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         ))}
       </nav>
 
-      <form method="get" className="filters">
+      <FilterForm>
         <input type="hidden" name="status" value={filters.status} />
         <label className="field"><span>Reason</span>
           <select name="reason" defaultValue={filters.reason ?? ""}>
@@ -45,8 +48,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             {REPORT_REASONS.map((reason) => <option key={reason} value={reason}>{REASON_LABEL[reason]}</option>)}
           </select>
         </label>
-        <button type="submit" className="button">Filter</button>
-      </form>
+        <SubmitButton pendingText="Loading…">Filter</SubmitButton>
+      </FilterForm>
 
       <div className="table-wrap">
         <table className="table">

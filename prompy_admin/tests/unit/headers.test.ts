@@ -27,9 +27,11 @@ test("production CSP is strict", () => {
 
 test("only development allows unsafe-eval and plain http", () => {
   const csp = buildCsp({ nonce: "abc", isDevelopment: true });
+  // Next.js's dev tools inject inline styles; production keeps the nonce (asserted above).
+  assert.match(csp, /style-src 'self' 'unsafe-inline'(;|$)/);
   assert.ok(csp.includes("'unsafe-eval'"));
   assert.ok(!csp.includes("upgrade-insecure-requests"));
-  assert.ok(!csp.includes("unsafe-inline"));
+  assert.doesNotMatch(csp, /script-src[^;]*unsafe-inline/);
 });
 
 test("static headers cover the issue's list", () => {

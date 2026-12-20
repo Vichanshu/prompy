@@ -44,6 +44,15 @@ export function evaluateAccess(row: AccessRow | undefined): StaffAccess | null {
   };
 }
 
+/** Every login that may be used right now, by the same rules as `loadStaffAccess` (not banned, not switched off, still staff, verified, second step on). */
+export async function loadAllStaffAccess(): Promise<StaffAccess[]> {
+  const rows = await db.$queryRaw<AccessRow[]>`
+    SELECT "admin_user_id", "prompy_user_id", "login_email", "prompy_email", "prompy_email_verified",
+           "role", "is_banned_now", "disabled_at", "two_factor_enabled"
+      FROM "admin_staff_access"`;
+  return rows.map((row) => evaluateAccess(row)).filter((access): access is StaffAccess => access !== null);
+}
+
 export async function loadStaffAccess(adminUserId: string): Promise<StaffAccess | null> {
   const rows = await db.$queryRaw<AccessRow[]>`
     SELECT "admin_user_id", "prompy_user_id", "login_email", "prompy_email", "prompy_email_verified",
