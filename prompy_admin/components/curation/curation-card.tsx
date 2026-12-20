@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { cardAction, reopenAction } from "@/app/(admin)/curation/actions";
+import { TryPrompt } from "@/components/curation/try-prompt";
 import { SubmitButton } from "@/components/submit-button";
 import {
   AI_TOOL_CHOICES, BEST_MODELS, LANGUAGE_CODES, languageLabel, LICENSES, LIMITS, STATUS_LABELS, type LicenseId,
@@ -122,6 +123,8 @@ export function CurationCard({
             </div>
           </div>
 
+          <TryPrompt />
+
           <div className="card-selects">
             <label className="field">
               <span>Hub (required to accept)</span>
@@ -200,11 +203,11 @@ export function CurationCard({
             <SubmitButton name="action" value="save" className="button secondary-button" pendingText="Saving…">
               Save changes
             </SubmitButton>
-            <SubmitButton name="action" value="rejected" className="button danger-button" pendingText="Rejecting…">
-              Reject
-            </SubmitButton>
             <SubmitButton name="action" value="second_look" className="button warn-button" pendingText="Marking…">
               Needs a second glance
+            </SubmitButton>
+            <SubmitButton name="action" value="rejected" className="button danger-button" pendingText="Rejecting…">
+              Reject
             </SubmitButton>
             <SubmitButton name="action" value="accepted" className="button accept-button" pendingText="Accepting…">
               Accept
