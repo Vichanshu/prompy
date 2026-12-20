@@ -117,7 +117,7 @@ function totalsOf(day: string): Prisma.Sql {
     accounts AS MATERIALIZED (${ACCOUNTS}),
     gaps AS (
       SELECT ev.*, CASE WHEN "at" - lag("at") OVER (PARTITION BY "visitor_key" ORDER BY "at", "id") < interval '30 minutes' THEN 0 ELSE 1 END AS "starts"
-        FROM ev),
+        FROM ev WHERE "name" <> 'server_error'),
     numbered AS (SELECT gaps.*, sum("starts") OVER (PARTITION BY "visitor_key" ORDER BY "at", "id") AS "session" FROM gaps),
     spans AS (
       SELECT "visitor_key", "session", count(*) AS "events", extract(epoch FROM max("at") - min("at")) AS "seconds"

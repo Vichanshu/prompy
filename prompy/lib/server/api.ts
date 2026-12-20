@@ -1,6 +1,7 @@
 import "server-only";
 import { auth, type AuthSession } from "@/lib/auth/server";
 import { hasPermission, type Permission } from "@/lib/auth/roles";
+import { recordApiError } from "./analytics/errors";
 import { serverEnv } from "./env";
 import { HttpError } from "./http-error";
 import { logServerError } from "./log";
@@ -72,6 +73,7 @@ export function withAuth<C>(
     } catch (error) {
       if (error instanceof HttpError) return apiError(error.status, error.message);
       logServerError("API error", error);
+      recordApiError(request);
       return apiError(500, "Something went wrong. Try again.");
     }
   };

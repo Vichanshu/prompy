@@ -19,6 +19,36 @@ export const ROUTES = [
   "other",
 ] as const;
 
+/** API route patterns, for counting server errors only. A test fails when a `withAuth` route is missing. */
+export const API_ROUTES = [
+  "/api/creators/[handle]/follow",
+  "/api/hubs",
+  "/api/me/avatar",
+  "/api/me/avatar/seed",
+  "/api/me/checkout/[orderId]",
+  "/api/me/checkout/[orderId]/confirm",
+  "/api/me/library",
+  "/api/me/profile",
+  "/api/me/prompts",
+  "/api/me/prompts/[id]",
+  "/api/me/prompts/[id]/archive",
+  "/api/me/prompts/[id]/restore",
+  "/api/me/prompts/[id]/submit",
+  "/api/me/prompts/[id]/update",
+  "/api/me/prompts/[id]/visibility",
+  "/api/me/prompts/[id]/withdraw",
+  "/api/me/reports",
+  "/api/me/stars/[promptId]",
+  "/api/me/wallet/payout-details",
+  "/api/me/wallet/purchases",
+  "/api/me/wallet/topups",
+  "/api/me/wallet/topups/[topUpId]",
+  "/api/me/wallet/topups/[topUpId]/confirm",
+  "/api/me/wallet/withdrawals",
+  "/api/prompts",
+  "/api/prompts/[slug]",
+] as const;
+
 export const DEVICES = ["mobile", "tablet", "desktop"] as const;
 export const SEARCH_PLACES = ["explore", "hub", "tag", "skills", "workflows"] as const;
 export const SEARCH_FILTERS = ["hub", "type", "access", "tags", "tool", "language", "maxPrice"] as const;
@@ -137,7 +167,7 @@ export const EVENTS = {
     version: 1,
     sources: ["server"],
     membersOnly: false,
-    fields: { route, error: one("page", "api", "action") },
+    fields: { route: { kind: "enum", values: [...ROUTES, ...API_ROUTES] }, error: one("page", "api", "action") },
   },
 } as const satisfies Record<string, EventRule>;
 
