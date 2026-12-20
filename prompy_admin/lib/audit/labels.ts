@@ -18,6 +18,7 @@ const ACTIONS: Record<string, string> = {
   "staff.revoke_sessions": "Signed a staff member out everywhere",
   "staff.bootstrap": "Created the superadmin login",
   "audit.export": "Exported the audit log",
+  "analytics.export": "Read analytics totals for a CSV",
   "entitlement.revoke": "Revoked a buyer's access to a paid prompt",
   "report.resolve": "Resolved a report",
   "report.bulk_dismiss": "Dismissed a reporter's open reports",

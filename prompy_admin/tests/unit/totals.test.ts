@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { parseRange } from "@/lib/analytics/range";
-import { breakdown, cohorts, compareNote, coverage, dailyAverage, latest, rate, series, sum, todayState, type TotalRow } from "@/lib/analytics/totals";
+import { exportCsv } from "@/lib/analytics/export";
+import { breakdown, cohorts, compareNote, coverage, dailyAverage, latest, latestDay, rate, series, sum, todayState, valueSeries, type TotalRow } from "@/lib/analytics/totals";
 
 const range = parseRange({ from: "2001-03-10", to: "2001-03-12" }, new Date());
 const row = (day: string, metric: string, total: number, dimension = "", label = ""): TotalRow => ({ day, metric, dimension, label, total });
@@ -70,5 +71,29 @@ describe("daily totals", () => {
     const statuses = [{ day: "2001-03-09", kind: "started" }, { day: "2001-03-11", kind: "incomplete" }, { day: "2001-01-01", kind: "incomplete" }];
     assert.deepEqual(coverage(rows, statuses, range, "2001-03-12"), { since: "2001-03-09", measured: 2, missing: 0, incomplete: ["2001-03-11"] });
     assert.deepEqual(coverage(rows, [], range, "2001-03-13"), { since: null, measured: 2, missing: 1, incomplete: [] });
+  });
+});
+
+describe("speed numbers and the CSV export", () => {
+  it("leaves a day without a percentile empty rather than 0", () => {
+    const speed = [row("2001-03-10", "vital_p75", 900, "lcp")];
+    assert.deepEqual(valueSeries(speed, range, "vital_p75", "lcp").map((p) => p.value), [900, null, null]);
+    assert.deepEqual(latestDay(valueSeries(speed, range, "vital_p75", "lcp")), { day: "2001-03-10", value: 900 });
+  });
+
+  it("writes empty cells for days that were not measured, 0 for measured days, and disarms formulas", () => {
+    const exported = exportCsv(
+      [row("2001-03-10", "searches", 2), row("2001-03-10", "searches", 1, "filter", "=HYPERLINK(1)")],
+      range, ["searches", "vital_p75"], new Set(["2001-03-10", "2001-03-11"]),
+    );
+    assert.deepEqual(exported.csv.trim().split("\r\n"), [
+      "day (UTC),metric,breakdown,value,total",
+      "2001-03-10,searches,,,2",
+      "2001-03-10,searches,filter,'=HYPERLINK(1),1",
+      "2001-03-11,searches,,,0",
+      "2001-03-12,searches,,,",
+      "2001-03-12,vital_p75,,,",
+    ]);
+    assert.equal(exported.rows, 5);
   });
 });

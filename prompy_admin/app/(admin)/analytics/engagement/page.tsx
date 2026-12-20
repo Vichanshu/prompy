@@ -4,17 +4,17 @@ import { Metric } from "@/components/analytics/metric";
 import { TrafficPage, type SearchParams } from "@/components/analytics/page-frame";
 import { Breakdown, CountMetric, Trend } from "@/components/analytics/traffic";
 import { DEFINITIONS } from "@/lib/analytics/definitions";
+import { SECTIONS } from "@/lib/analytics/sections";
 import { breakdown, cohorts, latest, rate, series, sum } from "@/lib/analytics/totals";
 
 export const metadata: Metadata = { title: "Engagement" };
 
-const METRICS = ["sign_ins", "signups", "active_members_1", "active_members_7", "active_members_30", "returning_members",
-  "activation_members", "activated_members", "retention_members", "retained_members"];
+const METRICS = [...SECTIONS.engagement];
 const METHOD: Record<string, string> = { email: "Email and password", google: "Google", github: "GitHub" };
 
 export default function EngagementPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <TrafficPage path="/analytics/engagement" title="Engagement" searchParams={searchParams} metrics={METRICS}>
+    <TrafficPage section="engagement" path="/analytics/engagement" title="Engagement" searchParams={searchParams} metrics={METRICS}>
       {(rows, range) => {
         const eligible = sum(series(rows, range, "activation_members"));
         const activation = rate(sum(series(rows, range, "activated_members")), eligible);

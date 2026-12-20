@@ -5,7 +5,14 @@ cookies, nothing kept in the browser. The plan and its decisions: `context/analy
 
 **Collection is off.** It runs only when `ANALYTICS_ENABLED=on` *and* the app is the Vercel production deployment.
 The owner switches it on after a privacy notice is published (issue #108). While it is off the browser sends nothing.
-`web_vital`, `client_error` and `server_error` are in the list but nothing sends them yet (issue #104).
+Page speed (`web_vital`) is sent once per number per page load, and counts for the page the tab loaded.
+
+A server error is counted once: API routes using `withAuth` count the errors they catch, and `instrumentation.ts`
+counts the rest (pages and actions). The webhook, cron and events routes have their own logs and are not counted.
+Rolling the app back to a release without this counting leaves those days showing 0 errors, not "not
+available", and lets the old daily job count server errors into session length. Switch collection off first.
+
+Uptime, timeouts, memory and database load are not seen by the app: use the Vercel and Neon dashboards.
 
 The code is the source of truth: `lib/analytics/catalog.ts`. A test fails when an event or field is missing here.
 

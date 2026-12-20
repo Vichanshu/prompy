@@ -23,6 +23,7 @@ export default async function PrivacyPage() {
       <h2>What is counted</h2>
       <ul>
         <li>Pages shown, as a pattern such as <code>/prompt/[slug]</code>, and which public prompt or hub it was.</li>
+        <li>How fast pages load, and that an error happened, by page pattern and never with its message.</li>
         <li>The website or campaign tag a visit came from, the kind of device, browser and system, and the country.</li>
         <li>For signed-in members: searches (not the words you typed), copies, stars, sign-ins, submissions and actions in your private library (not which prompt).</li>
         <li>For each account: the days it was used, where it first came from, and whether it copied someone else&apos;s prompt in its first week.</li>

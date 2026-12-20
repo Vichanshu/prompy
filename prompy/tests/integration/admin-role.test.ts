@@ -101,6 +101,7 @@ const RUNNABLE = [
   "prompy_admin_audit_user_view",
   "prompy_admin_ban_user",
   "prompy_admin_ban_version",
+  "prompy_admin_analytics_export",
   "prompy_admin_audit_export",
   "prompy_admin_audit_page",
   "prompy_admin_auth_events_page",

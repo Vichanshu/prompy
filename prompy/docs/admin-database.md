@@ -68,6 +68,7 @@ the check again after a minute.)
 | `admin_analytics_daily` | daily analytics totals: day, metric, dimension, label, total (issue #99) | the raw events, visitor and member keys |
 | `admin_analytics_status` | days collection started, stopped or is missing events (issue #99) | the salts; the role has no right on any `analytics_*` table |
 | `admin_analytics_today` | one row of counts for the current UTC day (issue #105) | any event row, key, page or prompt |
+| `prompy_admin_analytics_export` (function, admins) | daily totals for a CSV, writing the audit entry (issue #107) | anything outside the totals |
 | `admin_order_webhooks` | order id, webhook event row id, provider, event type, status, error cut to 200 characters, received and processed times, for the events whose payload holds the order's or one of its payments' provider id as a whole value | the payload itself |
 | `admin_payment_log` | payment, order, buyer, provider payment id, status, amount, method, error code, captured date, `refunded_minor` (processed refunds only) and `pending_refund_minor` (refunds not yet processed; failed ones count in neither) | |
 | `admin_refund_log` | refund, payment, order, provider refund id, amount, status, reason | |

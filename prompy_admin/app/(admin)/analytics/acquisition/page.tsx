@@ -4,18 +4,19 @@ import { Metric } from "@/components/analytics/metric";
 import { TrafficPage, type SearchParams } from "@/components/analytics/page-frame";
 import { Breakdown, CountMetric, Trend } from "@/components/analytics/traffic";
 import { DEFINITIONS } from "@/lib/analytics/definitions";
+import { SECTIONS } from "@/lib/analytics/sections";
 import { durationText } from "@/lib/analytics/range";
 import { breakdown, series, sum } from "@/lib/analytics/totals";
 
 export const metadata: Metadata = { title: "Acquisition" };
 
-const METRICS = ["page_views", "visitors", "sessions", "timed_sessions", "timed_session_seconds"];
+const METRICS = [...SECTIONS.acquisition];
 const AREA: Record<string, string> = { public: "Public pages", app: "Signed-in app" };
 const CHANNEL: Record<string, string> = { campaign: "Campaign link", referral: "Another website", direct: "Direct or unknown" };
 
 export default function AcquisitionPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <TrafficPage path="/analytics/acquisition" title="Acquisition" searchParams={searchParams} metrics={METRICS}>
+    <TrafficPage section="acquisition" path="/analytics/acquisition" title="Acquisition" searchParams={searchParams} metrics={METRICS}>
       {(rows, range) => {
         const list = (metric: string, dimension: string) => breakdown(rows, range, metric, dimension);
         const known = (metric: string, dimension: string) => list(metric, dimension).filter((item) => item.label !== "unknown");

@@ -7,7 +7,11 @@ const HEIGHT = 140;
  * One column per UTC day, with the same numbers in a table underneath for exact reading and screen
  * readers. A day whose value is null was not measured: no column, and the table says so.
  */
-export function TrendChart({ title, unit, points }: { title: string; unit: string; points: { day: string; value: number | null }[] }) {
+export function TrendChart({ title, unit, points, additive = true }: {
+  title: string; unit: string; points: { day: string; value: number | null }[];
+  /** False for numbers that cannot be added up, such as percentiles. */
+  additive?: boolean;
+}) {
   const known = points.flatMap((p) => (p.value === null ? [] : [p.value]));
   const max = Math.max(0, ...known);
   const total = known.reduce((sum, value) => sum + value, 0);
@@ -24,7 +28,7 @@ export function TrendChart({ title, unit, points }: { title: string; unit: strin
       ) : (
         <>
           <p className="muted trend-scale">Highest day: {max}{unmeasured ? `. ${unmeasured} days without a column were not measured` : ""}</p>
-          <svg className="trend-plot" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={`${title}: ${total} ${unit} in total, highest day ${max}`}>
+          <svg className="trend-plot" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={additive ? `${title}: ${total} ${unit} in total, highest day ${max}` : `${title}: highest day ${max} ${unit}`}>
             {points.map((p, i) => {
               if (p.value === null) return null;
               const height = (barWidth(p.value, max) / 100) * HEIGHT;

@@ -32,6 +32,19 @@ export function series(rows: TotalRow[], period: Period, metric: string, dimensi
 
 const known = (points: Point[]) => points.flatMap((p) => (p.value === null ? [] : [p.value]));
 
+/** A number that is not a count, such as a percentile: null on a day with no row, not 0. */
+export function valueSeries(rows: TotalRow[], period: Period, metric: string, dimension: string): Point[] {
+  const values = new Map<string, number>();
+  for (const row of rows) if (row.metric === metric && row.dimension === dimension && row.label === "") values.set(row.day, row.total);
+  return daysOf(period).map((day) => ({ day, value: values.get(day) ?? null }));
+}
+
+/** The last day with a value, or null. */
+export function latestDay(points: Point[]): { day: string; value: number } | null {
+  const last = points.filter((p) => p.value !== null).at(-1);
+  return last ? { day: last.day, value: last.value as number } : null;
+}
+
 /** The sum over measured days, or null when no day was measured. */
 export function sum(points: Point[]): number | null {
   const values = known(points);

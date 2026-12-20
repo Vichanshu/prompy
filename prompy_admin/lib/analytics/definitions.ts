@@ -28,5 +28,8 @@ export const DEFINITIONS = {
   copies: "Copies of a prompt by someone other than the creator, after the clipboard accepted it.",
   starEvents: "Stars added or removed, counted when it happened, so a later change does not alter past days.",
   viewToCopy: "A signed-in member counts once for each prompt they viewed on a day, so one member can count several times. The share of those where they also copied that prompt that day.",
+  clientErrors: "Times a member or visitor saw an error page. Staff, bots and people who ask not to be tracked are left out.",
+  serverErrors: "Unexpected errors in pages and API routes, counted once each. Webhooks and cron jobs keep their own logs.",
+  vitals: "The 75th percentile of one day: three loads in four were this fast or faster.",
   viewToStar: "The same, for starring.",
 } as const;

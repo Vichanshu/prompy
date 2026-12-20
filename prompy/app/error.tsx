@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { track } from "@/lib/analytics/client";
+import { routeFor } from "@/lib/analytics/visit";
 
 export default function ErrorPage({
   error,
@@ -11,6 +13,8 @@ export default function ErrorPage({
 }) {
   useEffect(() => {
     console.error("Prompy route error", error);
+    // Counted by page and kind only (issue #104): never the message or digest.
+    track("client_error", { route: routeFor(window.location.pathname), error: error.name === "ChunkLoadError" ? "chunk" : "page" });
   }, [error]);
 
   return (

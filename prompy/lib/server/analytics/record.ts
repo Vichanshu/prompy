@@ -76,6 +76,13 @@ export async function storeServerEvent(headers: Headers, userId: string, name: S
   if (event && user && !isStaff(user)) await admitEvents(headers, userId, [event]);
 }
 
+/** A server error: its page or API pattern and kind, never who hit it. */
+export async function storeServerError(headers: Headers, route: string, error: "page" | "api" | "action"): Promise<void> {
+  if (!collectionOn(process.env) || mustSkip(headers)) return;
+  const event = cleanEvent({ id: randomUUID(), name: "server_error", version: EVENTS.server_error.version, data: { route, error } }, "server");
+  if (event) await admitEvents(headers, null, [event]);
+}
+
 /** Runs after the response and swallows every failure, so analytics can never change what the caller did. */
 function later(label: string, work: () => Promise<unknown>): void {
   if (!collectionOn(process.env)) return;

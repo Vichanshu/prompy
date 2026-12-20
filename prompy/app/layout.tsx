@@ -8,6 +8,7 @@ import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/700.css";
 import { connection } from "next/server";
 import { Analytics } from "@/components/analytics/track-page";
+import { WebVitals } from "@/components/analytics/web-vitals";
 import { DemoProvider } from "@/components/providers/demo-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { SiteHeader } from "@/components/site-header";
@@ -50,7 +51,7 @@ export default async function RootLayout({
       <body>
         <ThemeProvider>
           <DemoProvider>
-            {collectionOn(process.env) && <Analytics />}
+            {collectionOn(process.env) && <><Analytics /><WebVitals /></>}
             <SiteHeader />
             {children}
             <SiteFooter />

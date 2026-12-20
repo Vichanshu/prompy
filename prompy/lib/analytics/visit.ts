@@ -10,18 +10,21 @@ type Data = Record<string, unknown>;
 const MAX_SEARCHES = 50;
 export type Send = (name: "page_view" | "search_performed", data: Data) => void;
 
-const PATTERNS = ROUTES.filter((route) => route.includes("[")).map((route) => ({ route, parts: route.split("/") }));
+/** The listed pattern that a path fits, or "other". */
+export function matchRoute(path: string, routes: readonly string[]): string {
+  const clean = path.length > 1 ? path.replace(/\/+$/, "") || "/" : path;
+  if (clean !== "other" && routes.includes(clean) && !clean.includes("[")) return clean;
+  const parts = clean.split("/");
+  const match = routes.find((route) => {
+    const wanted = route.split("/");
+    return route.includes("[") && wanted.length === parts.length
+      && wanted.every((part, at) => (part.startsWith("[") ? parts[at] !== "" : part === parts[at]));
+  });
+  return match ?? "other";
+}
 
 /** The page pattern of a path, such as /prompt/[slug]. Never the address itself. */
-export function routeFor(path: string): string {
-  const clean = path.length > 1 ? path.replace(/\/+$/, "") || "/" : path;
-  if (clean !== "other" && (ROUTES as readonly string[]).includes(clean) && !clean.includes("[")) return clean;
-  const parts = clean.split("/");
-  const match = PATTERNS.find(
-    (item) => item.parts.length === parts.length && item.parts.every((part, at) => (part.startsWith("[") ? parts[at] !== "" : part === parts[at])),
-  );
-  return match?.route ?? "other";
-}
+export const routeFor = (path: string): string => matchRoute(path, ROUTES);
 
 /** Pages with a part in the address report themselves: only they know what was shown, or that nothing is there. */
 export const reportsItself = (path: string) => routeFor(path).includes("[");

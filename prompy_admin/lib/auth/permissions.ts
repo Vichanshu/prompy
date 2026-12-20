@@ -40,6 +40,7 @@ export const PERMISSIONS = {
   "commerce.view": rule("admin", false, "Orders, payments, refunds and webhook logs"),
   "commerce.revoke": rule("admin", true, "Revoke an entitlement"),
   "analytics.view": rule("admin", false, "Analytics: sign-ups, publishing, reviews and stars over time"),
+  "analytics.export": rule("admin", true, "Export daily analytics totals to a CSV file"),
   "wallet.view": rule("admin", false, "Wallets, ledger entries, top-ups and withdrawal requests"),
   "withdrawal.act": rule("admin", true, "See payout details, approve, reject and mark a withdrawal paid"),
   "security.view": rule("admin", false, "Security signals, staff sign-in summary and active staff sessions"),

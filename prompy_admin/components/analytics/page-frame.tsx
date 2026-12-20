@@ -1,10 +1,12 @@
 /** The guard, date range and coverage that the analytics pages about visits share. */
 import { notFound } from "next/navigation";
 
+import { AnalyticsExport } from "@/components/analytics/export-form";
 import { LoadFailed } from "@/components/analytics/metric";
 import { RangePicker } from "@/components/analytics/range-picker";
 import { AnalyticsTabs, Coverage, TodaySoFar } from "@/components/analytics/traffic";
 import { parseRange, type Range } from "@/lib/analytics/range";
+import type { Section } from "@/lib/analytics/sections";
 import type { TotalRow } from "@/lib/analytics/totals";
 import { can } from "@/lib/auth/permissions";
 import { dayText } from "@/lib/labels/rules";
@@ -21,8 +23,8 @@ export async function analyticsRange(searchParams: SearchParams): Promise<Range>
   return parseRange(await searchParams, new Date());
 }
 
-export async function TrafficPage({ path, title, searchParams, metrics, children }: {
-  path: string; title: string; searchParams: SearchParams; metrics: string[];
+export async function TrafficPage({ section, path, title, searchParams, metrics, children }: {
+  section: Section; path: string; title: string; searchParams: SearchParams; metrics: string[];
   children: (rows: TotalRow[], range: Range) => React.ReactNode | Promise<React.ReactNode>;
 }) {
   const range = await analyticsRange(searchParams);
@@ -37,6 +39,7 @@ export async function TrafficPage({ path, title, searchParams, metrics, children
       <h1>{title}</h1>
       <AnalyticsTabs current={path} range={range} />
       <RangePicker range={range} path={path} today={dayText(new Date())} />
+      {can((await requireStaff()).role, "analytics.export") ? <AnalyticsExport key={`${range.from}:${range.to}`} section={section} from={range.from} to={range.to} /> : null}
       {totals.ok && statuses.ok ? (
         <>
           <Coverage rows={totals.data} statuses={statuses.data} range={range} />

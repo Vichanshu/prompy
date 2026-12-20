@@ -136,6 +136,7 @@ Migrations on `main`:
 | `20261219080000_analytics_events` | Issue #99 (applied to production 2026-12-19): tables `analytics_event`, `analytics_member_day`, `analytics_signup_source`, `analytics_daily`, `analytics_salt`, `analytics_status`; views `admin_analytics_daily` and `admin_analytics_status` |
 | `20261220010000_analytics_first_week_copy` | Issue #103 (applied to production 2026-12-19): `copied_in_first_week` on `analytics_signup_source` |
 | `20261221000000_admin_analytics_today` | Issue #105 (applied to production 2026-12-20): view `admin_analytics_today`, one row of counts for the current UTC day |
+| `20261222000000_admin_analytics_export` | Issue #107 (applied to production 2026-12-20): function `prompy_admin_analytics_export`, admins only, returns daily totals and writes the audit entry |
 | `20261217040000_admin_reports_queue_fixes` | Issue #53 review fixes (applied to production 2026-12-17): bulk dismiss leaves out the acting admin's own prompts; `admin_content_matches` returns one row per other prompt with its newest matching title |
 
 ## Authentication and access
