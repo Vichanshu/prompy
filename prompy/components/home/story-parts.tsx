@@ -30,7 +30,7 @@ export function Arm({ d }: { d: string }) {
 
 /** A hand: skin-coloured circle with an ink outline. */
 export function Hand({ x, y, r = 6 }: { x: number; y: number; r?: number }) {
-  return <circle className="st-ink st-thin fl-skin-solid" cx={x} cy={y} r={r} />;
+  return <circle className="st-feature st-thin fl-skin-solid" cx={x} cy={y} r={r} />;
 }
 
 /** Little coloured bits floating up, for the happy moments. */
@@ -124,19 +124,20 @@ export function Head() {
       </g>
       {/* ink layer */}
       <g className="st-sway">
-        <path className="st-ink" d="M118 72 C 110 50 148 42 150 62 C 152 78 124 82 118 72 Z M124 62 C 132 52 143 58 137 67" />
+        <path className="st-hair-edge" d="M118 72 C 110 50 148 42 150 62 C 152 78 124 82 118 72 Z" />
+        <path className="st-feature st-thin" d="M124 62 C 132 52 143 58 137 67" />
       </g>
       <path
-        className="st-ink"
+        className="st-feature"
         d="M130 84 C 98 84 88 118 94 140 C 100 164 124 174 142 168 C 166 160 176 132 170 110 C 164 90 150 82 130 84 Z"
       />
-      <path className="st-ink" d="M94 120 C 88 82 118 66 134 70 C 154 66 180 86 172 122" />
-      <path className="st-ink" d="M134 72 C 124 92 108 104 99 114 M134 72 C 150 90 160 100 171 110" />
-      <path className="st-ink" d="M94 118 C 82 150 82 184 98 208 M101 122 C 92 150 94 178 105 198" />
-      <path className="st-ink" d="M172 120 C 186 150 184 186 168 210 M165 124 C 175 150 173 180 163 198" />
-      <path className="st-ink st-thin" d="M104 100 L112 92 M150 88 L158 94 M90 150 L96 158 M90 168 L97 176 M178 150 L172 158 M178 170 L171 178" />
-      <circle className="st-ink st-thin fl-butter-solid" cx="95" cy="146" r="2.8" />
-      <circle className="st-ink st-thin fl-butter-solid" cx="170" cy="144" r="2.8" />
+      <path className="st-hair-edge" d="M94 120 C 88 82 118 66 134 70 C 154 66 180 86 172 122" />
+      <path className="st-feature" d="M134 72 C 124 92 108 104 99 114 M134 72 C 150 90 160 100 171 110" />
+      <path className="st-hair-edge" d="M94 118 C 82 150 82 184 98 208 M101 122 C 92 150 94 178 105 198" />
+      <path className="st-hair-edge" d="M172 120 C 186 150 184 186 168 210 M165 124 C 175 150 173 180 163 198" />
+      <path className="st-hair-edge st-thin" d="M104 100 L112 92 M150 88 L158 94 M90 150 L96 158 M90 168 L97 176 M178 150 L172 158 M178 170 L171 178" />
+      <circle className="st-feature st-thin fl-butter-solid" cx="95" cy="146" r="2.8" />
+      <circle className="st-feature st-thin fl-butter-solid" cx="170" cy="144" r="2.8" />
     </g>
   );
 }
@@ -145,8 +146,8 @@ export function Head() {
 export function Neckline({ x = 138, y = 187 }: { x?: number; y?: number }) {
   return (
     <g>
-      <path className="st-ink st-thin" d={`M${x - 18} ${y} Q${x} ${y + 16} ${x + 18} ${y}`} />
-      <path className="st-ink st-thin" d={`M${x - 10} ${y + 8} Q${x} ${y + 24} ${x + 10} ${y + 8}`} />
+      <path className="st-feature st-thin" d={`M${x - 18} ${y} Q${x} ${y + 16} ${x + 18} ${y}`} />
+      <path className="st-feature st-thin" d={`M${x - 10} ${y + 8} Q${x} ${y + 24} ${x + 10} ${y + 8}`} />
       <circle className="st-fill" cx={x} cy={y + 20} r="2" />
     </g>
   );

@@ -22,7 +22,7 @@ export function EngravedLoader({ label = "Loading" }: { label?: string }) {
           </clipPath>
         </defs>
         <text x="14" y="54" className="engraved-word-text engraved-stroke-path">
-          prompy.
+          prompy
         </text>
         <text
           x="14"
@@ -30,7 +30,7 @@ export function EngravedLoader({ label = "Loading" }: { label?: string }) {
           className="engraved-word-text engraved-blue"
           clipPath={`url(#${cobaltClipId})`}
         >
-          prompy.
+          prompy
         </text>
         <g clipPath={`url(#${inkClipId})`}>
           <text x="14" y="54" className="engraved-word-text engraved-ink">

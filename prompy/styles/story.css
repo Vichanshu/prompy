@@ -99,33 +99,52 @@
 
 /* ink */
 .st-ink,
-.st-blue {
+.st-blue,
+.st-feature,
+.st-hair-edge {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--st-line);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.st-feature {
+  stroke: var(--st-ink);
+}
+.st-hair-edge {
+  stroke: var(--st-hair-edge);
+  stroke-width: 1.6;
 }
 .st-thin {
   stroke-width: 1.3;
 }
 .st-blue {
-  stroke: var(--blue);
+  stroke: var(--st-accent);
 }
 .st-fill {
-  fill: var(--ink);
+  fill: var(--st-ink);
   stroke: none;
 }
 .st-blue-fill {
-  fill: var(--blue);
+  fill: var(--st-accent);
+}
+.st-btn-fill {
+  fill: var(--st-btn);
+  stroke: var(--st-btn-border);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.st-toast-bg {
+  fill: var(--st-toast-bg);
+  stroke: none;
 }
 .st-cursor {
-  stroke: var(--hero-field);
+  stroke: var(--st-cursor-stroke);
   stroke-width: 1.6;
   stroke-linejoin: round;
 }
 .st-paper {
-  fill: var(--hero-field);
+  fill: var(--st-screen);
 }
 .st-faint {
   opacity: 0.45;
@@ -211,6 +230,8 @@
 
 /* Scroll-in: strokes ink in once, then the idle motion runs */
 .story-step.is-armed:not(.is-in) .st-ink:not(.st-faint):not(.st-blink):not(.st-twinkle):not(.st-pulse):not(.st-steam):not(.st-check),
+.story-step.is-armed:not(.is-in) .st-feature,
+.story-step.is-armed:not(.is-in) .st-hair-edge,
 .story-step.is-armed:not(.is-in) .arm-ink,
 .story-step.is-armed:not(.is-in) .st-blue:not(.st-twinkle):not(.st-check) {
   stroke-dasharray: 2000;
@@ -220,11 +241,15 @@
 .story-step.is-armed:not(.is-in) .arm-fill,
 .story-step.is-armed:not(.is-in) .st-fill,
 .story-step.is-armed:not(.is-in) .st-blue-fill,
+.story-step.is-armed:not(.is-in) .st-btn-fill,
+.story-step.is-armed:not(.is-in) .st-toast-bg,
 .story-step.is-armed:not(.is-in) text,
 .story-step.is-armed:not(.is-in) .st-paper {
   opacity: 0;
 }
 .story-step.is-armed.is-in .st-ink:not(.st-faint):not(.st-blink):not(.st-twinkle):not(.st-pulse):not(.st-steam):not(.st-check),
+.story-step.is-armed.is-in .st-feature,
+.story-step.is-armed.is-in .st-hair-edge,
 .story-step.is-armed.is-in .arm-ink,
 .story-step.is-armed.is-in .st-blue:not(.st-twinkle):not(.st-check) {
   stroke-dasharray: 2000;
@@ -235,6 +260,8 @@
 .story-step.is-armed.is-in .arm-fill,
 .story-step.is-armed.is-in .st-fill:not(.st-eye),
 .story-step.is-armed.is-in .st-blue-fill,
+.story-step.is-armed.is-in .st-btn-fill,
+.story-step.is-armed.is-in .st-toast-bg,
 .story-step.is-armed.is-in text,
 .story-step.is-armed.is-in .st-paper {
   animation: st-fade 0.6s ease-out 1.1s backwards;
@@ -262,18 +289,22 @@
 .fl-blush { fill: var(--st-blush); opacity: 0.45; }
 .fl-wood { fill: var(--st-wood); }
 .fl-metal { fill: var(--st-metal); }
-.fl-screen, .fl-card, .fl-input { fill: var(--light); }
+.fl-screen { fill: var(--st-screen); }
+.fl-card { fill: var(--st-card); }
+.fl-input { fill: var(--st-input); }
 .fl-desk-front { fill: var(--st-desk-front); }
 .fl-blob { fill: var(--st-blob); opacity: 0.38; }
 .fl-note { fill: var(--st-note); }
 .fl-coral, .fl-coral-solid { fill: var(--st-coral); }
-.fl-butter, .fl-butter-solid { fill: var(--st-butter); }
-.fl-mint, .fl-mint-solid { fill: var(--st-mint); }
-.fl-blue-solid { fill: var(--blue); }
+.fl-butter { fill: var(--st-butter-wash); }
+.fl-butter-solid { fill: var(--st-butter); }
+.fl-mint { fill: var(--st-mint-wash); }
+.fl-mint-solid { fill: var(--st-mint); }
+.fl-blue-solid { fill: var(--st-accent); }
 .fl-sweat { fill: var(--st-sweat); }
 .arm-ink {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--st-ink);
   stroke-width: 16.4;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -294,7 +325,7 @@
 }
 .st-ripple {
   fill: none;
-  stroke: var(--blue);
+  stroke: var(--st-accent);
   stroke-width: 2;
 }
 .st-conf { stroke: none; }

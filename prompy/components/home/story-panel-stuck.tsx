@@ -40,16 +40,16 @@ export function StuckPanel() {
 
         <g className="st-bob">
           <Head />
-          <path className="st-ink" d="M110 110 L130 117 M162 110 L142 117 M125 148 q6 -6 12 0 t12 0" />
+          <path className="st-feature" d="M110 110 L130 117 M162 110 L142 117 M125 148 q6 -6 12 0 t12 0" />
           <circle className="st-fill st-eye" cx="124" cy="127" r="2.6" />
           <circle className="st-fill st-eye" cx="150" cy="127" r="2.6" />
-          <path className="st-ink st-thin" d="M119 124 l-4 -3 M155 124 l4 -3" />
+          <path className="st-feature st-thin" d="M119 124 l-4 -3 M155 124 l4 -3" />
           <path className="fl-sweat st-sweat" d="M172 112 C 168 120 168 124 172 124 C 176 124 176 120 172 112 Z" />
         </g>
         <Neckline />
 
-        <path className="st-ink" d="M94 262 C 92 214 100 190 126 186 L152 186 C 178 190 186 214 184 262" />
-        <path className="st-ink st-thin" d="M108 226 L120 214 M112 242 L128 224 M150 232 L164 218 M156 248 L172 232" />
+        <path className="st-feature" d="M94 262 C 92 214 100 190 126 186 L152 186 C 178 190 186 214 184 262" />
+        <path className="st-feature st-thin" d="M108 226 L120 214 M112 242 L128 224 M150 232 L164 218 M156 248 L172 232" />
 
         <Arm d="M100 198 C 88 226 96 248 106 254 C 108 222 122 192 134 170" />
         <Hand x={136} y={166} />
@@ -60,7 +60,7 @@ export function StuckPanel() {
         </g>
 
         <path className="st-ink" d="M-6 263 C 120 258 300 267 426 262 M-6 272 C 140 270 280 276 426 272" />
-        <path className="st-ink" d="M246 262 L246 238 L306 240 L306 262 M246 251 L306 252 M246 244 L302 245" />
+        <path className="st-feature" d="M246 262 L246 238 L306 240 L306 262 M246 251 L306 252 M246 244 L302 245" />
         <path className="st-ink" d="M250 236 L 262 222 L 312 226 L 304 240" />
         <path className="st-ink st-thin" d="M268 230 L296 231 M270 236 L290 237" />
         <path className="st-ink" d="M318 168 L406 168 L406 246 L318 246 Z M306 250 L414 250 L408 262 L312 262 Z" />

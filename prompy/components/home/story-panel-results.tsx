@@ -61,18 +61,19 @@ export function ResultsPanel() {
         <g className="st-bob st-lean">
           <g transform="rotate(-9 130 170)">
             <Head />
-            <path className="st-ink" d="M110 124 Q120 116 130 124 M142 124 Q152 116 162 124 M118 144 Q138 164 160 142" />
-            <path className="st-ink st-thin" d="M104 140 l8 -3 M168 138 l-8 -3 M109 123 l-4 -2 M163 123 l4 -2" />
+            <path className="st-feature" d="M110 124 Q120 116 130 124 M142 124 Q152 116 162 124 M118 144 Q138 164 160 142" />
+            <path className="st-feature st-thin" d="M104 140 l8 -3 M168 138 l-8 -3 M109 123 l-4 -2 M163 123 l4 -2" />
           </g>
         </g>
-        <path className="st-ink" d="M120 170 L116 190 M146 168 L148 188 M80 262 C 78 214 92 194 118 190 L148 188 C 176 192 186 214 186 262" />
-        <path className="st-ink st-thin" d="M102 226 L114 214 M108 244 L124 226 M152 232 L166 218" />
+        <path className="st-feature" d="M120 170 L116 190 M146 168 L148 188 M80 262 C 78 214 92 194 118 190 L148 188 C 176 192 186 214 186 262" />
+        <path className="st-feature st-thin" d="M102 226 L114 214 M108 244 L124 226 M152 232 L166 218" />
         <Neckline x={132} y={189} />
 
         <Arm d="M92 204 C 66 194 64 150 94 132" />
         <Hand x={99} y={136} />
         <path className="fl fl-coral" d="M196 186 L 226 186 L 224 216 L 198 216 Z" />
-        <path className="st-ink" d="M196 186 L 226 186 L 224 216 L 198 216 Z M226 192 C 240 192 240 210 225 210" />
+        <path className="st-feature" d="M196 186 L 226 186 L 224 216 L 198 216 Z" />
+        <path className="st-ink" d="M226 192 C 240 192 240 210 225 210" />
         <path className="st-ink st-thin st-steam" d="M204 176 C 198 168 210 164 204 156 M216 176 C 210 168 222 164 216 156" />
         <Arm d="M178 200 C 196 216 200 230 204 232 C 212 224 214 214 210 208" />
         <Hand x={210} y={206} r={5} />
