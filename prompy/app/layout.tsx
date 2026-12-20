@@ -13,6 +13,7 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { collectionOn } from "@/lib/server/analytics/settings";
+import { siteUrl } from "@/lib/seo";
 import { themeInitScript } from "@/lib/theme/theme";
 import "./globals.css";
 import "@/styles/theme.css";
@@ -30,8 +31,12 @@ import "@/styles/dashboard.css";
 import "@/styles/responsive.css";
 
 export const metadata: Metadata = {
+  metadataBase: siteUrl(process.env),
+  openGraph: { siteName: "Prompy", type: "website" },
+  twitter: { card: "summary_large_image" },
   title: "Prompy — prompts for real life",
   description: "Discover and share useful prompts for study, work, and life.",
+  // Pages opt in to indexing one by one; almost all are behind sign-in.
   robots: { index: false, follow: false },
 };
 

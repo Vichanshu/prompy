@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { DraftEditor } from "@/components/create/draft-editor";
 import { WorkflowPanel } from "@/components/create/workflow-panel";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -15,6 +16,8 @@ async function loadOwnDraft(userId: string, id: string): Promise<DraftRecord | n
     throw error;
   }
 }
+
+export const metadata: Metadata = { title: "Create · Prompy" };
 
 export default async function CreatePage({
   searchParams,

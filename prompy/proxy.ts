@@ -15,6 +15,8 @@ const isPublicPage = (pathname: string) =>
   pathname === "/auth" ||
   // What is collected about visitors, which they must be able to read without an account.
   pathname === "/privacy" ||
+  // The link preview picture: brand text only.
+  pathname === "/opengraph-image" ||
   pathname.startsWith("/auth/") ||
   // Generated avatars: pictures drawn from a random seed, no user data, cached for a year.
   pathname.startsWith("/avatars/voxel/");

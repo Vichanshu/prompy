@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -7,6 +8,12 @@ import { requireSession } from "@/lib/auth/session";
 import { listPublicCardsBySlugs } from "@/lib/server/discovery";
 import { withViewerStars } from "@/lib/server/stars";
 import { TrackView } from "@/components/analytics/track-page";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const collection = collections.find((item) => item.slug === slug);
+  return { title: `${collection?.title ?? "Collection"} · Prompy` };
+}
 
 export default async function CollectionPage({
   params,

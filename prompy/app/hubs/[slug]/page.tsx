@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TrackView } from "@/components/analytics/track-page";
 import { BrowsePage } from "@/components/browse-page";
 import { parseBrowseParams } from "@/lib/discovery/query";
 import { getHub } from "@/lib/server/discovery";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const hub = await getHub((await params).slug);
+  return hub ? { title: `${hub.name} · Prompy`, description: hub.description } : {};
+}
 
 export default async function HubPage({
   params,

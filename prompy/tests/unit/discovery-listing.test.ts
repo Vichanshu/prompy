@@ -44,6 +44,9 @@ const row: CardRow = {
       { tag: { slug: "brief", name: "brief", kind: "topic" } },
     ],
     examples: [],
+    submittedAt: null,
+    reviewDecisions: [],
+    tests: [],
   },
 };
 
@@ -72,7 +75,7 @@ describe("listing privacy", () => {
     const card = toCard(row);
     assert.deepEqual(Object.keys(card).sort(), [
       "access", "author", "currency", "hub", "id", "isSample", "outputImage", "priceMinor",
-      "slug", "starCount", "summary", "tags", "title", "type",
+      "slug", "starCount", "summary", "tags", "title", "trust", "type",
     ]);
     assert.deepEqual(card.tags, [
       { slug: "brief", name: "brief" },

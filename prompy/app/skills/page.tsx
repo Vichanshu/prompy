@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { BrowsePage } from "@/components/browse-page";
 import { parseBrowseParams } from "@/lib/discovery/query";
+
+export const metadata: Metadata = { title: "Skills · Prompy" };
 
 export default async function Skills({
   searchParams,

@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { HubCard } from "@/components/hub-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { connection } from "next/server";
 import { listHubs } from "@/lib/server/discovery";
+
+export const metadata: Metadata = { title: "Hubs · Prompy" };
 
 export default async function Hubs() {
   await connection(); // counts change as prompts are published

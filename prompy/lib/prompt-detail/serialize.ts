@@ -15,6 +15,7 @@ import { initials } from "@/lib/discovery/query";
 import { authorProfileSelect, avatarView } from "@/lib/profiles/avatar";
 import { authorHref } from "@/lib/profiles/links";
 import type { TagLink } from "@/lib/discovery/types";
+import { trustOf, trustSelect } from "@/lib/trust";
 import { resolveOutputKind, safeHttpsUrl, siteInfo, stripCodeFence } from "./output";
 import type { DetailExample, PromptDetail, PromptVersion } from "./types";
 
@@ -48,6 +49,7 @@ export const listingSelect = {
 
 /** Public revision metadata, variants and examples. Never add a body here. */
 export const revisionSelect = {
+  ...trustSelect,
   id: true,
   version: true,
   title: true,
@@ -235,6 +237,7 @@ export function toPromptDetail(
     visibility: listing.visibility,
     status: listing.status,
     isSample: listing.isSeed,
+    trust: listing.status === "published" ? trustOf(revision, listing.isSeed) : null,
     author: {
       name,
       handle: profile?.handle ?? null,
