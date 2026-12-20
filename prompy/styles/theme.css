@@ -1,0 +1,239 @@
+/*
+ * Colour tokens for the light and dark themes.
+ *
+ * Every colour on the site comes from this file. Light values are the
+ * original Prompy palette; dark values are the "night field" palette
+ * (decided in issue #121, see context/decisions.md). The theme is chosen by
+ * `data-theme` on <html>, set before first paint by lib/theme/theme.ts and
+ * changed by the ThemeProvider. Add a colour here, in both blocks, rather
+ * than writing a hex value in a component stylesheet.
+ */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Core palette */
+  --paper: #f3f1ec;
+  --light: #fbfaf6;
+  --ink: #191e12;
+  --muted: #596052;
+  --line: #d7d8ce;
+  --olive: #35412c;
+  --blue: #2449a5;
+  /* Channels for Tailwind opacity modifiers (tailwind.config.ts). */
+  --paper-rgb: 243 241 236;
+  --ink-rgb: 25 30 18;
+
+  /* Surfaces */
+  --surface: #ffffff;
+  --surface-soft: #fbfcf9;
+  --surface-muted: #f8f8f3;
+  --surface-disabled: #eeeee8;
+  --tint-section: #e9e9df;
+  --tint-panel: #e9ede7;
+  --tint-strip: #dfe5dc;
+  --hover: #e7e8de;
+  --skeleton: #efeee7;
+  --code-bg: #e6e8dd;
+  --collection-1: #e9ece4;
+  --collection-2: #e4e9ef;
+  --collection-3: #ece7dc;
+  --art-bg: #dce1dc;
+  --avatar-bg: #d9dcf5;
+  --initials-bg: #dfe5d8;
+  --selection: #cdd8b8;
+
+  /* Borders */
+  --border-strong: #bdc1b4;
+  --border-input: #cbd0c4;
+  --border-soft: #bec5b8;
+  --border-panel: #aeb8aa;
+  --border-frame: #b7c2b1;
+  --border-hover: #aab6a0;
+  --avatar-border: #849080;
+
+  /* Text tones */
+  --text-label: #495144;
+  --text-nav: #3f4738;
+  --text-faint: #899482;
+  --text-subtle: #7b8377;
+  --text-warm: #8a6b43;
+
+  /* Filled controls (an ink-coloured chip, tab or button) */
+  --on-ink: #ffffff;
+  --on-ink-muted: #c9cec0;
+  --ink-hover: #2c2f29;
+  --blue-fill: #2449a5;
+  --on-blue: #ffffff;
+  --on-blue-muted: #d9e4ff;
+
+  /* Status: green (approved, free, success) */
+  --green-bg: #e6eddd;
+  --green-tint: #e9eee4;
+  --green-wash: #edf3e8;
+  --green-hover: #d3dfc7;
+  --green-border: #b9c9a6;
+  --green-strong: #789273;
+  --green-ink: #394734;
+  --success-text: #3d5c2c;
+
+  /* Status: blue (in review, paid, official) */
+  --blue-bg: #e3eaf9;
+  --blue-border: #9fb6e6;
+  --blue-ink: #294783;
+
+  /* Status: red (errors, not approved, delete) */
+  --danger-text: #9b3528;
+  --danger-muted: #8f483d;
+  --danger-border: #b4523f;
+  --danger-border-soft: #dcb7ad;
+  --danger-bg: #f6e8e4;
+  --danger-ink: #4a2a24;
+  --danger-fill: #8f483d;
+  --danger-fill-hover: #763a31;
+
+  /* Status: amber (keyword-search fallback) */
+  --warning-text: #8a5a00;
+
+  /* Always-dark panels: footer, code output, avatar card */
+  --footer-bg: #1c251a;
+  --footer-border: #68735d;
+  --footer-divider: #495344;
+  --code-panel-bg: #1b2116;
+  --code-panel-border: #2c3526;
+  --avatar-card-bg: #2b2f25;
+  /* Text on those panels: the same in both themes, so not repeated below. */
+  --footer-text: #f3f1ec;
+  --footer-text-soft: #b9c4b1;
+  --footer-text-faint: #a1ad99;
+  --footer-link: #c5d0bf;
+  --footer-link-hover: #ffffff;
+  --footer-button-text: #1c251a;
+  --code-panel-text: #e7ecdf;
+  --code-panel-button: #59654f;
+
+  /* On photos and image overlays: the same in both themes. */
+  --on-photo: #ffffff;
+  --photo-shade: #091d3744;
+  --photo-corner-border: #ffffff90;
+  --photo-corner-bg: #1d2a28a3;
+  --photo-overlay: #191e12b8;
+  --on-danger: #ffffff;
+  /* A previewed web page keeps its own white background. */
+  --browser-page: #ffffff;
+
+  /* Browser preview frame */
+  --browser-bar: #f1f2ec;
+  --browser-dot: #cfd3c7;
+
+  /* Shadows are tinted ink in light mode, black in dark mode. */
+  --shadow: #1b2514;
+  --backdrop: rgb(20 24 18 / 55%);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: #11140e;
+  --light: #191d15;
+  --ink: #e8e6dd;
+  --muted: #a3aa97;
+  --line: #2e3428;
+  --olive: #b3c595;
+  --blue: #93b1ff;
+  --paper-rgb: 17 20 14;
+  --ink-rgb: 232 230 221;
+
+  --surface: #1e2319;
+  --surface-soft: #1b2017;
+  --surface-muted: #181c14;
+  --surface-disabled: #242920;
+  --tint-section: #161a12;
+  --tint-panel: #1c2118;
+  --tint-strip: #182016;
+  --hover: #262c21;
+  --skeleton: #23291f;
+  --code-bg: #2a3124;
+  --collection-1: #1d2219;
+  --collection-2: #1a2029;
+  --collection-3: #231f18;
+  --art-bg: #20261f;
+  --avatar-bg: #2b3048;
+  --initials-bg: #263021;
+  --selection: #3d5030;
+
+  --border-strong: #3f4737;
+  --border-input: #3a4233;
+  --border-soft: #363d30;
+  --border-panel: #3f4838;
+  --border-frame: #3b4434;
+  --border-hover: #5c6a50;
+  --avatar-border: #56624c;
+
+  --text-label: #bcc2b1;
+  --text-nav: #cfd2c5;
+  --text-faint: #8e9883;
+  --text-subtle: #8a9380;
+  --text-warm: #d6b382;
+
+  --on-ink: #11140e;
+  --on-ink-muted: #4f5746;
+  --ink-hover: #ffffff;
+  --blue-fill: #2d4fa6;
+  --on-blue: #ffffff;
+  --on-blue-muted: #d9e4ff;
+
+  --green-bg: #1f2c19;
+  --green-tint: #1c2418;
+  --green-wash: #1e2a1a;
+  --green-hover: #2c3d24;
+  --green-border: #3d5232;
+  --green-strong: #7f9e6c;
+  --green-ink: #c5d7af;
+  --success-text: #a9cf8f;
+
+  --blue-bg: #18223a;
+  --blue-border: #34497a;
+  --blue-ink: #adc4ff;
+
+  --danger-text: #f2917f;
+  --danger-muted: #e8a092;
+  --danger-border: #d0705c;
+  --danger-border-soft: #6b3a31;
+  --danger-bg: #2a1916;
+  --danger-ink: #f1d0c8;
+  --danger-fill: #a64a3b;
+  --danger-fill-hover: #bd5847;
+
+  --warning-text: #e8b65a;
+
+  --footer-bg: #0b0d09;
+  --footer-border: #2a3125;
+  --footer-divider: #262c21;
+  --code-panel-bg: #0b0d09;
+  --code-panel-border: #2a3125;
+  --avatar-card-bg: #232820;
+
+  --browser-bar: #22271e;
+  --browser-dot: #3d4535;
+
+  --shadow: #000000;
+  --backdrop: rgb(0 0 0 / 65%);
+}
+
+/* Smooth the switch without animating every page load. */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme-switching] *,
+  :root[data-theme-switching] *::before,
+  :root[data-theme-switching] *::after {
+    transition: none !important;
+  }
+}

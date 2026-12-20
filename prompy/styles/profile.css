@@ -46,7 +46,7 @@
   gap: 6px;
   min-height: 32px;
   padding: 6px 13px;
-  border: 1px solid #bdc1b4;
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
   background: var(--light);
   color: var(--ink);
@@ -58,8 +58,8 @@
   color: var(--olive);
 }
 .profile-chip.official {
-  border-color: #9fb6e6;
-  background: #e3eaf9;
+  border-color: var(--blue-border);
+  background: var(--blue-bg);
   color: var(--blue);
 }
 .profile-chip.official svg {
@@ -97,8 +97,8 @@
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 44px;
-  background: #2b2f25;
-  box-shadow: 0 24px 50px -28px #191e1280;
+  background: var(--avatar-card-bg);
+  box-shadow: 0 24px 50px -28px color-mix(in srgb, var(--shadow) 50%, transparent);
   transform: rotate(3deg);
   transition: transform 0.3s;
 }
@@ -110,7 +110,7 @@
   width: 320px;
   height: 320px;
   border-radius: 32px;
-  background: #d9dcf5;
+  background: var(--avatar-bg);
   object-fit: cover;
 }
 .profile-avatar-card.medium {
@@ -124,7 +124,7 @@
 }
 .avatar-image {
   padding: 0;
-  background: #d9dcf5;
+  background: var(--avatar-bg);
   object-fit: cover;
 }
 
@@ -135,7 +135,7 @@
   min-height: 230px;
 }
 .profile-section .collection-card:hover {
-  border-color: #aab6a0;
+  border-color: var(--border-hover);
 }
 .profile-tabs {
   display: flex;
@@ -146,7 +146,7 @@
 .profile-tab {
   min-height: 40px;
   padding: 9px 18px;
-  border: 1px solid #bdc1b4;
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
   background: transparent;
   color: var(--ink);
@@ -155,7 +155,7 @@
   letter-spacing: 0.035em;
 }
 .profile-tab:hover {
-  background: #e7e8de;
+  background: var(--hover);
 }
 .profile-tab[aria-selected="true"],
 .profile-tab[aria-current="page"] {
@@ -166,7 +166,7 @@
 .profile-empty {
   margin: 0;
   padding: 42px;
-  border: 1px dashed #bec5b8;
+  border: 1px dashed var(--border-soft);
   background: var(--light);
   color: var(--muted);
   font-size: 14px;
@@ -229,8 +229,8 @@
   justify-items: center;
   gap: 8px;
   border-radius: 20px;
-  background: #191e12b8;
-  color: white;
+  background: var(--photo-overlay);
+  color: var(--on-photo);
   font-size: 12px;
   font-weight: 700;
 }
@@ -255,7 +255,7 @@
 }
 .avatar-choices legend {
   margin-bottom: 10px;
-  color: #495144;
+  color: var(--text-label);
   font-size: 12px;
   font-weight: 700;
 }
@@ -273,7 +273,7 @@
   width: 100%;
   height: auto;
   border-radius: 14px;
-  background: #d9dcf5;
+  background: var(--avatar-bg);
 }
 .avatar-picker button:disabled {
   cursor: progress;
@@ -282,16 +282,16 @@
 .auth-form textarea {
   width: 100%;
   padding: 10px 11px;
-  border: 1px solid #cbd0c4;
+  border: 1px solid var(--border-input);
   border-radius: 2px;
-  background: white;
+  background: var(--surface);
   color: var(--ink);
   font-size: 14px;
   font-weight: 400;
   resize: vertical;
 }
 .auth-form input:disabled {
-  background: #eeeee8;
+  background: var(--surface-disabled);
   color: var(--muted);
 }
 .inline-link {

@@ -3,7 +3,19 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Radar, Search } from "lucide-react";
+import { useTheme } from "@/components/providers/theme-provider";
 import { cn } from "@/lib/utils";
+
+type MapColours = { field: string; dots: string };
+
+/** The map is drawn in the theme's own paper and ink (styles/theme.css). */
+function readMapColours(): MapColours {
+  const css = getComputedStyle(document.documentElement);
+  return {
+    field: css.getPropertyValue("--paper").trim(),
+    dots: css.getPropertyValue("--ink").trim(),
+  };
+}
 
 /**
  * TOPOGRAPHIC CONTOUR SURFACE — EDITORIAL LANDING ENGINE
@@ -15,6 +27,13 @@ import { cn } from "@/lib/utils";
 export default function TerrainContour() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [elevation, setElevation] = useState(240);
+  const { theme } = useTheme();
+  const coloursRef = useRef<MapColours | null>(null);
+
+  // Re-read the colours whenever the theme changes; the next frame uses them.
+  useEffect(() => {
+    coloursRef.current = readMapColours();
+  }, [theme]);
 
   // Mutable animation & pointer state stored in refs to avoid React re-renders per frame
   const stateRef = useRef({
@@ -240,7 +259,8 @@ export default function TerrainContour() {
       const { width: w, height: h, time: t } = state;
       if (w <= 0 || h <= 0) return;
 
-      ctx.fillStyle = "#F3F1EC";
+      const colours = (coloursRef.current ??= readMapColours());
+      ctx.fillStyle = colours.field;
       ctx.fillRect(0, 0, w, h);
 
       const { cx, cy, scale } = getContourLayout(w, h);
@@ -253,7 +273,7 @@ export default function TerrainContour() {
       const topFadeEnd = h * 0.24;
       const bottomFadeStart = h * 0.76;
 
-      ctx.fillStyle = "#191E12";
+      ctx.fillStyle = colours.dots;
       ctx.beginPath();
 
       const startCol = Math.floor(-cx / spacing) - 1;
@@ -301,7 +321,8 @@ export default function TerrainContour() {
       // Subtle cartographic reticle around active cursor
       if (state.pointerActive) {
         ctx.save();
-        ctx.strokeStyle = "rgba(25, 30, 18, 0.28)";
+        ctx.strokeStyle = colours.dots;
+        ctx.globalAlpha = 0.28;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.arc(state.smoothPointerX, state.smoothPointerY, 16, 0, Math.PI * 2);
@@ -378,7 +399,7 @@ export default function TerrainContour() {
     <div
       id="surface"
       className={cn(
-        "relative w-full min-h-[700px] min-h-[calc(100svh-72px)] overflow-hidden bg-[#F3F1EC] text-[#191E12]",
+        "relative w-full min-h-[700px] min-h-[calc(100svh-72px)] overflow-hidden bg-paper text-ink",
       )}
     >
       {/* Primary Canvas: Topographic Contour Surface */}
@@ -404,23 +425,23 @@ export default function TerrainContour() {
           {/* Left Column: Editorial Typography & Controls */}
           <div
             id="morphology"
-            className="md:col-span-6 lg:col-span-5 flex flex-col justify-between bg-[#F3F1EC]/75 md:bg-transparent backdrop-blur-md md:backdrop-blur-none border md:border-0 topo-hairline rounded-2xl p-5 sm:p-6 md:p-0 pointer-events-auto"
+            className="md:col-span-6 lg:col-span-5 flex flex-col justify-between bg-paper/75 md:bg-transparent backdrop-blur-md md:backdrop-blur-none border md:border-0 topo-hairline rounded-2xl p-5 sm:p-6 md:p-0 pointer-events-auto"
           >
             <div className="flex items-center gap-3 mb-3 sm:mb-4">
-              <span className="font-mono-tech text-[10px] uppercase tracking-[0.25em] text-[#191E12]/60">
+              <span className="font-mono-tech text-[10px] uppercase tracking-[0.25em] text-ink/60">
                 EXPLORE · ADAPT · MAKE IT YOURS
               </span>
-              <span className="h-[1px] w-8 bg-[#191E12]/25" />
+              <span className="h-[1px] w-8 bg-ink/25" />
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-[64px] font-light tracking-tight leading-[1.03] text-[#191E12] max-w-xl">
+            <h1 className="text-4xl sm:text-5xl lg:text-[64px] font-light tracking-tight leading-[1.03] text-ink max-w-xl">
               Find a prompt for
-              <span className="block font-serif-editorial italic font-medium text-5xl sm:text-6xl lg:text-[72px] text-[#191E12] mt-1">
+              <span className="block font-serif-editorial italic font-medium text-5xl sm:text-6xl lg:text-[72px] text-ink mt-1">
                 what comes next.
               </span>
             </h1>
 
-            <p className="mt-4 sm:mt-5 text-sm sm:text-base leading-relaxed text-[#191E12]/75 max-w-md font-normal">
+            <p className="mt-4 sm:mt-5 text-sm sm:text-base leading-relaxed text-ink/75 max-w-md font-normal">
               Explore useful prompts for study, work and everyday life. See what
               each one can produce before you use it.
             </p>
@@ -447,7 +468,7 @@ export default function TerrainContour() {
               <button
                 type="button"
                 onClick={handleTriggerPulse}
-                className="group relative inline-flex items-center gap-2 px-3 py-3 rounded-full border topo-hairline bg-[#F3F1EC]/80 hover:bg-white transition-colors text-xs font-mono-tech tracking-wide cursor-pointer"
+                className="group relative inline-flex items-center gap-2 px-3 py-3 rounded-full border topo-hairline bg-paper/80 hover:bg-surface transition-colors text-xs font-mono-tech tracking-wide cursor-pointer"
               >
                 <span>Pulse the map</span>
                 <Radar
@@ -464,9 +485,9 @@ export default function TerrainContour() {
 
           {/* Right Column: Open Breathing Space for the Contour Surface */}
           <div className="hidden md:flex md:col-span-6 lg:col-span-7 flex-col items-end justify-end h-full">
-            <div className="bg-[#F3F1EC]/80 backdrop-blur-md border topo-hairline rounded-2xl p-4 w-64 pointer-events-auto">
+            <div className="bg-paper/80 backdrop-blur-md border topo-hairline rounded-2xl p-4 w-64 pointer-events-auto">
               <div className="flex items-center justify-between mb-2.5 pb-2 border-b topo-hairline">
-                <span className="font-mono-tech text-[10px] uppercase tracking-[0.2em] text-[#191E12]/65">
+                <span className="font-mono-tech text-[10px] uppercase tracking-[0.2em] text-ink/65">
                   A MAP OF POSSIBILITIES
                 </span>
                 <span className="font-mono-tech text-[10px] font-bold">
@@ -475,12 +496,12 @@ export default function TerrainContour() {
               </div>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#191E12]/30" />
-                  <span className="w-2 h-2 rounded-full bg-[#191E12]/55" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#191E12]/80" />
-                  <span className="w-3 h-3 rounded-full bg-[#191E12]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-ink/30" />
+                  <span className="w-2 h-2 rounded-full bg-ink/55" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-ink/80" />
+                  <span className="w-3 h-3 rounded-full bg-ink" />
                 </div>
-                <span className="font-mono-tech text-[11px] text-[#191E12]/80">
+                <span className="font-mono-tech text-[11px] text-ink/80">
                   ONE STARTING POINT
                 </span>
               </div>
@@ -488,7 +509,7 @@ export default function TerrainContour() {
           </div>
         </div>
 
-        <footer className="flex items-center justify-between w-full pt-3.5 border-t topo-hairline font-mono-tech text-[10px] sm:text-[11px] tracking-[0.18em] uppercase text-[#191E12]/65">
+        <footer className="flex items-center justify-between w-full pt-3.5 border-t topo-hairline font-mono-tech text-[10px] sm:text-[11px] tracking-[0.18em] uppercase text-ink/65">
           <div className="flex items-center gap-2">
             <span>+</span>
             <span>PROMPY / DISCOVERY INDEX</span>
