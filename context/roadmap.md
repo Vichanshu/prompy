@@ -28,6 +28,7 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | 11 | Implement prompt publishing workflow | P1 | Full stack | Done (PR #38 merged; migration `20261215000000_publishing_workflow` applied to production 2026-12-14 after a Neon snapshot; review decisions come from the admin website, #16) | #38 |
 | 12 | Implement user dashboard | P1 | Frontend, Backend | Done (`/dashboard`; Starred goes live with #10, Purchases goes live with #15) | #35 |
 | 13 | Implement responsive design and accessibility | P1 | Frontend | Not started | |
+| 121 | Dark mode for the whole website | P2 | Frontend | PR open (light and dark themes from one token file, `styles/theme.css`; one shared `ThemeProvider`; header toggle; no migration) | |
 
 ## Phase 3: Marketplace, administration and security
 

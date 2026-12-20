@@ -792,3 +792,12 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - 2026-12-20: owner approved applying `20261221000000_admin_analytics_today` to production; applied, drift empty.
 - 2026-12-20: fixed the CodeRabbit review of PR #120 (today's counts, retention period, conversion labels, retention
   wording on `/privacy`, deletion runbook).
+
+## 2026-12-20 (issue #121, dark mode)
+
+- Owner asked for a light and a dark mode for the whole Prompy website, with the toggle shared by every
+  component and nothing camouflaged, planned and built in one go, with an issue and one PR for it.
+- Palette decided ("night field", see `decisions.md`), plan written into issue #121, built in one PR: colour
+  tokens in `styles/theme.css`, one `ThemeProvider`, header toggle, theme-aware landing map, contrast tests.
+- Fixed in passing: the footer's "Start exploring" button had dark text on the dark footer; it is now a light pill.
+- Light mode looks the same: a few near-identical shades were merged into one token each, and the count on an active library tab is now lighter so it stays readable.
