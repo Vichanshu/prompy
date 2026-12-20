@@ -801,4 +801,10 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   tokens in `styles/theme.css`, one `ThemeProvider`, header toggle, theme-aware landing map, contrast tests.
 - Fixed in passing: the footer's "Start exploring" button had dark text on the dark footer; it is now a light pill.
 - Light mode looks the same: a few near-identical shades were merged into one token each, and the count on an active library tab is now lighter so it stays readable.
+
+## 2026-12-20 (prompt card images)
+
+- 2026-12-20: owner asked for five Pinterest images to replace the prompt card images, allotted randomly. Owner then clarified that the card should show the prompt's output and the five images are demo outputs for now, so the card uses a real example output image when there is one and the demo output otherwise (PR #122).
 - 2026-12-20: PR #120 was merged and deployed. Owner said to do the next: issues #104 and #107 in one pull request.
+- 2026-12-20: owner approved applying `20261222000000_admin_analytics_export` to production; applied, drift empty.
+- 2026-12-20: owner asked again for meaningful branch names; applies from the next pull request (`rules.md` already says so).

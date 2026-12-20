@@ -97,8 +97,8 @@ Plan: [analytics-plan.md](analytics-plan.md), approved 2026-12-19. In working or
 | 108 | Privacy notice and switch-on checklist | Notice page and runbook built; waiting on the owner: legal advice, approving the text, a contact address, then switching on |
 | 105 | Admin traffic, acquisition and engagement pages | Done (PR #120 merged); migration `20261221000000_admin_analytics_today` applied to production |
 | 106 | Admin discovery, prompt performance and health pages | Done (PR #120 merged) |
-| 104 | Page speed and error counts | Built; nothing is sent until collection is on (#108) |
-| 107 | Admin CSV export | Built; migration `20261222000000_admin_analytics_export` not yet on production |
+| 104 | Page speed and error counts | Built (PR #124); nothing is sent until collection is on (#108) |
+| 107 | Admin CSV export | Built (PR #124); migration `20261222000000_admin_analytics_export` applied to production |
 
 ## Known gaps on `main`
 

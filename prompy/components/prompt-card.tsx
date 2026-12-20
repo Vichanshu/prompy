@@ -6,8 +6,6 @@ import { AuthorAvatar } from "@/components/profile/author-avatar";
 import { tagHref } from "@/lib/discovery/query";
 import { StarButton, StarTally } from "@/components/star-button";
 
-const FALLBACK_IMAGE = "/images/categories.webp";
-
 /** `refreshOnStar`: re-render the page after starring, for lists of your own stars. */
 export function PromptCard({ prompt, refreshOnStar = false }: { prompt: PromptCardData; refreshOnStar?: boolean }) {
   const href = `/prompt/${prompt.slug}`;
@@ -26,7 +24,7 @@ export function PromptCard({ prompt, refreshOnStar = false }: { prompt: PromptCa
       <Link
         href={href}
         className="prompt-card-art"
-        style={{ backgroundImage: `url(${prompt.hub?.image ?? FALLBACK_IMAGE})` }}
+        style={{ backgroundImage: `url(${prompt.outputImage})` }}
         aria-label={`View ${prompt.title}`}
       >
         <span className="art-corner">P / {prompt.type.toUpperCase()}</span>

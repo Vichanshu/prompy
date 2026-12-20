@@ -13,6 +13,8 @@ export type PromptCardData = {
   title: string;
   summary: string;
   hub: { slug: string; name: string; image: string } | null;
+  /** Image of what the prompt produces; a demo output while prompts have none (lib/discovery/output-image). */
+  outputImage: string;
   tags: TagLink[];
   access: Access;
   /** Minor units (paise). Null when free. */
