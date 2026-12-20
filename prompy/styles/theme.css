@@ -177,6 +177,14 @@
   --st-blob: #ffffff;
   --loader-ink: #1b1e14;
   --loader-blue: #2348a8;
+
+  /* Trending page (issue #127): "heat" is the one warm accent, strongest on the hottest prompt. */
+  --heat-1: #b9441f;
+  --heat-2: #dd8236;
+  --heat-3: #efc86f;
+  --heat-wash: #f8ebdd;
+  --heat-line: #d9a789;
+  --on-heat: #ffffff;
 }
 
 :root[data-theme="dark"] {
@@ -300,6 +308,13 @@
   --st-blob: #2f3826;
   --loader-ink: #e8e6dd;
   --loader-blue: #6f93ee;
+
+  --heat-1: #f08a5c;
+  --heat-2: #d9a04a;
+  --heat-3: #8a6b2e;
+  --heat-wash: #2a1e14;
+  --heat-line: #6e4a33;
+  --on-heat: #1a0f08;
 }
 
 /* Smooth the switch without animating every page load. */

@@ -14,7 +14,7 @@ export const ROUTES = [
   "/checkout/[slug]", "/checkout/order/[orderId]", "/collections", "/collections/[slug]", "/create",
   "/creator/[handle]", "/creator/[handle]/[kind]", "/creators", "/dashboard", "/dashboard/[section]",
   "/explore", "/hubs", "/hubs/[slug]", "/library", "/me", "/practice/[slug]", "/prompt/[slug]", "/settings",
-  "/skills", "/tags", "/tags/[slug]", "/wallet", "/wallet/topup/[topUpId]", "/workflows",
+  "/skills", "/tags", "/tags/[slug]", "/trending", "/wallet", "/wallet/topup/[topUpId]", "/workflows",
   /** Anything else, such as a page that does not exist. */
   "other",
 ] as const;

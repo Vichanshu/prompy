@@ -1,13 +1,13 @@
 /**
  * Rules for the Jobs page (issue #51): the missed-run badge, the run states, the counts
  * wording and the page filters. Pure, so tests need no database. The 26-hour limit is the
- * daily schedules (00:30 to 02:00 UTC) plus two hours of slack.
+ * daily schedules (00:30 to 02:30 UTC) plus two hours of slack.
  */
 export const MISSED_AFTER_HOURS = 26;
 export const RUN_STATES = ["ok", "partial", "failed", "running", "did_not_finish"] as const;
 export const TRIGGERS = ["vercel-cron", "admin", "script"] as const;
 export const JOB_PAGE_SIZE = 50;
-export const JOB_NAMES = ["search-index", "payment-check", "analytics-daily"] as const;
+export const JOB_NAMES = ["search-index", "payment-check", "analytics-daily", "trending"] as const;
 
 export type MissedState = { state: "none" | "ok" | "missed"; since: Date | null };
 
@@ -35,6 +35,7 @@ export const TRIGGER_LABEL: Record<(typeof TRIGGERS)[number], string> = { "verce
 const LABELS: Record<string, string> = {
   claimed: "picked up", done: "done", retried: "to retry", failed: "gave up", budgetReached: "budget reached", pending: "still waiting", closed: "unpaid top-ups removed",
   prunedJobs: "old jobs removed", prunedLog: "log rows removed", prunedCache: "cached queries removed", prunedLimits: "counters removed", prunedSignIns: "old sign-in records removed", prunedRuns: "old runs removed",
+  week: "prompts in the weekly chart", month: "prompts in the monthly chart",
   prunedEvents: "old analytics events removed", prunedMemberDays: "old activity days removed", prunedSalts: "old analytics keys removed",
 };
 

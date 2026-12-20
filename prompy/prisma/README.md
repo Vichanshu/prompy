@@ -170,3 +170,11 @@ instead.
 `npm run db:seed -- --remove-samples` deletes them again (hubs and tags stay).
 Listings show samples only when `SHOW_SAMPLE_CONTENT` allows it (on in development, off in
 production unless set), and always label them "Sample".
+
+## trending_rank (issue #127)
+
+The Trending chart, rebuilt nightly by `/api/internal/trending` and never written by a route. Primary key
+`(period, prompt_id)`, unique `(period, rank)`. CHECKs (in the migration SQL, not in Prisma): `period` is `week`
+or `month`; `rank` and `prev_rank` are between 1 and 1000; the counts are not negative; `spark` has exactly 14
+values, none null or negative. Deleting a prompt deletes its rows. The migration also adds `star_created_at_idx`
+for the recent-stars queries.

@@ -451,6 +451,14 @@ role (#41), so do not attach a public domain before #42 and #43 land.
   `CRON_SECRET`, recorded in `cron_run` as `analytics-daily`. `lib/server/analytics/daily.ts` builds each day's
   totals into `analytics_daily`, catches up on missed days, and deletes raw events after 30 days, member days
   after 400 and each salt the next night.
+- **Trending page (issue #127).** `/trending` (behind sign-in) reads `trending_rank`: one row per period
+  (`week`, `month`) and ranked prompt (top 100), with `rank`, `prev_rank`, `score`, `stars`, `copiers`, `viewers`,
+  a 14-day star `spark` and `computed_on`. `GET /api/internal/trending` (Vercel Cron 02:30 UTC, `CRON_SECRET`,
+  recorded in `cron_run` as `trending`) rebuilds both periods through `lib/server/trending/refresh.ts`, one
+  transaction per period under an advisory lock. Score and gate rules are pure in `lib/trending/rules.ts`; the
+  page reads through `lib/server/trending/read.ts`, which joins back to `prompt` and applies the public listing
+  rule again. "Hot right now" (`hot.ts`) is a star query over 48 hours cached for an hour with
+  `unstable_cache`. Migration `20261224000000_trending_rank` also adds `star_created_at_idx`. No new env var.
 - Bars and charts are SVG (`components/bar.tsx`, `trend-chart.tsx`): sizes are attributes, because the
   CSP drops an inline `style` when a page first loads. A test fails on `style={` in a page or component.
 
@@ -514,7 +522,7 @@ Template: `prompy/.env.example`.
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Avatar uploads (PR #29); never `NEXT_PUBLIC_`. The key needs a Cloudinary role that can create and delete media; without it uploads fail with "The photo could not be uploaded" |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` | Workers AI embeddings for hybrid search (issue #9, free plan); without both, search is keyword-only and says so |
 | `SEARCH_SEMANTIC` | Optional; `off` forces keyword-only search |
-| `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index` and `/api/internal/analytics-daily` (daily, `prompy/vercel.json`). Each run of that route (and of `npm run search:index`) is recorded in `cron_run` (issue #51); recording never fails the run |
+| `CRON_SECRET` | Secret Vercel Cron sends to `/api/internal/search-index`, `/api/internal/analytics-daily` and `/api/internal/trending` (daily, `prompy/vercel.json`). Each run of that route (and of `npm run search:index`) is recorded in `cron_run` (issue #51); recording never fails the run |
 | `PAYMENT_PROVIDER` | Gateway folder name (`cashfree`); unset keeps purchases closed |
 | `PLATFORM_FEE_BPS` | Platform fee in basis points, 0 to 5000 (default 2000); a bad value turns payments off |
 | `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` | Cashfree keys; server only, never `NEXT_PUBLIC_`; sandbox keys outside production |
