@@ -51,9 +51,9 @@ function TagPicker({
 }
 
 export function CurationCard({
-  item, hubs, tagChoices, view,
+  item, hubs, tagChoices, view, source,
 }: {
-  item: CurationItem; hubs: HubChoice[]; tagChoices: string[]; view: "pending" | "second_look";
+  item: CurationItem; hubs: HubChoice[]; tagChoices: string[]; view: "pending" | "second_look"; source: string;
 }) {
   const locked = item.status === "published" || item.status === "rejected";
   const licenseLabel = Object.hasOwn(LICENSES, item.license) ? LICENSES[item.license as LicenseId] : item.license;
@@ -93,6 +93,7 @@ export function CurationCard({
         <input type="hidden" name="itemId" value={item.id} />
         <input type="hidden" name="expected" value={item.updatedAt.toISOString()} />
         <input type="hidden" name="view" value={view} />
+        <input type="hidden" name="source" value={source} />
 
         <fieldset disabled={locked} className="card-fields">
           <label className="field">

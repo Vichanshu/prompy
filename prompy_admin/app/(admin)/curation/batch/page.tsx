@@ -27,7 +27,8 @@ export default async function CurationBatchPage({ searchParams }: { searchParams
   const error = messageFor(params.error, STAFF_ERRORS);
   const mayPublish = can(staff.role, "curation.publish");
 
-  const [rows, counts, publishers] = await Promise.all([listBatch(wanted), getCounts(), wanted === "accepted" && mayPublish ? listPublishers() : Promise.resolve([])]);
+  const pageNumber = Math.min(10_000, Math.max(1, Math.floor(Number(one(params.page))) || 1));
+  const [rows, counts, publishers] = await Promise.all([listBatch(wanted, pageNumber), getCounts(), wanted === "accepted" && mayPublish ? listPublishers() : Promise.resolve([])]);
   const total = counts.byStatus[wanted];
 
   return (
@@ -95,7 +96,8 @@ export default async function CurationBatchPage({ searchParams }: { searchParams
               <th scope="col">Prompt</th>
               <th scope="col">Source</th>
               <th scope="col">Hub</th>
-              <th scope="col">{wanted === "published" ? "Published" : "Decided"}</th>
+              <th scope="col">Decided</th>
+              {wanted === "published" ? <th scope="col">Published</th> : null}
               <th scope="col">Note</th>
             </tr>
           </thead>
@@ -116,12 +118,13 @@ export default async function CurationBatchPage({ searchParams }: { searchParams
                   {row.decidedByHandle ? `@${row.decidedByHandle}` : "-"}
                   {row.decidedAt ? <span className="muted small"> · {formatDateTime(row.decidedAt)}</span> : null}
                 </td>
+                {wanted === "published" ? <td>{row.publishedAt ? formatDateTime(row.publishedAt) : "-"}</td> : null}
                 <td>{row.decisionNote ?? ""}</td>
               </tr>
             ))}
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={5} className="muted">
+                <td colSpan={wanted === "published" ? 6 : 5} className="muted">
                   Nothing here.
                 </td>
               </tr>
@@ -129,7 +132,15 @@ export default async function CurationBatchPage({ searchParams }: { searchParams
           </tbody>
         </table>
       </div>
-      {total > BATCH_PAGE ? <p className="muted small">Showing the latest {BATCH_PAGE} of {total}.</p> : null}
+      {total > BATCH_PAGE ? (
+        <nav className="status-strip" aria-label="Pages">
+          {pageNumber > 1 ? <Link href={`/curation/batch?status=${wanted}&page=${pageNumber - 1}`}>{wanted === "accepted" ? "Earlier" : "Newer"}</Link> : null}
+          <span className="muted small">
+            Page {pageNumber} of {Math.ceil(total / BATCH_PAGE)} ({total} prompts, {wanted === "accepted" ? "oldest first, failed ones last" : "newest first"})
+          </span>
+          {pageNumber * BATCH_PAGE < total ? <Link href={`/curation/batch?status=${wanted}&page=${pageNumber + 1}`}>{wanted === "accepted" ? "Later" : "Older"}</Link> : null}
+        </nav>
+      ) : null}
     </section>
   );
 }

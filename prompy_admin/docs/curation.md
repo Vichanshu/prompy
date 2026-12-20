@@ -15,11 +15,11 @@ public until an admin publishes it.
    bottom decide it: **Accept**, **Reject**, **Needs a second glance**. The next prompt appears at
    once. **Save changes** keeps the edits without deciding. Accepting needs a hub and an About text.
 3. **Lists** on `/curation/batch`: Accepted, Needs a second glance, Rejected, Published. A rejected
-   prompt can be put back in the queue. A second-glance prompt shows under `/curation?view=second_look`.
+   prompt can be put back in the queue. Lists page 100 at a time; Accepted shows the oldest first (the publish order), with prompts that failed to publish last. A second-glance prompt shows under `/curation?view=second_look`.
 4. **Publish** (admin or superadmin) on the Accepted list: choose an official account, tick the
    confirmation, press the button. Up to 50 accepted prompts become normal public prompts of that
    account, through the same approval as any prompt (a review decision and audit entry are
-   written). A prompt that cannot be published stays Accepted with the reason shown.
+   written). A prompt that cannot be published stays Accepted with the reason shown, and is tried again after the ones not yet tried. Attribution (credit, source, licence, link) must fit in 300 characters, or the prompt is refused with that reason.
 
 ## Importing
 

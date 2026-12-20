@@ -10,6 +10,8 @@ export type CuratedTag = { name: string; slug: string };
 /** At most this many topic tags and this many "works with" tools on one prompt (the editor's limits). */
 export const MAX_TAGS = 8;
 export const TAG_NAME_MAX = 40;
+/** The database's limit on a tag's address; a name can normalise to a longer one (for example ligatures expand). */
+export const TAG_SLUG_MAX = 80;
 
 export function slugify(text: string): string {
   return text
@@ -63,11 +65,12 @@ export const splitTagInput = (text: string): string[] => text.split(/[,;\n]+/).m
  * list, then any typed. Order is kept and duplicates dropped. Returns an error when over the limit
  * or a name is too long, so the page can say so instead of silently dropping a tag.
  */
-export function buildTags(input: { all: CuratedTag[]; keepSlugs: string[]; picked: string; typed: string }): { tags: CuratedTag[] } | { error: "tag_limit" | "tag_name_length" } {
+export function buildTags(input: { all: CuratedTag[]; keepSlugs: string[]; picked: string; typed: string }): { tags: CuratedTag[] } | { error: "tag_limit" | "tag_name_length" | "tag_slug_length" } {
   const kept = input.all.filter((tag) => input.keepSlugs.includes(tag.slug)).map((tag) => tag.name);
   const added = [...(input.picked ? [input.picked] : []), ...splitTagInput(input.typed)];
   const tags = normaliseTags([...kept, ...added]);
   if (tags.some((tag) => [...tag.name].length > TAG_NAME_MAX)) return { error: "tag_name_length" };
+  if (tags.some((tag) => tag.slug.length > TAG_SLUG_MAX)) return { error: "tag_slug_length" };
   if (tags.length > MAX_TAGS) return { error: "tag_limit" };
   return { tags };
 }

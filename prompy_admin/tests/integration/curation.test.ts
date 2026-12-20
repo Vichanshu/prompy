@@ -33,16 +33,16 @@ async function candidate(over: Record<string, unknown> = {}) {
   n += 1;
   const row = {
     title: `Cand ${n} ${tag}`, about: "A short description.", body: `You are a helpful {role} number ${n} ${tag}. Do the {task} carefully.`,
-    example_input: "role: tutor", example_output: "Sure, here is the plan.", hub_id: hubId, tags: [{ name: "Study", slug: `study-${tag}` }],
+    example_input: "role: tutor", example_output: "Sure, here is the plan.", hub_id: hubId, credit: "By Someone", tags: [{ name: "Study", slug: `study-${tag}` }],
     ai_tools: [{ name: "ChatGPT", slug: `chatgpt-${tag}` }], license: "cc0-1.0", status: "pending", ...over,
   };
   const inserted = await pool.query(
     `INSERT INTO "curation_item" ("source_name", "source_url", "license", "credit", "title", "about", "body", "example_input", "example_output",
                                   "hub_id", "tags", "ai_tools", "status", "decided_at", "content_hash")
-     VALUES ($1, 'https://example.com/source', $2, 'By Someone', $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11,
+     VALUES ($1, 'https://example.com/source', $2, $12, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11,
              CASE WHEN $11 = 'pending' THEN NULL ELSE now() END, "prompy_curation_hash"($5))
      RETURNING "id", "updated_at"`,
-    [SOURCE, row.license, row.title, row.about, row.body, row.example_input, row.example_output, row.hub_id, JSON.stringify(row.tags), JSON.stringify(row.ai_tools), row.status],
+    [SOURCE, row.license, row.title, row.about, row.body, row.example_input, row.example_output, row.hub_id, JSON.stringify(row.tags), JSON.stringify(row.ai_tools), row.status, row.credit],
   );
   return { id: inserted.rows[0].id as string, updatedAt: inserted.rows[0].updated_at as Date, body: row.body as string, title: row.title as string };
 }
@@ -106,6 +106,8 @@ describe("reading cards", () => {
   });
 
   it("counts by outcome and lists the source", async () => {
+    await candidate();
+    await candidate();
     const counts = await curation.getCounts();
     assert.ok(counts.sources.includes(SOURCE));
     assert.ok(counts.byStatus.pending >= 2);
@@ -173,6 +175,34 @@ describe("editing", () => {
   });
 });
 
+describe("saving and deciding together", () => {
+  it("commits the edits and the decision as one step", async () => {
+    const item = await candidate();
+    await curation.saveEdits(edits(item, { title: "Together", decision: "second_look", note: "look again" }));
+    const saved = await row(item.id);
+    assert.equal(saved.title, "Together");
+    assert.equal(saved.status, "second_look");
+    assert.equal(saved.decision_note, "look again");
+  });
+
+  it("rolls the edits back when the decision is refused, so nothing is half done", async () => {
+    const item = await candidate({ hub_id: null });
+    assert.equal(await refusal(curation.saveEdits(edits(item, { title: "Never saved", hubId: "", decision: "accepted" }))), "curation_incomplete");
+    const saved = await row(item.id);
+    assert.equal(saved.title, item.title, "the edits did not stick");
+    assert.equal(saved.status, "pending");
+    assert.equal(saved.updated_at.getTime(), item.updatedAt.getTime());
+  });
+
+  it("refuses an edit with a decision when the prompt was published meanwhile, keeping the edits out", async () => {
+    const item = await candidate({ status: "accepted" });
+    await curation.publishAccepted({ actorId: U.admin, ownerId: U.official, limit: 50 });
+    assert.equal((await row(item.id)).status, "published");
+    assert.equal(await refusal(curation.saveEdits(edits(item, { title: "Too late", decision: "rejected" }))), "curation_stale");
+    assert.notEqual((await row(item.id)).title, "Too late");
+  });
+});
+
 describe("deciding", () => {
   const decide = (item: { id: string; updatedAt: Date }, decision: string, note = "", actorId = U.reviewer) => curation.decide({ actorId, itemId: item.id, decision, note, expected: item.updatedAt });
   const fresh = async (id: string) => ({ id, updatedAt: (await row(id)).updated_at as Date });
@@ -184,7 +214,7 @@ describe("deciding", () => {
     assert.equal(saved.status, "second_look");
     assert.equal(saved.decided_by, U.reviewer);
     assert.equal(saved.decision_note, "check the licence");
-    assert.equal((await curation.nextItem("second_look", SOURCE))?.id, item.id);
+    assert.ok((await curation.listBatch("second_look")).some((entry) => entry.id === item.id), "it is on the second-glance list");
 
     await decide(await fresh(item.id), "accepted", "", U.admin);
     saved = await row(item.id);
@@ -325,6 +355,37 @@ describe("publishing", () => {
     await curation.saveEdits(edits(await (async () => ({ id: noHub.id, updatedAt: (await row(noHub.id)).updated_at }))(), { title: `Fixed ${tag}`, text: `Fixed text for {thing} ${tag} enough words here` }));
     assert.equal((await row(noHub.id)).publish_error, null);
     assert.deepEqual(await publish(U.admin, U.official), { published: 1, failed: 2 });
+  });
+
+  it("treats text that differs only by vertical tab or spacing at the ends as the same text", async () => {
+    const hash = async (text: string) => (await pool.query(`SELECT "prompy_curation_hash"($1) AS h`, [text])).rows[0].h;
+    assert.equal(await hash("\u000b Same   text\r\nhere "), await hash("same text here"));
+  });
+
+  it("refuses to publish with the source cut off, with a clear reason", async () => {
+    const item = await accepted({ credit: "c".repeat(300) });
+    const result = await publish(U.admin, U.official);
+    assert.equal(result.failed >= 1, true);
+    const saved = await row(item.id);
+    assert.equal(saved.status, "accepted");
+    assert.match(saved.publish_error, /longer than 300 characters/);
+    assert.equal(saved.published_prompt_id, null);
+    await pool.query(`UPDATE "curation_item" SET "status" = 'rejected' WHERE "id" = $1`, [item.id]);
+  });
+
+  it("tries the ones that failed before after the ones not yet tried", async () => {
+    await pool.query(`UPDATE "curation_item" SET "status" = 'rejected' WHERE "source_name" = $1 AND "status" = 'accepted'`, [SOURCE]);
+    const failing = await accepted({ hub_id: null });
+    await publish(U.admin, U.official);
+    assert.ok((await row(failing.id)).publish_error, "it failed and says why");
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    const fresh = await accepted();
+    assert.deepEqual(await publish(U.admin, U.official, 1), { published: 1, failed: 0 });
+    assert.equal((await row(fresh.id)).status, "published", "the new one went first although the failed one is older");
+    assert.equal((await row(failing.id)).status, "accepted");
+    const listed = (await curation.listBatch("accepted")).map((entry) => entry.id);
+    assert.ok(listed.includes(failing.id), "the failed one stays visible");
+    await pool.query(`UPDATE "curation_item" SET "status" = 'rejected' WHERE "id" = $1`, [failing.id]);
   });
 
   it("publishes at most the limit, oldest decision first", async () => {

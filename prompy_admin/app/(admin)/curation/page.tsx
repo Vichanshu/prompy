@@ -87,7 +87,7 @@ export default async function CurationPage({ searchParams }: { searchParams: Pro
       ) : null}
 
       {item ? (
-        <CurationCard item={item} hubs={hubs} tagChoices={tagChoices} view={view} />
+        <CurationCard key={item.id} item={item} hubs={hubs} tagChoices={tagChoices} view={view} source={source ?? ""} />
       ) : (
         <EmptyState title={itemId ? "That prompt was not found" : view === "second_look" ? "Nothing needs a second glance" : "Nothing is waiting"}>
           {itemId

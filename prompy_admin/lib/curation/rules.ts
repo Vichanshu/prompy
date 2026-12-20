@@ -78,7 +78,8 @@ export const cardSchema = z.strictObject({
   exampleInput: text(LIMITS.example).optional().default(""),
   exampleOutput: text(LIMITS.example).optional().default(""),
   hubId: z.union([z.literal(""), id]).optional().default(""),
-  language: z.enum(LANGUAGE_CODES),
+  /** Any code the database accepts, so a prompt imported as Italian or Russian can still be saved; the menu offers the common ones. */
+  language: z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/).max(12),
   bestModel: z.union([z.literal(""), z.enum(BEST_MODELS)]).optional().default(""),
   usage: text(LIMITS.longText).optional().default(""),
   requirements: text(LIMITS.longText).optional().default(""),
@@ -91,8 +92,9 @@ export const cardSchema = z.strictObject({
   pickTool: text(40).optional().default(""),
   typedTools: text(LIMITS.typedTags).optional().default(""),
   note: text(LIMITS.note).optional().default(""),
-  /** The view the reviewer was in, so the next card comes from the same list. */
+  /** The list the reviewer was in, so the next card comes from the same list and the same source. */
   view: z.enum(["pending", "second_look"]).optional().default("pending"),
+  source: text(80).optional().default(""),
 });
 
 export const reopenSchema = z.strictObject({ itemId: id, expected });
@@ -111,6 +113,7 @@ export const CURATION_ERRORS = {
   curation_decision: "That is not a decision this screen can make.",
   tag_limit: "A prompt can have at most 8 tags and 8 tools. Remove one first.",
   tag_name_length: "A tag name can be at most 40 characters.",
+  tag_slug_length: "That tag name turns into an address that is too long. Use a shorter or plainer name.",
 } as const;
 export type CurationErrorKey = keyof typeof CURATION_ERRORS;
 
@@ -142,6 +145,7 @@ export const CURATION_NOTICES = {
   reopened: "Put back in the queue.",
   published: "Published.",
   published_some: "Published some. The ones that could not be published are listed below with the reason.",
+  publish_all_failed: "Nothing was published. Each prompt that failed is listed below with the reason.",
   nothing_to_publish: "There was nothing accepted to publish.",
 } as const;
 export type CurationNotice = keyof typeof CURATION_NOTICES;
@@ -149,8 +153,12 @@ export type CurationNotice = keyof typeof CURATION_NOTICES;
 /** The notice shown after each button. */
 export const noticeForAction = (action: "save" | Decision): CurationNotice => (action === "save" ? "saved" : action);
 
-/** Where the person goes after pressing a button: the next card after a decision, the same card after Save. */
-export function nextAfter(action: "save" | Decision, itemId: string, view: "pending" | "second_look"): string {
-  if (action === "save") return `/curation?item=${itemId}`;
-  return view === "second_look" ? "/curation?view=second_look" : "/curation";
+/** Where the person goes after pressing a button: the next card (same list and source) after a decision, the same card after Save. */
+export function nextAfter(action: "save" | Decision, itemId: string, view: "pending" | "second_look", source = ""): string {
+  const query = new URLSearchParams();
+  if (action === "save") query.set("item", itemId);
+  if (view === "second_look") query.set("view", "second_look");
+  if (source) query.set("source", source);
+  const text = query.toString();
+  return text ? `/curation?${text}` : "/curation";
 }

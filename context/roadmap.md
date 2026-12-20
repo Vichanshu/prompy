@@ -107,7 +107,7 @@ owner on 2026-12-21. Branch `reviewer-curation`.
 
 | Part | Status |
 | --- | --- |
-| Staging table, views and functions (migration `20261223000000_admin_curation`) | Built, tested on the Neon test branch; **not applied to production** |
+| Staging table, views and functions (migrations `20261223000000_admin_curation` and `20261223010000_admin_curation_fixes`) | Built, tested on the Neon test branch; **not applied to production** |
 | `/curation` card screen (edit, tags, three buttons at the bottom), `/curation/batch` lists and the admin-only Publish button | Built |
 | `npm run curation:import` script for CSV or JSON files with a licence gate | Built; no source imported yet |
 | Importers that fetch from GitHub or other sites, the "submit a repository" flow, a Curated badge on prompt pages | Not started |

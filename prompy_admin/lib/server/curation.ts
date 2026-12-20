@@ -115,20 +115,31 @@ export async function getCounts(): Promise<Counts> {
   return { byStatus, sources: [...new Set(rows.map((row) => row.source_name))].sort() };
 }
 
-export type BatchRow = Pick<CurationItem, "id" | "title" | "sourceName" | "license" | "hubName" | "status" | "decidedByHandle" | "decidedAt" | "decisionNote" | "publishError" | "publishedSlug">;
+export type BatchRow = Pick<CurationItem, "id" | "title" | "sourceName" | "license" | "hubName" | "status" | "decidedByHandle" | "decidedAt" | "decisionNote" | "publishError" | "publishedSlug" | "publishedAt">;
 export const BATCH_PAGE = 100;
 
-export async function listBatch(wanted: CurationStatus): Promise<BatchRow[]> {
-  const rows = await db.$queryRaw<Row[]>`
-    SELECT "id", "title", "source_name", "license", "hub_name", "status", "decided_by_handle", "decided_at", "decision_note",
-           "publish_error", "published_slug"
-      FROM "admin_curation_item" WHERE "status" = ${wanted}
-     ORDER BY coalesce("published_at", "decided_at", "imported_at") DESC, "id" LIMIT ${BATCH_PAGE}`;
+/**
+ * One page of a list. Accepted shows the oldest first (the order they are published in, and where a failure that
+ * keeps coming back would otherwise be hidden); the rest show the newest first. `page` starts at 1.
+ */
+export async function listBatch(wanted: CurationStatus, page = 1): Promise<BatchRow[]> {
+  const offset = (Math.max(1, Math.floor(page)) - 1) * BATCH_PAGE;
+  const columns = Prisma.sql`"id", "title", "source_name", "license", "hub_name", "status", "decided_by_handle", "decided_at", "decision_note",
+           "publish_error", "published_slug", "published_at"`;
+  const rows =
+    wanted === "accepted"
+      ? await db.$queryRaw<Row[]>`
+          SELECT ${columns} FROM "admin_curation_item" WHERE "status" = 'accepted'
+           ORDER BY ("publish_error" IS NOT NULL), "decided_at", "id" LIMIT ${BATCH_PAGE} OFFSET ${offset}`
+      : await db.$queryRaw<Row[]>`
+          SELECT ${columns} FROM "admin_curation_item" WHERE "status" = ${wanted}
+           ORDER BY coalesce("published_at", "decided_at", "imported_at") DESC, "id" LIMIT ${BATCH_PAGE} OFFSET ${offset}`;
   return rows.map((r) => ({
     id: r.id as string, title: r.title as string, sourceName: r.source_name as string, license: r.license as string,
     hubName: (r.hub_name as string | null) ?? null, status: status(r.status), decidedByHandle: (r.decided_by_handle as string | null) ?? null,
     decidedAt: (r.decided_at as Date | null) ?? null, decisionNote: (r.decision_note as string | null) ?? null,
     publishError: (r.publish_error as string | null) ?? null, publishedSlug: (r.published_slug as string | null) ?? null,
+    publishedAt: (r.published_at as Date | null) ?? null,
   }));
 }
 
@@ -140,11 +151,8 @@ export async function listActiveHubs(): Promise<HubChoice[]> {
 /** Existing topic tags for the "add an existing tag" dropdown, most used first. */
 export async function listTagChoices(): Promise<string[]> {
   const rows = await db.$queryRaw<{ name: string }[]>`
-    SELECT t."name"::text AS "name"
-      FROM "tag" t
-      LEFT JOIN (SELECT "tag_id", count(*) AS uses FROM "revision_tag" GROUP BY "tag_id") u ON u."tag_id" = t."id"
-     WHERE t."kind" = 'topic'
-     ORDER BY coalesce(u.uses, 0) DESC, t."name" LIMIT 300`;
+    SELECT "name"::text AS "name" FROM "admin_tag_usage" WHERE "kind" = 'topic'
+     ORDER BY "revisions_count" DESC, "name" LIMIT 300`;
   return rows.map((row) => row.name);
 }
 
@@ -173,16 +181,20 @@ export type CardEdit = {
   credit: string;
   tags: CuratedTag[];
   aiTools: CuratedTag[];
+  /** When given, the decision is made in the same transaction as the edits, under the same lock. */
+  decision?: string;
+  note?: string;
 };
 
-/** Saves the edits; returns the new version time, which the decision that follows is bound to. */
+/** Saves the edits (and the decision, if any) in one transaction; returns the new version time. */
 export async function saveEdits(edit: CardEdit): Promise<Date> {
   const rows = await db.$queryRaw<{ updated: Date }[]>`
     SELECT "prompy_curation_edit"(
       ${edit.actorId}, ${edit.itemId}::uuid, ${edit.expected}::timestamptz, ${edit.title}, ${edit.about}, ${edit.text},
       ${edit.exampleInput}, ${edit.exampleOutput}, ${edit.hubId === "" ? null : edit.hubId}::uuid, ${edit.language}, ${edit.bestModel},
       ${edit.usage}, ${edit.requirements}, ${edit.limitations}, ${edit.credit},
-      ${JSON.stringify(edit.tags)}::jsonb, ${JSON.stringify(edit.aiTools)}::jsonb
+      ${JSON.stringify(edit.tags)}::jsonb, ${JSON.stringify(edit.aiTools)}::jsonb,
+      ${edit.decision ?? null}, ${edit.note ?? null}
     ) AS "updated"`;
   return rows[0]!.updated;
 }

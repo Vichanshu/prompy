@@ -33,6 +33,12 @@ describe("tags", () => {
     assert.deepEqual("tags" in built && built.tags.map((tag) => tag.name), ["Sales", "Marketing", "Cold outreach"]);
   });
 
+  it("refuses a name whose address would be longer than the database allows", () => {
+    const long = "ﬃ".repeat(27);
+    assert.ok(normaliseTag(long)!.slug.length > 80);
+    assert.deepEqual(buildTags({ all: [], keepSlugs: [], picked: "", typed: long }), { error: "tag_slug_length" });
+  });
+
   it("can remove every tag", () => {
     const built = buildTags({ all, keepSlugs: [], picked: "", typed: "" });
     assert.deepEqual("tags" in built && built.tags, []);
@@ -74,6 +80,11 @@ describe("the card form", () => {
     assert.equal(parsed.view, "pending");
   });
 
+  it("accepts a language the importer kept that the menu does not list", () => {
+    assert.equal(cardSchema.parse({ ...good, language: "it" }).language, "it");
+    assert.equal(cardSchema.parse({ ...good, language: "pt-BR" }).language, "pt-BR");
+  });
+
   it("turns one ticked chip into a list and keeps several", () => {
     assert.deepEqual(cardSchema.parse({ ...good, keepTag: "email" }).keepTag, ["email"]);
     assert.deepEqual(cardSchema.parse({ ...good, keepTag: ["email", "sales"] }).keepTag, ["email", "sales"]);
@@ -83,7 +94,8 @@ describe("the card form", () => {
     assert.ok(!cardSchema.safeParse({ ...good, extra: "x" }).success);
     assert.ok(!cardSchema.safeParse({ ...good, action: "published" }).success);
     assert.ok(!cardSchema.safeParse({ ...good, hubId: "not-a-uuid" }).success);
-    assert.ok(!cardSchema.safeParse({ ...good, language: "xx" }).success);
+    assert.ok(!cardSchema.safeParse({ ...good, language: "English" }).success);
+    assert.ok(!cardSchema.safeParse({ ...good, language: "EN" }).success);
     assert.ok(!cardSchema.safeParse({ ...good, about: "a".repeat(301) }).success);
     assert.ok(!cardSchema.safeParse({ ...good, title: "   " }).success);
     assert.ok(!cardSchema.safeParse({ ...good, body: "" }).success);
@@ -100,6 +112,8 @@ describe("the card form", () => {
     assert.equal(nextAfter("accepted", UUID, "pending"), "/curation");
     assert.equal(nextAfter("rejected", UUID, "second_look"), "/curation?view=second_look");
     assert.equal(nextAfter("save", UUID, "pending"), `/curation?item=${UUID}`);
+    assert.equal(nextAfter("save", UUID, "second_look"), `/curation?item=${UUID}&view=second_look`, "saving keeps the list");
+    assert.equal(nextAfter("accepted", UUID, "pending", "prompts.chat"), "/curation?source=prompts.chat", "a decision keeps the source filter");
     assert.equal(noticeForAction("save"), "saved");
     assert.equal(noticeForAction("second_look"), "second_look");
   });
@@ -146,6 +160,11 @@ describe("the import file reader", () => {
     assert.ok(summarise(records.length, candidates.length, skipped).join("\n").includes("skipped 1: too short"));
   });
 
+  it("drops a tag with a too-long address instead of failing the whole import", () => {
+    const { candidates } = toCandidates([{ p: "Summarise this article for a busy reader in three bullets", t: `${"ﬃ".repeat(27)}, fine` }], { body: "p", tags: "t" });
+    assert.deepEqual(candidates[0]!.tags.map((tag) => tag.slug), ["fine"]);
+  });
+
   it("makes a title from the first line when the source has none, and keeps input and output apart", () => {
     assert.equal(titleFromBody("\n## Write a launch email\nmore"), "Write a launch email");
     assert.equal(titleFromBody("   "), "Untitled prompt");
@@ -153,5 +172,17 @@ describe("the import file reader", () => {
     assert.equal(candidates[0]!.exampleInput, "Some article");
     assert.equal(candidates[0]!.exampleOutput, "Three bullets");
     assert.equal(candidates[0]!.language, "en");
+  });
+});
+
+describe("what the screen may read as the admin role", () => {
+  it("only reads views and tables the role is granted", async () => {
+    const { readFileSync } = await import("node:fs");
+    const code = readFileSync(new URL("../../lib/server/curation.ts", import.meta.url), "utf8");
+    // The role reads these views and these two public taxonomy tables (docs/admin-database.md), and nothing else.
+    const allowed = new Set(["admin_curation_item", "admin_curation_counts", "admin_curation_publisher", "admin_tag_usage", "hub"]);
+    const used = [...code.matchAll(/\b(?:FROM|JOIN)\s+"([a-z_]+)"/g)].map((match) => match[1]!);
+    assert.ok(used.length >= 5, "found the queries");
+    for (const name of used) assert.ok(allowed.has(name), `${name} is not readable by the admin role`);
   });
 });

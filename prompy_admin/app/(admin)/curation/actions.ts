@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { buildTags } from "@/lib/curation/tags";
-import { CURATION_ERRORS, nextAfter, noticeForAction, publishSchema, reopenSchema, cardSchema } from "@/lib/curation/rules";
+import { CURATION_ERRORS, curationErrorKey, nextAfter, noticeForAction, publishSchema, reopenSchema, cardSchema } from "@/lib/curation/rules";
 import { withParam } from "@/lib/redirect";
 import { adminFormAction, finish } from "@/lib/server/admin-action";
 import { ActionError, type ActionResult } from "@/lib/server/action-core";
@@ -30,16 +30,24 @@ const card = adminFormAction({
     const tools = buildTags({ all: item.aiTools, keepSlugs: input.keepTool, picked: input.pickTool, typed: input.typedTools });
     if ("error" in tools) throw new ActionError(tools.error, CURATION_ERRORS[tools.error]);
 
-    const updated = await saveEdits({
+    // One database call: the edits and the decision commit together under one lock, so nothing is half done.
+    const edit = {
       actorId: actor.prompyUserId, itemId: input.itemId, expected: new Date(input.expected), title: input.title, about: input.about,
       text: input.body, exampleInput: input.exampleInput, exampleOutput: input.exampleOutput, hubId: input.hubId, language: input.language,
       bestModel: input.bestModel, usage: input.usage, requirements: input.requirements, limitations: input.limitations, credit: input.credit,
-      tags: tags.tags, aiTools: tools.tags,
-    });
-    if (input.action !== "save") {
-      await decide({ actorId: actor.prompyUserId, itemId: input.itemId, decision: input.action, note: input.note, expected: updated });
+      tags: tags.tags, aiTools: tools.tags, decision: input.action === "save" ? undefined : input.action, note: input.note,
+    };
+    try {
+      await saveEdits(edit);
+    } catch (error) {
+      // A refused decision rolled the edits back with it. When it was only missing a hub or About, keep
+      // what the reviewer typed (as a plain save) so they can finish and press the button again.
+      if (curationErrorKey(error) === "curation_incomplete" && edit.decision) {
+        await saveEdits({ ...edit, decision: undefined, note: undefined }).catch(() => {});
+      }
+      throw error;
     }
-    return { action: input.action, itemId: input.itemId, view: input.view };
+    return { action: input.action, itemId: input.itemId, view: input.view, source: input.source };
   },
 });
 
@@ -68,7 +76,7 @@ export async function cardAction(formData: FormData): Promise<void> {
   const result = await card(formData);
   const id = idOf(formData);
   const here = id ? `/curation?item=${id}` : "/curation";
-  if (result.ok) redirect(withParam(nextAfter(result.data.action, result.data.itemId, result.data.view), "notice", noticeForAction(result.data.action)));
+  if (result.ok) redirect(withParam(nextAfter(result.data.action, result.data.itemId, result.data.view, result.data.source), "notice", noticeForAction(result.data.action)));
   finish(result, here, "saved");
 }
 
@@ -84,7 +92,7 @@ export async function publishAction(formData: FormData): Promise<void> {
   const page = "/curation/batch?status=accepted";
   if (result.ok) {
     const { published, failed } = result.data;
-    redirect(withParam(page, "notice", published === 0 && failed === 0 ? "nothing_to_publish" : failed > 0 ? "published_some" : "published"));
+    redirect(withParam(page, "notice", published === 0 && failed === 0 ? "nothing_to_publish" : published === 0 ? "publish_all_failed" : failed > 0 ? "published_some" : "published"));
   }
   finish(result, page, "published");
 }

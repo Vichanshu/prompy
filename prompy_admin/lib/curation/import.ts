@@ -5,7 +5,7 @@
  * dropped silently.
  */
 import { isAllowedLicense, LICENSES, LIMITS } from "./rules";
-import { MAX_TAGS, normaliseTags, splitTagInput, type CuratedTag } from "./tags";
+import { MAX_TAGS, normaliseTags, splitTagInput, TAG_NAME_MAX, TAG_SLUG_MAX, type CuratedTag } from "./tags";
 
 export type FieldMap = {
   title?: string;
@@ -144,7 +144,7 @@ export function toCandidates(records: RawRecord[], map: FieldMap): { candidates:
       exampleInput: input ? input.slice(0, LIMITS.example) : null,
       exampleOutput: output ? output.slice(0, LIMITS.example) : null,
       credit: clean(map.credit ? record[map.credit] : "").slice(0, LIMITS.credit) || null,
-      tags: normaliseTags(splitTagInput(clean(map.tags ? record[map.tags] : ""))).filter((tag) => [...tag.name].length <= 40).slice(0, MAX_TAGS),
+      tags: normaliseTags(splitTagInput(clean(map.tags ? record[map.tags] : ""))).filter((tag) => [...tag.name].length <= TAG_NAME_MAX && tag.slug.length <= TAG_SLUG_MAX).slice(0, MAX_TAGS),
       language: /^[a-z]{2,3}$/.test(language) ? language : "en",
     });
   });
