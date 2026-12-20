@@ -13,6 +13,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/", label: "Overview", icon: "overview", permission: "overview.view" },
   { href: "/analytics", label: "Analytics", icon: "analytics", permission: "analytics.view" },
   { href: "/review", label: "Review", icon: "review", permission: "review.decide" },
+  { href: "/curation", label: "Curation", icon: "review", permission: "curation.review" },
   { href: "/reports", label: "Reports", icon: "reports", permission: "report.resolve" },
   { href: "/prompts", label: "Prompts", icon: "prompts", permission: "prompt.view" },
   { href: "/users", label: "Users", icon: "users", permission: "user.view" },

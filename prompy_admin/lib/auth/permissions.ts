@@ -18,6 +18,7 @@ export const PERMISSIONS = {
   // Everyone on the staff
   "overview.view": rule("reviewer", false, "See the overview"),
   "review.decide": rule("reviewer", false, "Approve, request changes or reject a submission"),
+  "curation.review": rule("reviewer", false, "Review collected open-licence prompts: edit, accept, reject or mark for a second glance"),
   "prompt.read_text": rule("reviewer", false, "Read the full text of a submitted or reported prompt"),
   "prompt.view": rule("reviewer", false, "Prompt directory and prompt details"),
   "prompt.takedown": rule("reviewer", true, "Take a published prompt down, with a reason"),
@@ -32,6 +33,7 @@ export const PERMISSIONS = {
   "user.ban": rule("admin", true, "Ban or unban a member"),
   "user.sign_out": rule("admin", true, "Sign a member out everywhere"),
   "user.set_official": rule("admin", true, "Mark an account as official"),
+  "curation.publish": rule("admin", false, "Publish the accepted collected prompts to Prompy as an official account"),
   "taxonomy.manage": rule("admin", false, "Add and edit hubs, rename tags"),
   "taxonomy.delete": rule("admin", true, "Delete an unused hub or tag"),
   "search.operate": rule("admin", false, "Embedding status, logs, re-index prompts, retry failed and run now"),

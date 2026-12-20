@@ -100,6 +100,18 @@ Plan: [analytics-plan.md](analytics-plan.md), approved 2026-12-19. In working or
 | 104 | Page speed and error counts | Not started (needs #100) |
 | 107 | Admin CSV export | Not started (needs #105) |
 
+## Prompt curation (no GitHub issue yet)
+
+Reviewer screen for prompts collected from open-licence sources, asked for by the
+owner on 2026-12-21. Branch `reviewer-curation`.
+
+| Part | Status |
+| --- | --- |
+| Staging table, views and functions (migration `20261223000000_admin_curation`) | Built, tested on the Neon test branch; **not applied to production** |
+| `/curation` card screen (edit, tags, three buttons at the bottom), `/curation/batch` lists and the admin-only Publish button | Built |
+| `npm run curation:import` script for CSV or JSON files with a licence gate | Built; no source imported yet |
+| Importers that fetch from GitHub or other sites, the "submit a repository" flow, a Curated badge on prompt pages | Not started |
+
 ## Known gaps on `main`
 
 - Reports are real now (issue #17, `POST /api/me/reports`; the staff moderation queue and resolution workflow are issue #53, PR 79). Stars are

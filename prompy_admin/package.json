@@ -12,7 +12,8 @@
     "db:generate": "node scripts/generate-client.mjs",
     "test:db": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --import ./tests/support/register.mjs --test --test-concurrency=1 \"tests/integration/**/*.test.ts\"",
     "admin:bootstrap": "node scripts/bootstrap-superadmin.mjs",
-    "check:headers": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/check-headers.mjs"
+    "check:headers": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/check-headers.mjs",
+    "curation:import": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --import ./tests/support/register.mjs scripts/curation-import.ts"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.1",
