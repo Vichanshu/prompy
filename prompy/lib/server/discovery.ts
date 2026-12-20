@@ -97,6 +97,25 @@ export async function listPublicCardsBySlugs(slugs: string[]): Promise<PromptCar
   });
 }
 
+/**
+ * Cards for these prompt ids, in the order given, leaving out any that are not publicly listed
+ * right now (taken down, archived, a hidden sample, a banned creator). Used by Trending, whose
+ * stored chart can be a night old: this is the check that makes a takedown show at once.
+ */
+export async function listPublicCardsByIds(ids: string[]): Promise<PromptCardData[]> {
+  const wanted = [...new Set(ids)];
+  if (!wanted.length) return [];
+  const rows = await db.prompt.findMany({
+    where: { AND: [visible(), { id: { in: wanted } }] },
+    select: cardSelect,
+  });
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return wanted.flatMap((id) => {
+    const row = byId.get(id);
+    return row ? [serverCard(row)] : [];
+  });
+}
+
 /** A few prompts for the home page: most starred, then newest. */
 export async function listFeaturedPrompts(limit = 4): Promise<PromptCardData[]> {
   const rows = await db.prompt.findMany({

@@ -402,6 +402,7 @@ model Prompt {
   publishedRevision PromptRevision?  @relation("PublishedRevision", fields: [publishedRevisionId], references: [id], onDelete: NoAction)
   revisions         PromptRevision[] @relation("PromptRevisions")
   stars             Star[]
+  trendingRanks     TrendingRank[]
   collectionItems   CollectionItem[]
   orders            PurchaseOrder[]
   entitlements      Entitlement[]
@@ -579,7 +580,33 @@ model Star {
   @@id([userId, promptId])
   @@index([promptId])
   @@index([userId, createdAt(sort: Desc)])
+  /// Trending and Hot read the stars of the last days, newest first.
+  @@index([createdAt(sort: Desc)], map: "star_created_at_idx")
   @@map("star")
+}
+
+/// The Trending page's chart: one row per period and ranked prompt, rebuilt by the nightly job
+/// (lib/server/trending/refresh.ts). Never written by a route or a form.
+model TrendingRank {
+  period     String
+  promptId   String   @map("prompt_id") @db.Uuid
+  rank       Int
+  /// Rank at the last build on an earlier day; null when the prompt was not ranked then.
+  prevRank   Int?     @map("prev_rank")
+  score      Int
+  stars      Int
+  copiers    Int
+  viewers    Int
+  /// Stars per UTC day for the last 14 days, oldest first.
+  spark      Int[]
+  computedAt DateTime @default(now()) @map("computed_at") @db.Timestamptz(3)
+  computedOn DateTime @map("computed_on") @db.Date
+
+  prompt Prompt @relation(fields: [promptId], references: [id], onDelete: Cascade)
+
+  @@id([period, promptId])
+  @@unique([period, rank], map: "trending_rank_period_rank_key")
+  @@map("trending_rank")
 }
 
 /// Staff-curated public sets (is_official) and a user's private folders.

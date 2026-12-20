@@ -146,6 +146,7 @@ describe("contrast in both themes", () => {
     ["danger-text", "surface"], ["danger-text", "paper"], ["danger-muted", "danger-bg"], ["danger-ink", "danger-bg"],
     ["warning-text", "paper"], ["blue-ink", "blue-bg"], ["blue", "blue-bg"],
     ["text-label", "surface"], ["text-nav", "paper"], ["text-warm", "surface"],
+    ["on-heat", "heat-1"], ["heat-1", "paper"], ["heat-1", "light"],
     ["footer-text-soft", "footer-bg"], ["footer-link", "footer-bg"], ["code-panel-text", "code-panel-bg"],
   ];
 

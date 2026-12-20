@@ -79,7 +79,7 @@ new work can avoid them up front.
 - [ ] **Search.** Index only published public text (`prompy_search_refresh`);
       per-user search limits (120 a minute, 30 meaning-based); a daily embedding
       budget; the cron routes `/api/internal/search-index`, `GET
-      /api/internal/payment-check` and `GET /api/internal/analytics-daily` are the only sign-in exceptions
+      /api/internal/payment-check`, `GET /api/internal/analytics-daily` and `GET /api/internal/trending` are the only sign-in exceptions
       besides webhooks, and answer 404 without `CRON_SECRET` (GET) or, for search, the
       separate `SEARCH_ADMIN_SECRET` (POST), constant-time
       compare, secrets under 32 characters rejected; admin search functions
@@ -471,6 +471,15 @@ change avoids it. Keep doing that in plans.
 - [ ] **Daily analytics job** (issue #103). `/api/internal/analytics-daily` is a sign-in exception by exact
       path and answers 404 without `CRON_SECRET`. Totals hold no keys or account ids. New analytics data
       needs a deletion rule in `daily.ts` and a line in `docs/analytics.md`.
+
+- [ ] **Trending (issue #127).** `/trending` stays behind sign-in; only `/api/internal/trending` is a
+      sign-in exception, by exact path, and it answers 404 without `CRON_SECRET`. `trending_rank` is
+      written only by that job (one transaction per period, advisory lock, CHECKs on period, rank, counts
+      and a 14-value non-negative `spark`); no route or form writes it. The page joins every row back to
+      `prompt` and applies the public listing rule at read time (a takedown or ban shows at once), and
+      builds cards through the card select, so no prompt text is read. Only stars from verified accounts
+      count and a creator's own star is left out. Hot is cached by id and count only; cards and the
+      weekly-top-5 filter are read fresh. The hub filter value is a bound parameter. Nothing new is collected.
 
 ## Payout keys and manual transfers
 

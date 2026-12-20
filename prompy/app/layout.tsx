@@ -30,6 +30,7 @@ import "@/styles/profile.css";
 import "@/styles/taxonomy.css";
 import "@/styles/library.css";
 import "@/styles/dashboard.css";
+import "@/styles/trending.css";
 import "@/styles/responsive.css";
 
 export const metadata: Metadata = {

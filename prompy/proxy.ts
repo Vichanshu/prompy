@@ -23,7 +23,7 @@ const isPublicPage = (pathname: string) =>
  * Called by Vercel Cron, not by people. The route itself checks CRON_SECRET
  * and answers 404 without it.
  */
-const CRON_ROUTES = new Set(["/api/internal/search-index", "/api/internal/payment-check", "/api/internal/analytics-daily"]);
+const CRON_ROUTES = new Set(["/api/internal/search-index", "/api/internal/payment-check", "/api/internal/analytics-daily", "/api/internal/trending"]);
 const isCronRoute = (pathname: string) => CRON_ROUTES.has(pathname);
 
 /**
