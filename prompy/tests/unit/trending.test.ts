@@ -146,3 +146,16 @@ describe("what the trending code touches", () => {
     assert.ok(route.includes("bearerMatches") && route.includes("Not found"));
   });
 });
+
+describe("the nightly rebuild's database calls", () => {
+  it("takes its lock with $executeRaw: the driver cannot read the void result of $queryRaw", () => {
+    const refresh = read("lib/server/trending/refresh.ts");
+    assert.match(refresh, /\$executeRaw`SELECT pg_advisory_xact_lock/);
+    assert.doesNotMatch(refresh, /\$queryRaw`SELECT pg_advisory_xact_lock/);
+  });
+
+  it("counts the copier window in whole days, like the star window", () => {
+    assert.match(read("lib/server/trending/refresh.ts"), /d\."day" >= \(now\(\) AT TIME ZONE 'UTC'\)::date - /);
+  });
+});
+

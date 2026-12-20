@@ -185,8 +185,9 @@ describe("the table's own rules", () => {
   it("refuses an unknown period, a bad rank and a spark of the wrong length", async () => {
     await assert.rejects(insert("year", 1, `ARRAY[${new Array(14).fill(0).join(",")}]`));
     await assert.rejects(insert("week", 0, `ARRAY[${new Array(14).fill(0).join(",")}]`));
-    await assert.rejects(insert("week", 1, "ARRAY[1,2,3]"));
-    await assert.rejects(insert("week", 1, `ARRAY[${new Array(13).fill(0).join(",")},-1]`));
+    // Rank 1000 is free, so only the spark rule can refuse these two.
+    await assert.rejects(insert("week", 1000, "ARRAY[1,2,3]"), /trending_rank_spark/);
+    await assert.rejects(insert("week", 1000, `ARRAY[${new Array(13).fill(0).join(",")},-1]`), /trending_rank_spark/);
   });
 
   it("allows one prompt per rank in a period", async () => {

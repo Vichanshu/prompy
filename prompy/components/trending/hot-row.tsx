@@ -45,6 +45,7 @@ export function HotRow({ entries }: { entries: HotEntry[] }) {
                     initialStarred={card.starred ?? false}
                     initialCount={card.starCount}
                     compact
+                    refreshOnChange
                   />
                 )}
               </div>

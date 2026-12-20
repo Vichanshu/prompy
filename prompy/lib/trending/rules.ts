@@ -28,7 +28,7 @@ export const PAGE_SIZE = 20;
 /** The first page opens with this many poster blocks before the chart rows. */
 export const POSTER_COUNT = 4;
 
-/** Hot right now: stars in the last 48 hours, at least three, six shown, the weekly top five left out. */
+/** Hot right now: stars in the last 48 hours, at least one, six shown, the weekly top five left out. */
 export const HOT_HOURS = 48;
 export const HOT_MIN_STARS = 1;
 export const HOT_CANDIDATES = 12;

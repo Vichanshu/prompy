@@ -77,7 +77,9 @@ tokens, payment details, prompt text or titles, private prompt ids, error messag
 
 The Trending page (issue #127) reads `prompt_viewers` and `prompt_viewers_copied` (dimension `prompt`) for the
 last 7 or 30 days to score prompts; its nightly job runs at 02:30 UTC, after the daily totals are built. It
-collects nothing new. A prompt with no totals for the period (collection off, or no views) cannot be ranked.
+collects nothing new. A prompt with no totals for the period (collection off, or no views) counts no copiers
+but can still be ranked on its stars alone: the viewer-days gate is switched off for now. Analytics keeps only
+the top 500 prompts per day, so a prompt below that line loses its copies in the score (a known limit).
 
 ## The endpoint
 

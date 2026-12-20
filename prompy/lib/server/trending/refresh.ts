@@ -43,7 +43,7 @@ async function score(tx: Prisma.TransactionClient, period: Period, showSamples: 
              coalesce(sum(d."total") FILTER (WHERE d."metric" = 'prompt_viewers_copied'), 0)::int AS "copiers"
         FROM "analytics_daily" d
        WHERE d."dimension" = 'prompt' AND d."metric" IN ('prompt_viewers', 'prompt_viewers_copied')
-         AND d."day" > (now() AT TIME ZONE 'UTC')::date - ${days}::int
+         AND d."day" >= (now() AT TIME ZONE 'UTC')::date - ${days}::int
        GROUP BY d."label")
     SELECT p."id"::text AS "id", coalesce(st."stars", 0) AS "stars", coalesce(an."copiers", 0) AS "copiers",
            coalesce(an."viewers", 0) AS "viewers"
@@ -83,7 +83,7 @@ async function rebuild(period: Period, showSamples: boolean): Promise<number> {
   return db.$transaction(
     async (tx) => {
       // Two builds of one period (a retry while the first still runs) take turns.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`trending-rank-${period}`}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`trending-rank-${period}`}))`;
       const [{ today }] = await tx.$queryRaw<{ today: string }[]>`SELECT to_char((now() AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD') AS "today"`;
       const scored = await score(tx, period, showSamples);
       const lines = await sparklines(tx, scored.map((row) => row.id), today);
@@ -110,7 +110,7 @@ async function rebuild(period: Period, showSamples: boolean): Promise<number> {
       });
       return scored.length;
     },
-    { timeout: 30_000, maxWait: 10_000 },
+    { timeout: 20_000, maxWait: 5_000 },
   );
 }
 

@@ -227,6 +227,7 @@
 }
 .trend-numeral {
   position: absolute;
+  pointer-events: none;
   z-index: 1;
   bottom: -0.12em;
   left: 14px;
@@ -334,7 +335,7 @@
   background: var(--hover);
 }
 .trend-row-number {
-  color: var(--text-faint);
+  color: var(--muted);
   font-family: "JetBrains Mono", monospace;
   font-size: 20px;
   font-weight: 700;
@@ -682,6 +683,11 @@
   font-size: 14px;
 }
 
+/* The hero glow reaches past the page edge on narrow phones; clip it without a scroll box. */
+.trending {
+  overflow-x: clip;
+}
+
 /* Polish: glow behind the title, a living border on the leader, rows that light up. */
 .trend-hero::before {
   position: absolute;
@@ -753,7 +759,7 @@
   transform: scale(1.06) rotate(-2deg);
 }
 .trend-row:nth-child(-n + 3) .trend-row-number {
-  color: var(--heat-2);
+  color: var(--heat-1);
 }
 @media (prefers-reduced-motion: reduce) {
   .trend-poster-first::before {

@@ -45,10 +45,14 @@ export type HotEntry = { stars48: number; card: PromptCardData };
 export async function readHot(): Promise<HotEntry[]> {
   const showSamples = samplesShown();
   const [candidates, skip] = await Promise.all([hotCandidates(showSamples), weeklyTop(showSamples)]);
-  const left = candidates.filter((row) => !skip.includes(row.id)).slice(0, HOT_SHOWN);
+  const left = candidates.filter((row) => !skip.includes(row.id));
+  // Check every remaining candidate first, so one taken down since the cache was filled does not
+  // leave the row a card short while others qualify.
   const cards = new Map((await listPublicCardsByIds(left.map((row) => row.id))).map((card) => [card.id, card]));
-  return left.flatMap((row) => {
-    const card = cards.get(row.id);
-    return card ? [{ stars48: row.stars48, card }] : [];
-  });
+  return left
+    .flatMap((row) => {
+      const card = cards.get(row.id);
+      return card ? [{ stars48: row.stars48, card }] : [];
+    })
+    .slice(0, HOT_SHOWN);
 }

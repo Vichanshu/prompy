@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/auth/session";
 import { listHubs } from "@/lib/server/discovery";
 import { serverEnv } from "@/lib/server/env";
@@ -7,6 +8,7 @@ import { readHot } from "@/lib/server/trending/hot";
 import { readChart, type TrendingEntry } from "@/lib/server/trending/read";
 import { trendingHref } from "@/lib/trending/href";
 import {
+  PAGE_SIZE,
   PERIOD_LABELS,
   POSTER_COUNT,
   parsePage,
@@ -55,6 +57,11 @@ export default async function TrendingPage({ searchParams }: { searchParams: Par
   const requestedHub = first(query.hub);
   const hub = hubs.some((item) => item.slug === requestedHub) ? requestedHub : undefined;
   const [chart, hot] = await Promise.all([readChart(period, hub, page), page === 1 && !hub ? readHot() : Promise.resolve([])]);
+
+  // A saved link to a page the chart no longer reaches goes to its last page.
+  if (page > 1 && chart.total > 0 && chart.entries.length === 0) {
+    redirect(trendingHref({ period, hub, page: Math.ceil(chart.total / PAGE_SIZE) }));
+  }
 
   // One lookup tells which of these the signed-in person has starred.
   const starred = await withViewerStars(

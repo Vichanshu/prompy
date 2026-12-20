@@ -47,6 +47,7 @@ export function ChartRow({ entry }: { entry: TrendingEntry }) {
             initialStarred={card.starred ?? false}
             initialCount={card.starCount}
             compact
+            refreshOnChange
           />
         )}
       </div>
