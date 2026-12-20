@@ -12,6 +12,7 @@ import type { Prisma } from "@/lib/generated/prisma/client";
 import { avatarView, authorProfileSelect } from "@/lib/profiles/avatar";
 import { authorHref } from "@/lib/profiles/links";
 import { hubImage } from "./hub-art";
+import { cardOutputImage } from "./output-image";
 import { initials, type BrowseCursor, type BrowseFilters, type ListingSort } from "./query";
 import type { PromptCardData } from "./types";
 
@@ -134,6 +135,13 @@ export const cardSelect = {
       tags: {
         select: { tag: { select: { slug: true, name: true, kind: true } } },
       },
+      // The card previews the first example output that has an image.
+      examples: {
+        where: { outputImageUrl: { not: null } },
+        orderBy: [{ position: "asc" }, { id: "asc" }],
+        take: 1,
+        select: { outputImageUrl: true },
+      },
     },
   },
 } satisfies Prisma.PromptSelect;
@@ -155,6 +163,7 @@ export function toCard(row: CardRow, cloudName?: string): PromptCardData {
     hub: revision?.hub?.isActive
       ? { slug: revision.hub.slug, name: revision.hub.name, image: hubImage(revision.hub.imageKey) }
       : null,
+    outputImage: cardOutputImage(row.id, revision?.examples[0]?.outputImageUrl),
     tags: (revision?.tags ?? [])
       .filter(({ tag }) => tag.kind !== "ai_tool")
       .map(({ tag }) => ({ slug: tag.slug, name: tag.name }))

@@ -801,3 +801,7 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   tokens in `styles/theme.css`, one `ThemeProvider`, header toggle, theme-aware landing map, contrast tests.
 - Fixed in passing: the footer's "Start exploring" button had dark text on the dark footer; it is now a light pill.
 - Light mode looks the same: a few near-identical shades were merged into one token each, and the count on an active library tab is now lighter so it stays readable.
+
+## 2026-12-20 (prompt card images)
+
+- 2026-12-20: owner asked for five Pinterest images to replace the prompt card images, allotted randomly. Owner then clarified that the card should show the prompt's output and the five images are demo outputs for now, so the card uses a real example output image when there is one and the demo output otherwise (PR #122).
