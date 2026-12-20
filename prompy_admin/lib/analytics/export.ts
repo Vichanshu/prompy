@@ -18,7 +18,8 @@ export function exportCsv(rows: TotalRow[], period: Period, metrics: readonly st
   const lines: unknown[][] = [];
   for (const day of daysOf(period)) {
     const found = byDay.get(day) ?? [];
-    if (!measured.has(day)) {
+    // Totals that are there prove the day was measured, even if the coverage read was a moment older.
+    if (!measured.has(day) && !found.length) {
       for (const metric of metrics) lines.push([day, metric, "", "", ""]);
       continue;
     }

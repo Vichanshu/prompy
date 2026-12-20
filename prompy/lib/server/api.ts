@@ -71,7 +71,11 @@ export function withAuth<C>(
       }
       return await handler({ request, session, context });
     } catch (error) {
-      if (error instanceof HttpError) return apiError(error.status, error.message);
+      if (error instanceof HttpError) {
+        // A failed upload or payment provider is a server failure too; a 4xx is the caller's.
+        if (error.status >= 500) recordApiError(request);
+        return apiError(error.status, error.message);
+      }
       logServerError("API error", error);
       recordApiError(request);
       return apiError(500, "Something went wrong. Try again.");

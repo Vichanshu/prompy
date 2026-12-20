@@ -1,5 +1,5 @@
 import "server-only";
-import { errorRoute } from "@/lib/analytics/error-route";
+import { addressRoute, fileRoute } from "@/lib/analytics/error-route";
 import { runInBackground } from "../email";
 import { logServerError } from "../log";
 import { storeServerError } from "./record";
@@ -10,7 +10,7 @@ type Kind = "page" | "api" | "action";
 /** Never throws, and a failure here is only logged, so it cannot count itself. */
 async function count(headers: Headers, route: string, kind: Kind): Promise<void> {
   try {
-    await storeServerError(headers, errorRoute(route), kind);
+    await storeServerError(headers, route, kind);
   } catch (error) {
     logServerError("analytics server error count", error);
   }
@@ -19,7 +19,7 @@ async function count(headers: Headers, route: string, kind: Kind): Promise<void>
 /** For an API route that caught an error: the response does not wait for the count. */
 export function recordApiError(request: Request): void {
   if (!collectionOn(process.env)) return;
-  runInBackground(count(request.headers, new URL(request.url).pathname, "api"), "analytics server error");
+  runInBackground(count(request.headers, addressRoute(new URL(request.url).pathname), "api"), "analytics server error");
 }
 
 /** For the framework's error hook, which waits. */
@@ -31,5 +31,5 @@ export async function countRequestError(
   for (const [name, value] of Object.entries(given)) {
     if (value !== undefined && !name.startsWith(":")) headers.set(name, Array.isArray(value) ? value.join(", ") : value);
   }
-  await count(headers, routePath, routeType === "render" ? "page" : routeType === "route" ? "api" : "action");
+  await count(headers, fileRoute(routePath), routeType === "render" ? "page" : routeType === "route" ? "api" : "action");
 }

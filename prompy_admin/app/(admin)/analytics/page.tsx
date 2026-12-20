@@ -42,7 +42,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       <p className="muted">Counted from Prompy&apos;s own records each time this page loads. Staff accounts, prompts owned by staff and the sample prompts are left out, except that stars members give to a staff prompt do count.</p>
       <AnalyticsTabs current="/analytics" range={range} />
       <RangePicker range={range} path="/analytics" today={dayText(now)} />
-      {can(staff.role, "analytics.export") ? <AnalyticsExport section="overview" from={range.from} to={range.to} /> : null}
+      {can(staff.role, "analytics.export") ? <AnalyticsExport key={`${range.from}:${range.to}`} section="overview" from={range.from} to={range.to} /> : null}
 
       <h2>Sign-ups</h2>
       {signups.ok ? <SignupSection data={signups.data} range={range} /> : <LoadFailed what="Sign-ups" />}

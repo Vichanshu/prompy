@@ -74,7 +74,9 @@ export function Trend({ title, unit, rows, range, metric }: { title: string; uni
 const SHOWN = 10;
 
 /** The largest labels of one metric. `name` turns a stored label into words. */
-export function Breakdown({ title, items, name = (label) => label, note }: { title: string; items: Item[]; name?: (label: string) => string; note?: string }) {
+export function Breakdown({ title, items, name = (label) => label, value = String, note }: {
+  title: string; items: Item[]; name?: (label: string) => string; value?: (total: number) => string; note?: string;
+}) {
   return (
     <div className="chart">
       <p className="chart-title">{title}</p>
@@ -83,7 +85,7 @@ export function Breakdown({ title, items, name = (label) => label, note }: { tit
         <div key={item.label} className="bar-row">
           <span className="break">{name(item.label)}</span>
           <Bar percent={barWidth(item.total, items[0].total)} />
-          <span className="bar-count">{item.total}</span>
+          <span className="bar-count">{value(item.total)}</span>
         </div>
       )) : <p className="muted">Nothing counted in this range.</p>}
       {items.length > SHOWN ? <p className="muted">The {SHOWN} largest of {items.length} are shown.</p> : null}

@@ -9,6 +9,9 @@ Page speed (`web_vital`) is sent once per number per page load, and counts for t
 
 A server error is counted once: API routes using `withAuth` count the errors they catch, and `instrumentation.ts`
 counts the rest (pages and actions). The webhook, cron and events routes have their own logs and are not counted.
+Rolling the app back to a release without this counting leaves those days showing 0 errors, not "not
+available", and lets the old daily job count server errors into session length. Switch collection off first.
+
 Uptime, timeouts, memory and database load are not seen by the app: use the Vercel and Neon dashboards.
 
 The code is the source of truth: `lib/analytics/catalog.ts`. A test fails when an event or field is missing here.

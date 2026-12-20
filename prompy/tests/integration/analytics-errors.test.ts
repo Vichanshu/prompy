@@ -10,16 +10,19 @@ delete process.env.VERCEL_ENV;
 
 const { db } = await import("@/lib/db");
 const { countRequestError } = await import("@/lib/server/analytics/errors");
+const { makeKeys, utcDay } = await import("@/lib/server/analytics/store");
 
 // An agent of its own, so only this run's rows are read and removed.
 const agent = `Mozilla/5.0 (X11; Linux x86_64) error-test-${Date.now()} Chrome/130.0 Safari/537.36`;
 const headers = { "user-agent": agent, "x-forwarded-for": "203.0.113.77", authorization: "Bearer secret-token" };
 const since = new Date();
+/** This run's key, so rows written by anything else are neither read nor removed. */
+const { visitorKey } = await makeKeys(utcDay(since), headers["x-forwarded-for"], agent, null);
 const mine = () => db.$queryRaw<{ route: string | null; props: unknown; visitor_key: string; member_key: string | null }[]>`
-  SELECT "route", "props", "visitor_key", "member_key" FROM "analytics_event" WHERE "name" = 'server_error' AND "at" >= ${since}`;
+  SELECT "route", "props", "visitor_key", "member_key" FROM "analytics_event" WHERE "name" = 'server_error' AND "visitor_key" = ${visitorKey} AND "at" >= ${since}`;
 
 after(async () => {
-  await db.$executeRaw`DELETE FROM "analytics_event" WHERE "name" = 'server_error' AND "at" >= ${since}`;
+  await db.$executeRaw`DELETE FROM "analytics_event" WHERE "name" = 'server_error' AND "visitor_key" = ${visitorKey} AND "at" >= ${since}`;
   await db.$disconnect();
 });
 

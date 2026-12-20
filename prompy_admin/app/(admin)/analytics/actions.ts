@@ -33,6 +33,11 @@ export async function exportAnalyticsAction(_state: ExportState, formData: FormD
   const result = await exportCsv(formData);
   if (result.ok) return result.data;
   if (result.code === "signed_out") redirect("/sign-in");
-  if (result.code === "step_up_required") redirect(`/step-up?next=${section === "overview" ? "/analytics" : `/analytics/${section}`}`);
+  // Back to the same dates after the code. The parser only returns valid days.
+  if (result.code === "step_up_required") {
+    const range = parseRange({ from: String(formData.get("from")), to: String(formData.get("to")) }, new Date());
+    const page = section === "overview" ? "/analytics" : `/analytics/${section}`;
+    redirect(`/step-up?next=${encodeURIComponent(`${page}?from=${range.from}&to=${range.to}`)}`);
+  }
   return { error: result.error };
 }

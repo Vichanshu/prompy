@@ -23,9 +23,9 @@ function Vital({ rows, range, vital, name }: { rows: TotalRow[]; range: Paramete
   return (
     <>
       <Metric label={name} value={ms(day.value, vital)} note={`${day.day}, from ${samples} measurements`} definition={DEFINITIONS.vitals} />
-      <TrendChart title={`${name} per day`} unit={vital === "cls" ? "thousandths" : "ms"} points={points} />
-      <Breakdown title={`${name} by device, ${day.day}`} items={breakdown(rows, onDay, "vital_p75", `${vital}_device`)} />
-      <Breakdown title={`${name} by page, ${day.day}, slowest first`} items={breakdown(rows, onDay, "vital_p75", `${vital}_route`)} />
+      <TrendChart title={`${name} per day`} unit={vital === "cls" ? "thousandths" : "ms"} points={points} additive={false} />
+      <Breakdown title={`${name} by device, ${day.day}`} items={breakdown(rows, onDay, "vital_p75", `${vital}_device`)} value={(total) => ms(total, vital)} />
+      <Breakdown title={`${name} by page, ${day.day}, slowest first`} items={breakdown(rows, onDay, "vital_p75", `${vital}_route`)} value={(total) => ms(total, vital)} />
     </>
   );
 }

@@ -39,7 +39,7 @@ export async function TrafficPage({ section, path, title, searchParams, metrics,
       <h1>{title}</h1>
       <AnalyticsTabs current={path} range={range} />
       <RangePicker range={range} path={path} today={dayText(new Date())} />
-      {can((await requireStaff()).role, "analytics.export") ? <AnalyticsExport section={section} from={range.from} to={range.to} /> : null}
+      {can((await requireStaff()).role, "analytics.export") ? <AnalyticsExport key={`${range.from}:${range.to}`} section={section} from={range.from} to={range.to} /> : null}
       {totals.ok && statuses.ok ? (
         <>
           <Coverage rows={totals.data} statuses={statuses.data} range={range} />
