@@ -186,3 +186,14 @@
   display: grid;
   gap: 8px;
 }
+
+.try-panel {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.try-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
