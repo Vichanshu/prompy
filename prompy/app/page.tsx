@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { indexable } from "@/lib/seo";
 import TerrainContour from "@/components/ui/terrain-contour";
 import Link from "next/link";
 import {
@@ -17,6 +19,17 @@ import { PromptCard } from "@/components/prompt-card";
 import { HubCard } from "@/components/hub-card";
 import { CreatorCard } from "@/components/profile/creator-card";
 import { listCreators, type CreatorSummary } from "@/lib/server/public-profiles";
+
+const TITLE = "Prompy — prompts for real life";
+const DESCRIPTION = "Discover and share useful prompts for study, work, and life.";
+
+export const metadata: Metadata = {
+  title: TITLE,
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: "/", siteName: "Prompy", type: "website" },
+  robots: indexable(process.env) ? { index: true, follow: true } : { index: false, follow: false },
+};
 
 /** Database data for the landing page, which must still render if the database is down. */
 async function loadHomeData(): Promise<{

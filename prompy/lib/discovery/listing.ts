@@ -11,6 +11,7 @@
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { avatarView, authorProfileSelect } from "@/lib/profiles/avatar";
 import { authorHref } from "@/lib/profiles/links";
+import { trustOf, trustSelect } from "@/lib/trust";
 import { hubImage } from "./hub-art";
 import { cardOutputImage } from "./output-image";
 import { initials, type BrowseCursor, type BrowseFilters, type ListingSort } from "./query";
@@ -131,6 +132,7 @@ export const cardSelect = {
     select: {
       title: true,
       summary: true,
+      ...trustSelect,
       hub: { select: { slug: true, name: true, imageKey: true, isActive: true } },
       tags: {
         select: { tag: { select: { slug: true, name: true, kind: true } } },
@@ -180,6 +182,7 @@ export function toCard(row: CardRow, cloudName?: string): PromptCardData {
       avatar: profile ? avatarView(profile, cloudName) : null,
       official: profile?.isOfficial ?? false,
     },
+    trust: revision ? (trustOf(revision, row.isSeed)?.level ?? null) : null,
     isSample: row.isSeed,
   };
 }

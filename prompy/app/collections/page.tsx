@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { collections } from "@/lib/catalog";
+
+export const metadata: Metadata = { title: "Collections · Prompy" };
 
 export default function Collections() {
   return (

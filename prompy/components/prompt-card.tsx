@@ -4,6 +4,7 @@ import type { PromptCardData } from "@/lib/discovery/types";
 import { formatPrice } from "@/lib/config";
 import { AuthorAvatar } from "@/components/profile/author-avatar";
 import { tagHref } from "@/lib/discovery/query";
+import { TrustBadge } from "@/components/trust-badge";
 import { StarButton, StarTally } from "@/components/star-button";
 
 /** `refreshOnStar`: re-render the page after starring, for lists of your own stars. */
@@ -33,13 +34,16 @@ export function PromptCard({ prompt, refreshOnStar = false }: { prompt: PromptCa
       </Link>
       <div className="prompt-card-body">
         <div className="card-kicker">
-          {prompt.hub ? (
-            <Link href={`/hubs/${prompt.hub.slug}`} className="card-hub-link">
-              {prompt.hub.name}
-            </Link>
-          ) : (
-            <span>Explore</span>
-          )}
+          <span>
+            {prompt.hub ? (
+              <Link href={`/hubs/${prompt.hub.slug}`} className="card-hub-link">
+                {prompt.hub.name}
+              </Link>
+            ) : (
+              <span>Explore</span>
+            )}
+            {prompt.trust && <TrustBadge level={prompt.trust} />}
+          </span>
           <span
             className={
               prompt.access === "free" ? "access-tag free" : "access-tag paid"

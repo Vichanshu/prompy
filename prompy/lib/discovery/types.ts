@@ -1,4 +1,5 @@
 import type { Access, PromptType } from "@/lib/domain";
+import type { TrustLevel } from "@/lib/trust";
 import type { AvatarView } from "@/lib/profiles/avatar";
 
 /**
@@ -37,6 +38,8 @@ export type PromptCardData = {
     avatar: AvatarView | null;
     official: boolean;
   };
+  /** Community, Reviewed or Tested, from real records; absent for a sample with none. */
+  trust?: TrustLevel | null;
   /** Synthetic demo content; always labelled on the card. */
   isSample: boolean;
 };

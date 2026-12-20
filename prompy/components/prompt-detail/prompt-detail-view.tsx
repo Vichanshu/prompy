@@ -4,6 +4,8 @@ import { formatPrice } from "@/lib/config";
 import type { PromptDetail } from "@/lib/prompt-detail/types";
 import { StarButton, StarTally } from "@/components/star-button";
 import { TagLinks } from "@/components/tag-links";
+import { TrustBadge } from "@/components/trust-badge";
+import { TRUST_MEANING } from "@/lib/trust";
 import { AuthorLine } from "./author-line";
 import { DetailPanels } from "./detail-panels";
 import { ModelBadge } from "./model-badge";
@@ -16,6 +18,8 @@ const STATUS_NOTE: Partial<Record<PromptDetail["status"], string>> = {
   rejected: "Not approved · only you can see this",
   archived: "Archived · only you can see this",
 };
+
+const testDay = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
 
 function priceLabel(detail: PromptDetail) {
   if (detail.access === "free" || detail.priceMinor === null) return "Free to use";
@@ -84,6 +88,7 @@ export function PromptDetailView({ detail }: { detail: PromptDetail }) {
       <div className="detail-meta">
         <AuthorLine author={detail.author} />
         <span className="detail-meta-right">
+          {detail.trust && <TrustBadge level={detail.trust.level} />}
           <ModelBadge model={detail.bestModel} />
           {ownerNote && <span className="owner-note">{ownerNote}</span>}
           {accessNote && <span className="owner-note">{accessNote}</span>}
@@ -133,6 +138,17 @@ export function PromptDetailView({ detail }: { detail: PromptDetail }) {
             <div>
               <span>Works with</span>
               <TagLinks tags={detail.aiTools} label="Works with" linked={listed} />
+            </div>
+          )}
+          {detail.trust && (
+            <div>
+              <span>Label</span>
+              <b>{TRUST_MEANING[detail.trust.level]}</b>
+              {detail.trust.tests.map((test) => (
+                <b key={test.model}>
+                  {test.model}, {testDay.format(new Date(test.testedOn))}
+                </b>
+              ))}
             </div>
           )}
           <div>

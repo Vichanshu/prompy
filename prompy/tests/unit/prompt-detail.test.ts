@@ -68,6 +68,9 @@ const revision: RevisionRow = {
   attribution: null,
   lockedPreview: "Generates a complete landing page.",
   bestModel: "Claude Sonnet",
+  submittedAt: null,
+  reviewDecisions: [],
+  tests: [],
   hub: { slug: "coding", name: "Coding & technology", isActive: true },
   tags: [
     { tag: { slug: "web", name: "web", kind: "topic" } },

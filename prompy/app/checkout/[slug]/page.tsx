@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -21,6 +22,8 @@ type Props = { params: Promise<{ slug: string }> };
  * little balance the page points to the wallet to add money. When payments are
  * not configured it says so plainly, with no button.
  */
+export const metadata: Metadata = { title: "Checkout · Prompy" };
+
 export default async function CheckoutPage({ params }: Props) {
   const { slug } = await params;
   await connection();

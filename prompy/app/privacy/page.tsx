@@ -1,8 +1,13 @@
+import { indexable } from "@/lib/seo";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { collectionOn } from "@/lib/server/analytics/settings";
 
-export const metadata: Metadata = { title: "Privacy — Prompy" };
+export const metadata: Metadata = {
+  title: "Privacy — Prompy",
+  alternates: { canonical: "/privacy" },
+  robots: indexable(process.env) ? { index: true, follow: true } : { index: false, follow: false },
+};
 
 /** What visit counting collects (issue #108). Keep in step with docs/analytics.md: this is the public promise. */
 export default async function PrivacyPage() {

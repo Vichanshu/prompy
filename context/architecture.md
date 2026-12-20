@@ -383,6 +383,15 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   through `prompy_admin_approve_|reject_|pay_withdrawal` and
   `prompy_admin_reveal_payout`, all audited.
 
+## Trust labels and SEO (issues #18, #19)
+
+- `prompy/lib/trust.ts` works out Community / Reviewed / Tested for the published version from `review_decision` and
+  `revision_test`; it must stay in step with the view `admin_revision_labels`. Shown on cards and prompt pages
+  (with model and date when tested).
+- `prompy/lib/seo.ts` holds the public page list. `app/robots.ts`, `app/sitemap.ts` and `app/opengraph-image.tsx`
+  use it; preview and local deployments disallow everything. The root layout is `noindex`; public pages opt in.
+- A new public page must be added to `PUBLIC_PAGES` and to `isPublicPage` in `proxy.ts`.
+
 ## Admin website (separate)
 
 Admin and moderation tools are a separate website with its own login. It writes

@@ -461,3 +461,25 @@
   white-space: nowrap;
   border: 0;
 }
+
+.trust-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 3px 6px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.trust-community {
+  color: var(--muted);
+}
+.trust-reviewed {
+  color: var(--blue-ink);
+}
+.trust-tested {
+  color: var(--success-text);
+}

@@ -1,6 +1,7 @@
 import type { Access, PromptType, PublicationStatus, Visibility } from "@/lib/domain";
 import type { AvatarView } from "@/lib/profiles/avatar";
 import type { TagLink } from "@/lib/discovery/types";
+import type { Trust } from "@/lib/trust";
 
 /** How an example's output is presented. Add a kind here and a renderer in components/prompt-detail/outputs. */
 export const OUTPUT_KINDS = ["text", "code", "image", "website"] as const;
@@ -83,6 +84,8 @@ export type PromptDetail = {
   visibility: Visibility;
   status: PublicationStatus;
   isSample: boolean;
+  /** Only for a published version; see lib/trust.ts. */
+  trust: Trust | null;
   author: DetailAuthor;
   /** The model the recommended version works best with, or null. */
   bestModel: string | null;
