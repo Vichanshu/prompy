@@ -452,6 +452,12 @@ change avoids it. Keep doing that in plans.
       `admin_analytics_today` (today's counts, no keys).
 - [ ] **Privacy notice** (issue #108). `/privacy` is public and is a promise: change it in the same pull
       request as any change to what is collected or how long it is kept.
+- [ ] **Error and speed counting** (issue #104). Only a page or API pattern and a kind or number are kept,
+      never a message, digest, stack or address. Server errors carry no member key. A failed count is logged
+      once and never counted itself. A new `withAuth` route goes in `API_ROUTES` (a test fails otherwise).
+- [ ] **Analytics export** (issue #107). `analytics.export`: admins, with a fresh emailed code. The database
+      function checks the admin again and writes `analytics.export` in the same statement as the read. Daily
+      totals only, 5,000 rows, formulas disarmed by the shared CSV code.
 - [ ] **Test orders** (issue #97). The payments environment comes from the server's own keys, never from the
       browser, defaults to `sandbox`, and a trigger refuses any later change. Every money total and paid
       count on the admin website must filter on `environment = 'live'`.

@@ -142,3 +142,5 @@ Newest last. Each entry: date, decision, reason, and where it is recorded.
 | 2026-12-20 | Today's analytics numbers are five counts from their own view, shown apart and never added into the totals | The admin role cannot read events, and totals cover finished days | Issue #105 |
 | 2026-12-20 | The period before is compared by the average measured day, not by totals | Periods rarely have the same number of measured days | Issue #105 |
 | 2026-12-20 | Today's counts read "not available" when nothing is counted yet or collection was last noted as switched off | The admin site cannot see the switch, and zero must not mean unavailable | PR #120 review |
+| 2026-12-20 | Server errors are counted by page or API pattern, by the API wrapper or the framework hook, never both; webhooks and cron keep their own logs | One failure, one count, with nothing about who hit it | Issue #104 |
+| 2026-12-20 | Page speed is shown as the latest measured day's 75th percentile and a daily trend, not one number for a range | Daily percentiles cannot be combined | Issue #104 |

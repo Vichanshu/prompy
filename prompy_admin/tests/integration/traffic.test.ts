@@ -18,6 +18,7 @@ const { db } = await import("@/lib/db");
 const { parseRange } = await import("@/lib/analytics/range");
 const { breakdown, series, sum } = await import("@/lib/analytics/totals");
 const traffic = await import("@/lib/server/traffic");
+const exporter = await import("@/lib/server/analytics-export");
 
 const pool = new pg.Pool({ connectionString: process.env.FIXTURE_DATABASE_URL ?? url, max: 2 });
 const tag = `tr${Date.now().toString(36)}`;
@@ -79,8 +80,6 @@ after(async () => {
     await pool.query(`UPDATE "prompt" SET "status" = 'archived', "visibility" = 'private' WHERE "owner_id" = $1 AND "status" = 'published'`, [`${tag}-owner`]);
     await pool.query(`DELETE FROM "prompt" WHERE "owner_id" = $1 AND "status" = 'submitted'`, [`${tag}-owner`]);
   }
-  await pool.end();
-  await db.$disconnect();
 });
 
 describe("totals read by the analytics pages", () => {
@@ -116,4 +115,34 @@ describe("totals read by the analytics pages", () => {
     const direct = (await pool.query(`SELECT count(*)::int AS n FROM "analytics_event" WHERE "name" = 'page_view' AND "day" = (now() AT TIME ZONE 'UTC')::date`)).rows[0].n;
     assert.equal(now.page_views, direct);
   });
+});
+
+describe("CSV export", () => {
+  const entries = async (actor: string) =>
+    (await pool.query(`SELECT "data" FROM "audit_log" WHERE "action" = 'analytics.export' AND "actor_id" = $1`, [actor])).rows;
+
+  it("gives an admin the totals with empty cells, and writes one audit entry", async () => {
+    await pool.query(`INSERT INTO "user" ("id", "name", "email", "email_verified", "role", "created_at", "updated_at") VALUES ($1, $1, $2, true, 'admin', now(), now())`, [`${tag}-admin`, `${tag}-admin@traffic-test.invalid`]);
+    const result = await exporter.exportTotals(`${tag}-admin`, "overview", range);
+    assert.ok(result);
+    const lines = result.csv.trim().split("\r\n");
+    assert.ok(lines.includes("2001-04-10,page_views,,,5"));
+    assert.ok(lines.includes("2001-04-11,searches,,,0"));
+    assert.ok(lines.includes("2001-04-12,page_views,,,"));
+    const written = await entries(`${tag}-admin`);
+    assert.equal(written.length, 1);
+    assert.equal((written[0].data as { from: string }).from, "2001-04-10");
+  });
+
+  it("is refused to reviewers and members by the database, with no entry", async () => {
+    for (const who of [`${tag}-staff`, `${tag}-owner`]) {
+      await assert.rejects(exporter.exportTotals(who, "overview", range), /prompy_admin_not_admin/, who);
+      assert.equal((await entries(who)).length, 0);
+    }
+  });
+});
+
+after(async () => {
+  await pool.end();
+  await db.$disconnect();
 });

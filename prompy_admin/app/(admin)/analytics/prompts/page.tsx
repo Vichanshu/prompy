@@ -5,19 +5,19 @@ import { TrafficPage, type SearchParams } from "@/components/analytics/page-fram
 import { PromptRanking } from "@/components/analytics/prompt-ranking";
 import { Breakdown, CountMetric, Trend } from "@/components/analytics/traffic";
 import { DEFINITIONS } from "@/lib/analytics/definitions";
+import { SECTIONS } from "@/lib/analytics/sections";
 import { breakdown, rate, series, sum } from "@/lib/analytics/totals";
 import { load } from "@/lib/server/analytics";
 import { publicPrompts } from "@/lib/server/traffic";
 
 export const metadata: Metadata = { title: "Prompt performance" };
 
-const METRICS = ["prompt_views", "prompt_copies", "stars_added", "stars_removed", "prompt_viewers", "prompt_viewers_copied",
-  "prompt_viewers_starred", "library_actions"];
+const METRICS = [...SECTIONS.prompts];
 const ACTION: Record<string, string> = { created: "Created", copied: "Copied", deleted: "Deleted" };
 
 export default function PromptsAnalyticsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <TrafficPage path="/analytics/prompts" title="Prompt performance" searchParams={searchParams} metrics={METRICS}>
+    <TrafficPage section="prompts" path="/analytics/prompts" title="Prompt performance" searchParams={searchParams} metrics={METRICS}>
       {async (rows, range) => {
         const ids = [...new Set(rows.filter((r) => r.dimension === "prompt").map((r) => r.label))];
         const names = await load("prompt titles", () => publicPrompts(ids));
