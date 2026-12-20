@@ -1,5 +1,5 @@
 import Form from "next/form";
-import Link from "next/link";
+import { useId } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import {
   languageName,
@@ -12,6 +12,8 @@ import {
   defaultSort,
 } from "@/lib/discovery/query";
 import type { BrowseFilterOptions, HubSummary } from "@/lib/discovery/types";
+import { DesignerSelect, type SelectOption } from "@/components/ui/designer-select";
+import { MobileFilterShell } from "./mobile-filter-shell";
 
 /**
  * The sidebar search and filter form. It is a GET form, so every choice ends
@@ -45,12 +47,20 @@ export function FilterForm({
   const chosenTags = filters.tags ?? [];
   const canAddTag = chosenTags.length + lockedTags < MAX_TAGS;
   const addable = options.tags.filter((tag) => !chosenTags.includes(tag.slug));
+
+  const activeCount = [
+    filters.q,
+    hubLocked ? undefined : filters.hub,
+    filters.access,
+    filters.maxPrice !== undefined ? String(filters.maxPrice) : undefined,
+    typeLocked ? undefined : filters.type,
+    filters.tool,
+    filters.language,
+    ...chosenTags,
+  ].filter(Boolean).length;
+
   return (
-    <aside className="browse-sidebar">
-      <div className="sidebar-heading">
-        <span>FILTER THE ATLAS</span>
-        <Link href={basePath}>Reset</Link>
-      </div>
+    <MobileFilterShell basePath={basePath} activeCount={activeCount}>
       {/*
         next/form: a GET form that navigates on the client, so a search or
         filter change re-renders only what changed (the results), keeps the
@@ -78,26 +88,30 @@ export function FilterForm({
           name="sort"
           value={sort === defaultSort(filters) ? undefined : sort}
           anyLabel={filters.q ? "Recommended (best match)" : "Recommended (newest)"}
-        >
-          {SORTS.filter((value) => value !== "relevance" && value !== defaultSort(filters)).map((value) => (
-            <option key={value} value={value}>
-              {SORT_LABELS[value]}
-            </option>
-          ))}
-        </Select>
+          options={SORTS.filter((value) => value !== "relevance" && value !== defaultSort(filters)).map((value) => ({
+            value,
+            label: SORT_LABELS[value],
+          }))}
+        />
         {!hubLocked && (
-          <Select label="Hub" name="hub" value={filters.hub} anyLabel="All hubs">
-            {hubs.map((hub) => (
-              <option key={hub.slug} value={hub.slug}>
-                {hub.name}
-              </option>
-            ))}
-          </Select>
+          <Select
+            label="Hub"
+            name="hub"
+            value={filters.hub}
+            anyLabel="All hubs"
+            options={hubs.map((hub) => ({ value: hub.slug, label: hub.name }))}
+          />
         )}
-        <Select label="Access" name="access" value={filters.access} anyLabel="Free & paid">
-          <option value="free">Free</option>
-          <option value="paid">Paid</option>
-        </Select>
+        <Select
+          label="Access"
+          name="access"
+          value={filters.access}
+          anyLabel="Free & paid"
+          options={[
+            { value: "free", label: "Free" },
+            { value: "paid", label: "Paid" },
+          ]}
+        />
         <label className="price-field">
           Max price (₹)
           <input
@@ -116,26 +130,32 @@ export function FilterForm({
           </span>
         </label>
         {!typeLocked && (
-          <Select label="Format" name="type" value={filters.type} anyLabel="All formats">
-            <option value="prompt">Prompts</option>
-            <option value="skill">Skills</option>
-            <option value="workflow">Workflows</option>
-          </Select>
+          <Select
+            label="Format"
+            name="type"
+            value={filters.type}
+            anyLabel="All formats"
+            options={[
+              { value: "prompt", label: "Prompts" },
+              { value: "skill", label: "Skills" },
+              { value: "workflow", label: "Workflows" },
+            ]}
+          />
         )}
-        <Select label="AI tool" name="tool" value={filters.tool} anyLabel="Any tool">
-          {options.aiTools.map((tool) => (
-            <option key={tool.slug} value={tool.slug}>
-              {tool.name}
-            </option>
-          ))}
-        </Select>
-        <Select label="Language" name="language" value={filters.language} anyLabel="Any language">
-          {options.languages.map((code) => (
-            <option key={code} value={code}>
-              {languageName(code)}
-            </option>
-          ))}
-        </Select>
+        <Select
+          label="AI tool"
+          name="tool"
+          value={filters.tool}
+          anyLabel="Any tool"
+          options={options.aiTools.map((tool) => ({ value: tool.slug, label: tool.name }))}
+        />
+        <Select
+          label="Language"
+          name="language"
+          value={filters.language}
+          anyLabel="Any language"
+          options={options.languages.map((code) => ({ value: code, label: languageName(code) }))}
+        />
         {chosenTags.map((slug) => (
           <input key={slug} type="hidden" name="tag" value={slug} />
         ))}
@@ -144,13 +164,8 @@ export function FilterForm({
             label={chosenTags.length || lockedTags ? "Add a tag" : "Tag"}
             name="tag"
             anyLabel={chosenTags.length || lockedTags ? "No other tag" : "Any tag"}
-          >
-            {addable.map((tag) => (
-              <option key={tag.slug} value={tag.slug}>
-                {tag.name}
-              </option>
-            ))}
-          </Select>
+            options={addable.map((tag) => ({ value: tag.slug, label: tag.name }))}
+          />
         ) : (
           <p className="filter-note">
             Up to {MAX_TAGS} tags at once. Remove one above the results to pick another.
@@ -160,7 +175,7 @@ export function FilterForm({
           Show results <ArrowRight size={16} aria-hidden="true" />
         </button>
       </Form>
-    </aside>
+    </MobileFilterShell>
   );
 }
 
@@ -169,22 +184,31 @@ function Select({
   name,
   value,
   anyLabel,
-  children,
+  options,
 }: {
   label: string;
   name: string;
   value?: string;
   /** Text of the empty "no filter" option; omit when a value is always chosen. */
   anyLabel?: string;
-  children: React.ReactNode;
+  options: SelectOption[];
 }) {
+  const labelId = useId();
+  const listOptions: SelectOption[] = anyLabel !== undefined
+    ? [{ value: "", label: anyLabel }, ...options]
+    : options;
+
   return (
-    <label>
-      {label}
-      <select name={name} defaultValue={value ?? ""}>
-        {anyLabel && <option value="">{anyLabel}</option>}
-        {children}
-      </select>
-    </label>
+    <div className="filter-select-field">
+      <span id={labelId} className="filter-select-label">
+        {label}
+      </span>
+      <DesignerSelect
+        name={name}
+        defaultValue={value ?? ""}
+        options={listOptions}
+        labelledBy={labelId}
+      />
+    </div>
   );
 }

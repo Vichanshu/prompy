@@ -17,12 +17,12 @@ export function CardList({
 }) {
   if (page.stale) {
     return (
-      <p className="profile-empty">
-        This page is empty because the list changed.{" "}
-        <Link href={sectionHref(section)} className="inline-link">
-          Back to the first page
-        </Link>
-      </p>
+      <EmptyState
+        title="This page is empty"
+        description="The list changed since this link was opened."
+        href={sectionHref(section)}
+        action="Back to the first page"
+      />
     );
   }
   if (!page.entries.length) return <EmptyState {...empty} href="/explore" action="Explore prompts" />;

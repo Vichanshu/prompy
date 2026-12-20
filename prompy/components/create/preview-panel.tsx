@@ -1,4 +1,5 @@
 import { LockKeyhole } from "lucide-react";
+import { MarkdownView } from "@/components/markdown-view";
 import { formatPrice } from "@/lib/config";
 import type { DraftFields } from "@/lib/drafts/types";
 import { rupeesToMinor } from "@/lib/drafts/text";
@@ -39,14 +40,19 @@ export function PreviewPanel({ fields, hubName }: { fields: DraftFields; hubName
         </div>
         <div>
           <h3>Example output</h3>
-          <pre>{fields.exampleOutput || "Add an example output."}</pre>
+          {fields.exampleOutput.trim() ? (
+            <MarkdownView text={fields.exampleOutput} className="md-view" />
+          ) : (
+            <p className="preview-empty">Add an example output.</p>
+          )}
           {fields.exampleModel && <p className="preview-meta">Made with {fields.exampleModel}</p>}
         </div>
       </div>
-      {fields.exampleInput && (
-        <p>
-          <b>Sample input:</b> {fields.exampleInput}
-        </p>
+      {fields.exampleInput.trim() && (
+        <div className="sample-input">
+          <h3>Sample input</h3>
+          <MarkdownView text={fields.exampleInput} className="md-view md-muted" />
+        </div>
       )}
     </div>
   );

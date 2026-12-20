@@ -10,7 +10,7 @@ export function SiteFooter() {
             prompy<span>.</span>
           </Link>
           <p>Useful prompts for real work, study, and life.</p>
-          <small>Frontend prototype · sample catalog</small>
+          <small>Practical AI prompts with verified examples</small>
         </div>
         <div>
           <h3>Discover</h3>
@@ -28,13 +28,19 @@ export function SiteFooter() {
         <div className="footer-last">
           <span>Find a better starting point.</span>
           <Link href="/explore" className="button button-outline">
-            Start exploring <ArrowUpRight size={16} />
+            Start exploring <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
         </div>
       </div>
       <div className="site-shell footer-bottom">
-        <span>© Prompy · prototype · <Link href="/privacy">Privacy</Link></span>
-        <span>Made for useful ideas, shared well.</span>
+        <span>
+          © Prompy · <Link href="/privacy">Privacy</Link>
+        </span>
+      </div>
+      <div className="footer-designer-banner" aria-hidden="true">
+        <div className="footer-banner-wordmark">
+          <span className="footer-banner-word">prompy</span><span className="footer-banner-dot">.</span>
+        </div>
       </div>
     </footer>
   );

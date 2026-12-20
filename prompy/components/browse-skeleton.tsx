@@ -1,12 +1,17 @@
+import { SkeletonPromptCard } from "@/components/ui/page-skeletons";
+
 /** Placeholder shown while a listing loads. */
 export function BrowseSkeleton() {
   return (
     <main className="site-shell standard-page" role="status" aria-label="Loading prompts">
-      <span className="eyebrow">THE DISCOVERY INDEX</span>
-      <p>Loading prompts…</p>
+      <span className="sr-only">Loading prompts…</span>
+      <div className="skeleton-stack" aria-hidden="true">
+        <span className="skeleton-block skeleton-pill" />
+        <span className="skeleton-block skeleton-hero-title" />
+      </div>
       <div className="prompt-grid browse-skeleton" aria-hidden="true">
         {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="prompt-card" />
+          <SkeletonPromptCard key={index} />
         ))}
       </div>
     </main>
@@ -17,12 +22,14 @@ export function BrowseSkeleton() {
 export function ResultsSkeleton() {
   return (
     <div className="browse-results" role="status" aria-label="Loading results">
-      <div className="results-top">
-        <span>Finding prompts…</span>
+      <span className="sr-only">Finding prompts…</span>
+      <div className="results-top" aria-hidden="true">
+        <span className="skeleton-block skeleton-pill" />
+        <span className="skeleton-block skeleton-pill short" />
       </div>
       <div className="prompt-grid browse-skeleton" aria-hidden="true">
         {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="prompt-card" />
+          <SkeletonPromptCard key={index} />
         ))}
       </div>
     </div>

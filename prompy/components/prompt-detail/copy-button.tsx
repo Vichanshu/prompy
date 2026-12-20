@@ -17,10 +17,16 @@ export function copyTarget(detail: PromptDetail, part: "main" | "variant" | "exa
 export function CopyButton({
   text,
   label = "Copy prompt",
+  what = "Prompt",
+  compact = false,
   target = null,
 }: {
   text: string;
   label?: string;
+  /** Named in the screen-reader announcement, e.g. "Sample input". */
+  what?: string;
+  /** A small button for secondary blocks such as the sample input. */
+  compact?: boolean;
   target?: CopyTarget;
 }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
@@ -46,10 +52,13 @@ export function CopyButton({
 
   return (
     <>
-      <button type="button" className="button button-outline copy-button" onClick={copy}>
-        {state === "copied" ? <Check size={16} /> : <Copy size={16} />}
+      <button type="button" className={compact ? "copy-compact" : "button button-outline copy-button"} onClick={copy}>
+        {state === "copied" ? <Check size={compact ? 13 : 16} aria-hidden="true" /> : <Copy size={compact ? 13 : 16} aria-hidden="true" />}
         {state === "copied" ? "Copied" : label}
       </button>
+      <span className="sr-only" aria-live="polite">
+        {state === "copied" ? `${what} copied to clipboard.` : ""}
+      </span>
       {state === "failed" && (
         <p role="alert" className="form-error copy-error">
           Clipboard access failed. Select and copy the text manually.

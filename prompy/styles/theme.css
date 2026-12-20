@@ -129,6 +129,54 @@
   /* Shadows are tinted ink in light mode, black in dark mode. */
   --shadow: #1b2514;
   --backdrop: rgb(20 24 18 / 55%);
+
+  /* Shape (not colour, but shared by every stylesheet) */
+  --radius-card: 20px;
+  --radius-panel: 16px;
+  --radius-control: 12px;
+  --radius-pill: 999px;
+
+  /* Landing hero, footer banner and "How Prompy Works" story (issue #13) */
+  --hero-field: #f9f5ee;
+  /* Hero design unit; `.hero` in hero.css sets the real value for each width. */
+  --u: 0.52px;
+  --banner-text: #fbfaf6;
+  --banner-sheen: #b5caf5;
+  --banner-white: #ffffff;
+  --banner-dot: #4e78e8;
+  --banner-dot-bright: #7aa0ff;
+  --focus-on-dark: #8fb2ff;
+  --story-aha: #f1ecdc;
+  --st-line: #191e12;
+  --st-ink: #191e12;
+  --st-hair-edge: #191e12;
+  --st-screen: #fbfaf6;
+  --st-card: #fbfaf6;
+  --st-input: #fbfaf6;
+  --st-skin: #efc8a6;
+  --st-hair: #4a3326;
+  --st-sweater: #a7b796;
+  --st-coral: #d98a6d;
+  --st-butter: #e9d08c;
+  --st-butter-wash: #e9d08c;
+  --st-mint: #cfdccb;
+  --st-mint-wash: #cfdccb;
+  --st-wood: #dccbae;
+  --st-metal: #d9dbd3;
+  --st-blush: #e59c86;
+  --st-desk-front: #e7dcc6;
+  --st-note: #efe0b0;
+  --st-sweat: #c9d4ee;
+  --st-green: #1f6b3c;
+  --st-toast-bg: #cfdccb;
+  --st-btn: #2449a5;
+  --st-btn-border: #2449a5;
+  --st-accent: #2449a5;
+  --st-cursor-stroke: #f9f5ee;
+  --st-glow: #f3dc95;
+  --st-blob: #ffffff;
+  --loader-ink: #1b1e14;
+  --loader-blue: #2348a8;
 }
 
 :root[data-theme="dark"] {
@@ -219,6 +267,39 @@
 
   --shadow: #000000;
   --backdrop: rgb(0 0 0 / 65%);
+
+  --hero-field: #11140e;
+  --story-aha: #1c2016;
+  --st-line: #b9bcab;
+  --st-ink: #231d17;
+  --st-hair-edge: #7e7c6f;
+  --st-screen: #21271c;
+  --st-card: #252b20;
+  --st-input: #171b13;
+  --st-skin: #c89d7c;
+  --st-hair: #5c3e2f;
+  --st-sweater: #6f805f;
+  --st-coral: #b86c54;
+  --st-butter: #c8ab62;
+  --st-butter-wash: #5b4d2b;
+  --st-mint: #7f9e79;
+  --st-mint-wash: #2c3f2b;
+  --st-wood: #3d3627;
+  --st-metal: #3a4033;
+  --st-blush: #bd7460;
+  --st-desk-front: #26251c;
+  --st-note: #b5a06b;
+  --st-sweat: #8ca4d4;
+  --st-green: #a4d99b;
+  --st-toast-bg: #243c26;
+  --st-btn: #2d4fa6;
+  --st-btn-border: #4e73cf;
+  --st-accent: #7ea3ff;
+  --st-cursor-stroke: #f3f1ec;
+  --st-glow: #756330;
+  --st-blob: #2f3826;
+  --loader-ink: #e8e6dd;
+  --loader-blue: #6f93ee;
 }
 
 /* Smooth the switch without animating every page load. */

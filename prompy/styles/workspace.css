@@ -7,6 +7,7 @@
   width: min(100%, 700px);
   padding: 40px;
   border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--light);
 }
 .auth-card h1 {
@@ -30,6 +31,7 @@
   border: 1px solid var(--border-soft);
   background: var(--green-tint);
   color: var(--green-ink);
+  border-radius: var(--radius-panel);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -51,6 +53,7 @@
   align-items: center;
   padding: 13px 15px;
   border: 0;
+  border-radius: var(--radius-control);
   background: transparent;
   text-align: left;
   font-size: 13px;
@@ -98,6 +101,7 @@
   align-items: start;
   padding: 20px;
   border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--light);
 }
 .local-item-icon {
@@ -106,6 +110,7 @@
   width: 42px;
   height: 42px;
   background: var(--tint-panel);
+  border-radius: var(--radius-control);
 }
 .local-item h3 {
   margin: 5px 0;
@@ -166,6 +171,7 @@
   gap: 18px;
   padding: 27px;
   border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--light);
 }
 .form-card h2 {
@@ -201,6 +207,7 @@
   padding: 18px;
   border: 1px solid var(--line);
   background: var(--surface-muted);
+  border-radius: var(--radius-panel);
 }
 .choice-card.selected {
   border-color: var(--green-strong);
@@ -233,6 +240,7 @@
   padding: 25px;
   border: 1px solid var(--line);
   background: var(--green-tint);
+  border-radius: var(--radius-card);
 }
 .editor-aside h3 {
   margin: 0;
@@ -262,6 +270,7 @@
   padding: 17px;
   border: 1px solid var(--line);
   background: var(--surface);
+  border-radius: var(--radius-control);
 }
 .preview-panels h3 {
   margin: 0 0 11px;
@@ -361,7 +370,7 @@
   align-items: center;
   padding: 7px 9px;
   border: 1px solid var(--border-input);
-  border-radius: 2px;
+  border-radius: var(--radius-control);
   background: var(--surface);
 }
 .tag-input:focus-within {
@@ -425,6 +434,7 @@
   flex-wrap: wrap;
   padding: 14px 18px;
   border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
   background: var(--light);
 }
 .save-status {
@@ -465,6 +475,11 @@
   font-weight: 700;
   text-align: center;
 }
+.preview-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
 .preview-meta {
   margin: 10px 0 0;
   color: var(--muted);
@@ -482,6 +497,7 @@
   gap: 2px;
   padding: 9px 10px;
   border: 1px solid transparent;
+  border-radius: var(--radius-control);
   font-size: 13px;
   font-weight: 600;
 }

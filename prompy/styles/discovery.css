@@ -11,6 +11,7 @@
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--light);
   transition:
     transform 0.22s,
@@ -45,9 +46,10 @@
 .art-corner {
   top: 15px;
   left: 16px;
-  padding: 6px 8px;
+  padding: 6px 10px;
   border: 1px solid var(--photo-corner-border);
   background: var(--photo-corner-bg);
+  border-radius: var(--radius-pill);
   font-family: "JetBrains Mono", monospace;
   font-size: 10px;
   letter-spacing: 0.1em;
@@ -77,8 +79,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 7px;
-  border-radius: 3px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
   font-family: "JetBrains Mono", monospace;
   font-size: 10px;
   font-weight: 700;
@@ -252,7 +254,9 @@
 .hub-card {
   display: block;
   min-width: 0;
+  overflow: hidden;
   border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--light);
   transition: transform 0.2s;
 }
@@ -297,6 +301,7 @@
 .steps-grid > div {
   padding: 34px 30px 38px;
   border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--light);
 }
 .steps-grid svg {
@@ -364,6 +369,7 @@
   min-height: 160px;
   padding: 23px;
   border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--light);
 }
 .creator-card:hover {
@@ -392,44 +398,13 @@
   font-style: normal;
   line-height: 1.5;
 }
-.closing-section {
-  padding: 90px 0;
-  background: var(--blue-fill);
-  color: var(--on-blue);
-  text-align: center;
-}
-.closing-section .eyebrow {
-  color: var(--on-blue-muted);
-}
-.closing-section h2 {
-  margin: 12px auto 27px;
-  font-family: "Cormorant Garamond", Georgia, serif;
-  font-size: clamp(45px, 6vw, 80px);
-  font-weight: 500;
-}
-/* Visible until the interactive canvas draws its first frame. */
-.contour-canvas-layer {
-  background-image: url("/images/terrain-fallback.svg");
-  background-repeat: no-repeat;
-  background-position: 85% 50%;
-  background-size: 800px auto;
-}
-
-@media (max-width: 760px) {
-  .contour-canvas-layer {
-    background-position: center 12%;
-    background-size: 600px auto;
-  }
-}
-
-/* Discovery card additions */
 .sample-tag {
   position: absolute;
   z-index: 1;
   top: 15px;
   right: 16px;
-  padding: 5px 7px;
-  border-radius: 3px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--light) 90%, transparent);
   color: var(--olive);
   font-family: "JetBrains Mono", monospace;

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { browseHref, type BrowseFilters, type BrowseSort } from "@/lib/discovery/query";
 import type { HubSummary } from "@/lib/discovery/types";
+import { HubScroller } from "./hub-scroller";
 
 /** One-tap hub switcher shown above the Explore results. */
 export function HubChips({
@@ -19,7 +20,7 @@ export function HubChips({
   const hrefFor = (hub?: string) =>
     browseHref(basePath, { filters, sort }, { hub, cursor: undefined });
   return (
-    <nav className="site-shell hub-chips" aria-label="Browse by hub">
+    <HubScroller>
       <Link
         href={hrefFor()}
         className={activeHub ? "hub-chip" : "hub-chip active"}
@@ -38,6 +39,6 @@ export function HubChips({
           <span>{hub.promptCount}</span>
         </Link>
       ))}
-    </nav>
+    </HubScroller>
   );
 }

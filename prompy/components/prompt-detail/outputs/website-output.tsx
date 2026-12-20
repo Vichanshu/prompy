@@ -1,5 +1,6 @@
 "use client";
 
+import { MarkdownView } from "@/components/markdown-view";
 import { useState } from "react";
 import { Globe, MonitorPlay, X } from "lucide-react";
 import { OutputImage } from "./output-image";
@@ -66,7 +67,11 @@ export function WebsiteOutput({ example }: OutputProps) {
           )}
         </div>
       )}
-      {example.output.trim() && <div className="example-text website-notes">{example.output}</div>}
+      {example.output.trim() && (
+        <div className="example-text example-rich website-notes">
+          <MarkdownView text={example.output} className="md-view" />
+        </div>
+      )}
     </div>
   );
 }

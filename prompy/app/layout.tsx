@@ -20,6 +20,9 @@ import "@/styles/base.css";
 import "@/styles/shell.css";
 import "@/styles/auth.css";
 import "@/styles/discovery.css";
+import "@/styles/markdown.css";
+import "@/styles/hero.css";
+import "@/styles/story.css";
 import "@/styles/browse.css";
 import "@/styles/detail.css";
 import "@/styles/workspace.css";
@@ -48,11 +51,16 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
         <ThemeProvider>
           <DemoProvider>
             {collectionOn(process.env) && <Analytics />}
             <SiteHeader />
-            {children}
+            <div id="main-content" tabIndex={-1} className="skip-target">
+              {children}
+            </div>
             <SiteFooter />
           </DemoProvider>
         </ThemeProvider>

@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
 import type { PromptVersion } from "@/lib/prompt-detail/types";
+import { DesignerSelect } from "@/components/ui/designer-select";
 
 export const versionLabel = (version: PromptVersion) => version.modelName ?? "Any model";
 
@@ -15,18 +15,20 @@ export function ModelSelect({
   value: string;
   onChange: (key: string) => void;
 }) {
+  const options = versions.map((version) => ({
+    value: version.key,
+    label: `${versionLabel(version)}${version.recommended ? " · Best" : ""}`,
+  }));
+
   return (
-    <label className="model-select">
-      <span className="sr-only">Prompt version for model</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)}>
-        {versions.map((version) => (
-          <option key={version.key} value={version.key}>
-            {versionLabel(version)}
-            {version.recommended ? " · Best" : ""}
-          </option>
-        ))}
-      </select>
-      <ChevronDown size={14} aria-hidden="true" />
-    </label>
+    <div className="model-select">
+      <DesignerSelect
+        compact
+        ariaLabel="Prompt version for model"
+        value={value}
+        onChange={onChange}
+        options={options}
+      />
+    </div>
   );
 }

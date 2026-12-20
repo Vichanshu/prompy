@@ -40,6 +40,10 @@ export function useDraftEditor(
   const inFlight = useRef(false);
   const queued = useRef(false);
   const mounted = useRef(true);
+  // Autosave is held while a "leave this draft?" decision is open.
+  const paused = useRef(false);
+  // Why the last explicit save did not complete, for the dialog that asked.
+  const issue = useRef("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const onSavedRef = useRef(onSaved);
   onSavedRef.current = onSaved;
@@ -49,6 +53,7 @@ export function useDraftEditor(
     clearTimeout(timer.current);
     if (inFlight.current) {
       queued.current = true;
+      issue.current = "A save is already running. Try again in a moment.";
       return false;
     }
     const version = editVersion.current;
@@ -58,7 +63,9 @@ export function useDraftEditor(
     if (!parsed.ok) {
       // Highlight fields only for an explicit save; autosave just says what is missing.
       if (manual) setErrors(parsed.errors);
-      setState({ kind: "invalid", message: Object.values(parsed.errors)[0] ?? "Check the form." });
+      const message = Object.values(parsed.errors)[0] ?? "Check the form.";
+      issue.current = message;
+      setState({ kind: "invalid", message });
       return false;
     }
     setErrors({});
@@ -81,15 +88,17 @@ export function useDraftEditor(
       }
       savedVersion.current = version;
       setDirty(editVersion.current !== savedVersion.current);
+      issue.current = "";
       setState({ kind: "saved", at: new Date() });
       onSavedRef.current(result.draft);
     } else {
       if (result.errors) setErrors(result.errors);
+      issue.current = result.message;
       setState({ kind: "error", message: result.message });
     }
     if (queued.current) {
       queued.current = false;
-      void save(false);
+      if (!paused.current) void save(false);
     }
     return result.ok && editVersion.current === savedVersion.current;
   }, []);
@@ -106,10 +115,24 @@ export function useDraftEditor(
         return next;
       });
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => void save(false), AUTOSAVE_DELAY_MS);
+      if (!paused.current) timer.current = setTimeout(() => void save(false), AUTOSAVE_DELAY_MS);
     },
     [save],
   );
+
+  /** Holds autosave (a queued timer or follow-up save) while a decision is open. */
+  const pauseAutosave = useCallback(() => {
+    paused.current = true;
+    clearTimeout(timer.current);
+  }, []);
+
+  /** Lets autosave run again; unsaved edits are scheduled as if just typed. */
+  const resumeAutosave = useCallback(() => {
+    paused.current = false;
+    if (editVersion.current !== savedVersion.current) {
+      timer.current = setTimeout(() => void save(false), AUTOSAVE_DELAY_MS);
+    }
+  }, [save]);
 
   // Warn before leaving the page with changes that are not saved yet.
   useEffect(() => {
@@ -127,5 +150,16 @@ export function useDraftEditor(
     };
   }, []);
 
-  return { fields, errors, state, dirty, draftId, update, saveNow: () => save(true) };
+  return {
+    fields,
+    errors,
+    state,
+    dirty,
+    draftId,
+    update,
+    saveNow: () => save(true),
+    lastIssue: () => issue.current,
+    pauseAutosave,
+    resumeAutosave,
+  };
 }

@@ -1,3 +1,4 @@
+import { MarkdownView } from "@/components/markdown-view";
 import type { DetailExample, PromptDetail, PromptVersion } from "@/lib/prompt-detail/types";
 import { CopyButton, copyTarget } from "./copy-button";
 import { LockedPrompt } from "./locked-prompt";
@@ -60,8 +61,17 @@ export function PromptPanel({
       )}
       {example?.sampleInput && (
         <div className="sample-input">
-          <h3>{example.sampleInputLabel || "Sample input"}</h3>
-          <p>{example.sampleInput}</p>
+          <div className="sample-input-head">
+            <h3>{example.sampleInputLabel || "Sample input"}</h3>
+            <CopyButton
+              key={example.id}
+              text={example.sampleInput}
+              label="Copy"
+              what="Sample input"
+              compact
+            />
+          </div>
+          <MarkdownView text={example.sampleInput} className="md-view md-muted" />
         </div>
       )}
     </section>

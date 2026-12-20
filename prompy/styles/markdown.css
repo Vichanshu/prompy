@@ -1,0 +1,199 @@
+/* Rendered markdown (MarkdownView): example output and sample input on the detail page and in Preview */
+.co-body {
+  display: block;
+  padding: 11px 13px 0;
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.co-body > * + * {
+  margin-top: 7px;
+}
+.co-text,
+.co-heading {
+  margin: 0;
+  white-space: pre-line;
+}
+.co-text {
+  color: var(--ink);
+}
+.co-heading {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.co-body strong {
+  font-weight: 700;
+}
+.co-body code,
+.co-code {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+}
+.co-body code {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--tint-section);
+}
+.co-code {
+  display: block;
+  margin: 0;
+  padding: 7px 9px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--tint-section);
+  white-space: pre-wrap;
+}
+.co-list {
+  display: block;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+ul.co-list > li,
+ol.co-list > li {
+  position: relative;
+  display: flex;
+  gap: 7px;
+}
+ul.co-list > li + li,
+ol.co-list > li + li {
+  margin-top: 2px;
+}
+ul.co-list:not(.co-checks) > li:before {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: var(--olive);
+  content: "";
+}
+ol.co-list {
+  counter-reset: co;
+}
+ol.co-list > li:before {
+  flex: none;
+  min-width: 12px;
+  color: var(--olive);
+  font-weight: 700;
+  counter-increment: co;
+  content: counter(co) ".";
+}
+.co-box {
+  position: relative;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin-top: 2.5px;
+  border: 1.2px solid var(--border-hover);
+  border-radius: 3px;
+}
+.co-box.is-checked {
+  border-color: var(--blue);
+  background: var(--blue);
+}
+.co-box.is-checked:after {
+  position: absolute;
+  top: 0.5px;
+  left: 3px;
+  width: 3px;
+  height: 6px;
+  border: solid var(--on-blue);
+  border-width: 0 1.4px 1.4px 0;
+  content: "";
+  transform: rotate(45deg);
+}
+.co-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+.co-table th,
+.co-table td {
+  padding: 3px 5px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.co-table th {
+  background: var(--surface-muted);
+  font-weight: 700;
+}
+
+/* The same renderer at reading size: example output and sample input on the detail page */
+.md-view {
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.md-view > * + * {
+  margin-top: 10px;
+}
+.md-view .co-heading {
+  margin-top: 18px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+.md-view > .co-heading:first-child {
+  margin-top: 0;
+}
+.md-view .co-h1 {
+  font-size: 26px;
+}
+.md-view .co-h3 {
+  font-size: 17px;
+}
+.md-view .co-text {
+  color: var(--ink);
+}
+.md-view ul.co-list > li + li,
+.md-view ol.co-list > li + li {
+  margin-top: 5px;
+}
+.md-view ul.co-list:not(.co-checks) > li:before {
+  margin-top: 10px;
+}
+.md-view .co-box {
+  width: 15px;
+  height: 15px;
+  margin-top: 4px;
+  border-radius: 4px;
+}
+.md-view .co-box.is-checked:after {
+  top: 1px;
+  left: 4.5px;
+  width: 4px;
+  height: 8px;
+}
+.md-view code,
+.md-view .co-code {
+  font-size: 12.5px;
+}
+.md-view .co-code {
+  padding: 12px 14px;
+}
+.md-view .co-table {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.md-view .co-table th,
+.md-view .co-table td {
+  padding: 7px 10px;
+}
+.md-muted {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.md-muted .co-text {
+  color: var(--muted);
+}
+.example-rich {
+  white-space: normal;
+}
