@@ -7,7 +7,7 @@
 .auth-form label {
   display: grid;
   gap: 7px;
-  color: #495144;
+  color: var(--text-label);
   font-size: 12px;
   font-weight: 700;
 }
@@ -15,15 +15,15 @@
   width: 100%;
   min-height: 44px;
   padding: 10px 11px;
-  border: 1px solid #cbd0c4;
+  border: 1px solid var(--border-input);
   border-radius: 2px;
-  background: white;
+  background: var(--surface);
   color: var(--ink);
   font-size: 14px;
   font-weight: 400;
 }
 .auth-form input[aria-invalid="true"] {
-  border-color: #9b3528;
+  border-color: var(--danger-text);
 }
 .auth-form .field-hint {
   color: var(--muted);
@@ -41,8 +41,8 @@
   gap: 10px;
   min-height: 44px;
   padding: 10px 16px;
-  border: 1px solid #b9bfb0;
-  background: white;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
   color: var(--ink);
   font-size: 13px;
   font-weight: 700;
@@ -81,9 +81,9 @@
 .auth-note {
   margin: 16px 0 0;
   padding: 12px 14px;
-  border: 1px solid #bec7b7;
-  background: #edf3e8;
-  color: #2f4b2a;
+  border: 1px solid var(--border-soft);
+  background: var(--green-wash);
+  color: var(--green-ink);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -123,7 +123,7 @@
   padding: 8px;
   border: 1px solid var(--line);
   background: var(--light);
-  box-shadow: 0 14px 30px rgba(25, 30, 18, 0.12);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--shadow) 12%, transparent);
 }
 .account-panel .account-who {
   padding: 8px 10px 10px;
@@ -154,5 +154,5 @@
 .account-panel button:hover,
 .account-panel a:focus-visible,
 .account-panel button:focus-visible {
-  background: #edf3e8;
+  background: var(--green-wash);
 }

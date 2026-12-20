@@ -45,6 +45,11 @@ from a specific conversation, `decisions.md` and `chat.md` give the date.
 ## Code
 
 - Keep the existing visual style.
+- **Colours come from `prompy/styles/theme.css` only.** Add a new colour there as
+  a token with a light and a dark value, then use `var(--token)`; never write a
+  hex, `rgb()` or `white` in another stylesheet or a component (a unit test
+  fails on it). Text on a filled control uses an `on-*` token so it stays
+  readable in both themes.
 - Keep code modular and clean: small focused components and modules, split
   files early, no single large page file.
 - Check what the repo already uses before adding a dependency.

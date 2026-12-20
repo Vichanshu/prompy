@@ -1,12 +1,3 @@
-:root {
-  --paper: #f3f1ec;
-  --light: #fbfaf6;
-  --ink: #191e12;
-  --muted: #596052;
-  --line: #d7d8ce;
-  --olive: #35412c;
-  --blue: #2449a5;
-}
 * {
   box-sizing: border-box;
 }
@@ -24,6 +15,7 @@ button,
 input,
 select,
 textarea {
+  color: inherit;
   font: inherit;
 }
 button {
@@ -34,7 +26,7 @@ a {
   text-decoration: none;
 }
 ::selection {
-  background: #cdd8b8;
+  background: var(--selection);
   color: var(--ink);
 }
 :focus-visible {
@@ -50,7 +42,7 @@ a {
   font-family: "JetBrains Mono", monospace;
 }
 .topo-hairline {
-  border-color: #191e1224;
+  border-color: color-mix(in srgb, var(--ink) 14%, transparent);
 }
 @keyframes slow-spin {
   to {
@@ -118,7 +110,7 @@ a {
   padding: 108px 0 110px;
 }
 .section-tint {
-  background: #e9e9df;
+  background: var(--tint-section);
 }
 .section-heading {
   display: flex;
@@ -184,18 +176,18 @@ a {
 }
 .button-outline {
   color: var(--ink);
-  border-color: #bdc1b4;
+  border-color: var(--border-strong);
   background: transparent;
 }
 .button-outline:hover {
-  background: #e7e8de;
+  background: var(--hover);
 }
 .button-light {
   color: var(--ink);
   background: var(--light);
 }
 .button-light:hover {
-  background: white;
+  background: var(--surface);
 }
 .back-link {
   display: inline-flex;
@@ -214,7 +206,7 @@ a {
   padding: 5px 8px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  background: #fff9;
+  background: color-mix(in srgb, var(--light) 60%, transparent);
   color: var(--muted);
   font-size: 9px;
   letter-spacing: 0.08em;
