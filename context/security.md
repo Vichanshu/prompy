@@ -481,3 +481,8 @@ change avoids it. Keep doing that in plans.
   This is a reminder, not a lock: check with whoever is sending before rejecting.
 - [ ] **Admin CSP in development.** Only `next dev` allows inline styles, for Next.js's own tools; production keeps
       the nonce. So an inline `style` that works locally is still blocked live: use classes.
+
+- [ ] **Collected prompts (curation).** Only open licences that allow commercial reuse and changes are
+  accepted, by the import script and a database CHECK; the source link on a card opens with
+  `noopener noreferrer nofollow`; collected text is shown as plain text (never as HTML); publishing is
+  admin-only and goes through the normal approval, so the audit trail is the same as for any prompt.

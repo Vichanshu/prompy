@@ -1,0 +1,188 @@
+/* Curation screen. No inline styles: the CSP blocks them. */
+.curation .status-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.status-strip a {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--ink);
+  background: var(--light);
+  font-size: 0.9rem;
+}
+.status-strip a:hover,
+.status-strip a.strip-active {
+  border-color: var(--ink);
+  font-weight: 600;
+}
+.curation-card {
+  display: grid;
+  gap: 14px;
+  margin-top: 8px;
+}
+.card-head {
+  display: grid;
+  gap: 4px;
+}
+.card-head p {
+  margin: 0;
+}
+.status-badge {
+  justify-self: start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--light);
+}
+.status-accepted,
+.status-published {
+  border-color: #1f5a1f;
+  color: #1f5a1f;
+}
+.status-rejected {
+  border-color: #9b1c1c;
+  color: #9b1c1c;
+}
+.status-second_look {
+  border-color: #8a5a00;
+  color: #8a5a00;
+}
+.card-form,
+.card-fields {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.card-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.card-example {
+  display: grid;
+  gap: 14px;
+}
+.card-selects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: 14px;
+}
+.field textarea.mono {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.chip-group {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.chip-group legend {
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0 6px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--light);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.chip input:not(:checked) + span {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.chip-add {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: 12px;
+}
+.more-fields {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.more-fields summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.more-fields[open] {
+  display: grid;
+  gap: 12px;
+}
+.decision-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  padding: 12px 0;
+  background: var(--paper, #fff);
+  border-top: 1px solid var(--line);
+}
+.decision-bar .button {
+  min-width: 9rem;
+}
+.secondary-button {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line);
+  margin-right: auto;
+}
+.secondary-button:hover {
+  background: var(--light);
+}
+.warn-button {
+  background: #8a5a00;
+  border-color: #8a5a00;
+}
+.warn-button:hover {
+  background: #6b4600;
+}
+.accept-button {
+  background: #1f5a1f;
+  border-color: #1f5a1f;
+}
+.accept-button:hover {
+  background: #164416;
+}
+.publish-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  background: var(--light);
+  display: grid;
+  gap: 12px;
+  max-width: 40rem;
+}
+.publish-box h2 {
+  margin: 0;
+}
+.reopen {
+  display: grid;
+  gap: 8px;
+}

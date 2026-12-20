@@ -8,6 +8,7 @@ import { TEST_ERRORS } from "../../labels/rules";
 import { PROMPT_ERRORS } from "../../prompts/actions";
 import { ORDER_ERRORS } from "../../orders/rules";
 import { REPORT_ERRORS } from "../../reports/rules";
+import { CURATION_ERRORS } from "../../curation/rules";
 import { REVIEW_ERRORS } from "../../review/decision";
 import { SEARCH_ERRORS } from "../../search/run";
 import { TAXONOMY_ERRORS } from "../../taxonomy/rules";
@@ -77,6 +78,7 @@ export const STAFF_ERRORS = {
   ...TEST_ERRORS,
   ...ORDER_ERRORS,
   ...WITHDRAWAL_ERRORS,
+  ...CURATION_ERRORS,
 } as const;
 export type StaffErrorKey = keyof typeof STAFF_ERRORS;
 

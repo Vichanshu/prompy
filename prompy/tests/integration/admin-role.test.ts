@@ -47,6 +47,9 @@ const READABLE = [
   "admin_revision_labels",
   "admin_revision_tests",
   "admin_creator_summary",
+  "admin_curation_counts",
+  "admin_curation_item",
+  "admin_curation_publisher",
   "admin_job_overview",
   "admin_hub_usage",
   "admin_search_budget",
@@ -95,6 +98,9 @@ const READABLE = [
 // Every function the role may run.
 const RUNNABLE = [
   "prompy_admin_audit_actions",
+  "prompy_curation_decide",
+  "prompy_curation_edit",
+  "prompy_curation_publish",
   "prompy_admin_bulk_dismiss_reporter",
   "prompy_admin_resolve_report",
   "prompy_admin_record_test",

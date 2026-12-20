@@ -350,6 +350,7 @@ model Hub {
   revisions       PromptRevision[]
   searchDocuments SearchDocument[]
   analyticsEvents AnalyticsEvent[]
+  curationItems   CurationItem[]
 
   @@map("hub")
 }
@@ -407,6 +408,7 @@ model Prompt {
   reports           Report[]
   searchDocument    SearchDocument?
   analyticsEvents   AnalyticsEvent[]
+  curationItem      CurationItem[]
 
   @@index([publishedAt(sort: Desc), id], map: "prompt_public_newest_idx", where: raw("visibility = 'public' AND status = 'published'"))
   @@index([starCount(sort: Desc), id], map: "prompt_public_stars_idx", where: raw("visibility = 'public' AND status = 'published'"))
@@ -1335,4 +1337,55 @@ model Withdrawal {
   @@index([status, requestedAt(sort: Desc)], map: "withdrawal_status_idx")
   @@index([userId, requestedAt(sort: Desc)], map: "withdrawal_user_idx")
   @@map("withdrawal")
+}
+
+// ---------------------------------------------------------------------------
+// Curation (admin website): open-licence prompts waiting for review
+// ---------------------------------------------------------------------------
+
+/// A prompt collected from an open-licence source. Never public: reviewers accept, reject or
+/// mark it in the admin website, and an admin publishes the accepted ones as normal prompts.
+/// Written only by the admin website's database functions and the import script.
+model CurationItem {
+  id                String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  sourceName        String    @map("source_name")
+  sourceUrl         String?   @map("source_url")
+  externalId        String?   @map("external_id")
+  /// One of cc0-1.0, mit, apache-2.0, bsd-2-clause, bsd-3-clause, cc-by-4.0 (a CHECK in SQL).
+  license           String
+  credit            String?
+  title             String
+  about             String    @default("")
+  body              String
+  exampleInput      String?   @map("example_input")
+  exampleOutput     String?   @map("example_output")
+  hubId             String?   @map("hub_id") @db.Uuid
+  language          String    @default("en")
+  bestModel         String?   @map("best_model")
+  usageInstructions String    @default("") @map("usage_instructions")
+  requirements      String    @default("")
+  limitations       String    @default("")
+  /// [{ name, slug }], at most eight (a CHECK in SQL).
+  tags              Json      @default("[]")
+  aiTools           Json      @default("[]") @map("ai_tools")
+  contentHash       String    @unique @map("content_hash")
+  /// pending, accepted, rejected, second_look or published (a CHECK in SQL).
+  status            String    @default("pending")
+  decidedBy         String?   @map("decided_by")
+  decidedAt         DateTime? @map("decided_at") @db.Timestamptz(3)
+  decisionNote      String?   @map("decision_note")
+  publishError      String?   @map("publish_error")
+  publishedPromptId String?   @map("published_prompt_id") @db.Uuid
+  publishedAt       DateTime? @map("published_at") @db.Timestamptz(3)
+  importedAt        DateTime  @default(now()) @map("imported_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  hub             Hub?    @relation(fields: [hubId], references: [id], onDelete: SetNull)
+  publishedPrompt Prompt? @relation(fields: [publishedPromptId], references: [id], onDelete: SetNull)
+
+  @@unique([sourceName, externalId])
+  @@index([status, importedAt, id])
+  @@index([hubId])
+  @@index([publishedPromptId])
+  @@map("curation_item")
 }
