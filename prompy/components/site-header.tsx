@@ -26,6 +26,9 @@ export function SiteHeader() {
   const pathname = usePathname();
   const { ready, user, signOut } = useDemo();
   const [menu, setMenu] = useState(false);
+  // The drawer menu is only used once its toggle works (never without JavaScript).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const headerRef = useRef<HTMLElement>(null);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
@@ -113,7 +116,7 @@ export function SiteHeader() {
   const initial = (user?.name || user?.email || "?").trim().charAt(0).toUpperCase();
 
   return (
-    <header className="site-header" ref={headerRef}>
+    <header className="site-header" ref={headerRef} data-mounted={mounted ? "" : undefined}>
       <div className="site-shell header-inner">
         <Link
           href="/"

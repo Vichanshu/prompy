@@ -39,10 +39,14 @@ export default function TerrainContour({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { theme } = useTheme();
   const coloursRef = useRef<MapColours | null>(null);
+  // Draws one still frame; set while reduced motion is on (no animation loop).
+  const repaintStillRef = useRef<(() => void) | null>(null);
 
-  // Re-read the colours whenever the theme changes; the next frame uses them.
+  // Re-read the colours whenever the theme changes; the next frame uses them,
+  // and a still (reduced-motion) canvas repaints once straight away.
   useEffect(() => {
     coloursRef.current = readMapColours();
+    repaintStillRef.current?.();
   }, [theme]);
 
   const hubSet = new Set(hubSlugs);
@@ -344,6 +348,9 @@ export default function TerrainContour({
       }
     };
     motionQuery.addEventListener("change", onMotionChange);
+    repaintStillRef.current = () => {
+      if (reducedMotion) render();
+    };
 
     if (reducedMotion) {
       render();
@@ -352,6 +359,7 @@ export default function TerrainContour({
     }
 
     return () => {
+      repaintStillRef.current = null;
       motionQuery.removeEventListener("change", onMotionChange);
       cancelAnimationFrame(animationFrameId);
       resizeObserver.disconnect();

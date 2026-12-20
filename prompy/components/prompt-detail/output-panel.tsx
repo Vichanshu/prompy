@@ -37,6 +37,7 @@ export function OutputPanel({
               text={example.output}
               label="Copy output"
               what="Example output"
+              target={copyTarget(detail, "example")}
             />
           )}
           {example?.visitUrl && <VisitButton href={example.visitUrl} />}

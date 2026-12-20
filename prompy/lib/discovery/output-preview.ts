@@ -53,8 +53,13 @@ export function parseInline(line: string): Inline[] {
   return out;
 }
 
-const isTableRow = (line: string) => line.includes("|") && /^\s*\|?.+\|.*$/.test(line);
-const isTableDivider = (line: string) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line);
+// Plain string checks, not whitespace-heavy regexes: a long run of spaces must
+// not make parsing slow.
+const isTableRow = (line: string) => line.includes("|") && line.replace(/\|/g, "").trim().length > 0;
+const isTableDivider = (line: string) => {
+  const cells = line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|");
+  return cells.every((cell) => /^:?-{2,}:?$/.test(cell.trim()));
+};
 const splitRow = (line: string) =>
   line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
 

@@ -155,6 +155,8 @@
   border-color: transparent;
   background: var(--footer-text);
   color: var(--footer-button-text);
+}
+.footer-last .button:hover {
   background: var(--footer-link-hover);
   color: var(--footer-button-text);
 }

@@ -81,4 +81,17 @@ describe("parsePreview", () => {
     assert.ok(blocks[1].type === "table");
     assert.equal(blocks[1].rows.length, 1);
   });
+
+  it("parses a long run of spaces after a pipe without slowing down", () => {
+    const text = "a|b\n" + " ".repeat(7800) + "x";
+    const start = performance.now();
+    parsePreview(text);
+    assert.ok(performance.now() - start < 50);
+  });
+
+  it("recognises dividers with colons and outer pipes only", () => {
+    assert.ok(parsePreview("| A | B |\n|:--|--:|\n| 1 | 2 |")[0].type === "table");
+    assert.ok(parsePreview("A | B\n-- | --\n1 | 2")[0].type === "table");
+    assert.notEqual(parsePreview("A | B\n- | -\n1 | 2")[0].type, "table");
+  });
 });

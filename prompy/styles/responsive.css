@@ -54,11 +54,15 @@
     height: 64px;
   }
   .main-nav {
+    flex-wrap: wrap;
+  }
+  .site-header[data-mounted] .main-nav {
     position: absolute;
     top: 64px;
     right: 0;
     left: 0;
     display: none;
+    flex-wrap: nowrap;
     flex-direction: column;
     align-items: stretch;
     gap: 0;
@@ -66,20 +70,20 @@
     border-bottom: 1px solid var(--line);
     background: var(--light);
   }
-  .main-nav.is-open {
+  .site-header[data-mounted] .main-nav.is-open {
     display: flex;
   }
-  .main-nav a {
+  .site-header[data-mounted] .main-nav a {
     padding: 12px 10px;
     border-radius: 0;
     border-bottom: 1px solid var(--line);
   }
-  .main-nav a:last-child {
+  .site-header[data-mounted] .main-nav a:last-child {
     border-bottom: 0;
   }
-  .menu-toggle,
-  .nav-mobile-only,
-  .nav-compact-only {
+  .site-header[data-mounted] .menu-toggle,
+  .site-header[data-mounted] .nav-mobile-only,
+  .site-header[data-mounted] .nav-compact-only {
     display: grid;
   }
   .header-library {
@@ -379,8 +383,22 @@
   .card-tags a,
   .tag-links a,
   .hero-secondary-link,
-  .text-link {
+  .text-link,
+  .mobile-filter-toggle,
+  .detail-mobile-tabs button,
+  .copy-compact,
+  .report-link,
+  .report-popover-close,
+  .report-popover-actions .button {
     min-height: 44px;
+  }
+  .hub-scroll-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .copy-compact,
+  .report-popover-close {
+    min-width: 44px;
   }
 }
 

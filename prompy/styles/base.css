@@ -264,6 +264,9 @@ a {
   color: var(--ink);
   font: inherit;
 }
+.designer-select-trigger[hidden] {
+  display: none;
+}
 .designer-select-trigger {
   display: flex;
   align-items: center;

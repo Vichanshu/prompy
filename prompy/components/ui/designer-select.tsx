@@ -49,9 +49,9 @@ export function DesignerSelect({
   const currentValue = controlled ? value : internalValue;
 
   const [open, setOpen] = useState(false);
-  // Before hydration (and without JavaScript) a native <select> in <noscript>
-  // carries the field; the hidden input takes over once the menu works, so a
-  // submit never sends the field twice.
+  // Before hydration (and without JavaScript) a real native <select> carries
+  // the field and the custom button waits; once the menu works the hidden input
+  // takes over, so exactly one successful control exists in both modes.
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const [activeIndex, setActiveIndex] = useState(() =>
@@ -69,6 +69,13 @@ export function DesignerSelect({
 
   const selectedIndex = findOptionIndexByValue(options, currentValue);
   const selectedOption = options[selectedIndex] ?? options[0];
+  // A value that is not one of the options is shown as the first option, so
+  // that is also what a form submits (never a filter the control calls inactive).
+  const submittedValue = selectedIndex >= 0 ? currentValue : fallbackValue;
+  // The closed button is named by its field label and its current choice.
+  const valueId = `${baseId}-value`;
+  const labelId = `${baseId}-label`;
+  const triggerLabelledBy = `${labelledBy ?? (ariaLabel ? labelId : "")} ${valueId}`.trim();
 
   useEffect(() => {
     if (!open) return;
@@ -180,34 +187,38 @@ export function DesignerSelect({
       ref={rootRef}
       className={`designer-select${compact ? " compact" : ""}${open ? " is-open" : ""}${className ? ` ${className}` : ""}`}
     >
-      {name && hydrated && <input type="hidden" name={name} value={currentValue} />}
-      {name && !controlled && (
-        <noscript>
-          <select
-            name={name}
-            defaultValue={defaultValue ?? fallbackValue}
-            className="designer-select-native"
-            aria-label={ariaLabel}
-            aria-labelledby={labelledBy}
-          >
-            {options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </noscript>
+      {ariaLabel && !labelledBy && (
+        <span id={labelId} className="sr-only">
+          {ariaLabel}
+        </span>
       )}
+      {!hydrated && (
+        <select
+          name={name}
+          defaultValue={submittedValue}
+          className="designer-select-native"
+          aria-label={labelledBy ? undefined : ariaLabel}
+          aria-labelledby={labelledBy}
+          disabled={disabled}
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      )}
+      {name && hydrated && <input type="hidden" name={name} value={submittedValue} />}
       <button
         ref={triggerRef}
         type="button"
         className="designer-select-trigger"
+        hidden={!hydrated}
         disabled={disabled || options.length === 0}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listboxId}
-        aria-label={labelledBy ? undefined : ariaLabel}
-        aria-labelledby={labelledBy}
+        aria-labelledby={triggerLabelledBy}
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
         onClick={() => {
@@ -217,7 +228,7 @@ export function DesignerSelect({
         }}
         onKeyDown={onTriggerKeyDown}
       >
-        <span className="designer-select-value">{selectedOption?.label ?? ""}</span>
+        <span id={valueId} className="designer-select-value">{selectedOption?.label ?? ""}</span>
         <ChevronDown size={15} className="designer-select-chevron" aria-hidden="true" />
       </button>
       {open && options.length > 0 && (

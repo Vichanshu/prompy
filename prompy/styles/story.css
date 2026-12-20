@@ -444,7 +444,9 @@
 .story-step.is-armed.is-in .arm-fill {
   animation: st-wash 0.9s ease-out 1s backwards;
 }
-.story-step.is-armed.is-in .st-blob { animation: st-blob 9s ease-in-out infinite; }
+@media (prefers-reduced-motion: no-preference) {
+  .story-step.is-armed.is-in .st-blob { animation: st-blob 9s ease-in-out infinite; }
+}
 @media (prefers-reduced-motion: reduce) {
   .st-bob, .st-sway, .st-eye, .st-bounce, .st-sweat, .st-pulse, .st-glow,
   .st-blob, .st-pen, .st-press, .st-ripple, .st-toast,

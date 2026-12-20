@@ -27,7 +27,7 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | 10 | Implement starring and starred prompts | P1 | Full stack | Done (`/api/me/stars`, star buttons, dashboard Starred; migration `20261214030000_star_rules`, applied to production 2026-12-14) | #36 |
 | 11 | Implement prompt publishing workflow | P1 | Full stack | Done (PR #38 merged; migration `20261215000000_publishing_workflow` applied to production 2026-12-14 after a Neon snapshot; review decisions come from the admin website, #16) | #38 |
 | 12 | Implement user dashboard | P1 | Frontend, Backend | Done (`/dashboard`; Starred goes live with #10, Purchases goes live with #15) | #35 |
-| 13 | Implement responsive design and accessibility | P1 | Frontend | In review (PR #82; `main` merged in 2026-12-20: dark-mode colours moved to `theme.css`, prompt cards keep main's output images, header keeps both the #13 menu and the theme toggle) | #82 |
+| 13 | Implement responsive design and accessibility | P1 | Frontend | In review (PR #83; `main` merged in 2026-12-20: dark-mode colours moved to `theme.css`, prompt cards keep main's output images, header keeps both the #13 menu and the theme toggle) | #83 |
 | 121 | Dark mode for the whole website | P2 | Frontend | PR open (light and dark themes from one token file, `styles/theme.css`; one shared `ThemeProvider`; header toggle; no migration) | #123 |
 
 ## Phase 3: Marketplace, administration and security

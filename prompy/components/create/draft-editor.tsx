@@ -59,7 +59,9 @@ export function DraftEditor({
   const [leaveError, setLeaveError] = useState("");
 
   const guard = (href: string) => (event: { preventDefault: () => void }) => {
-    if (!dirty) return;
+    // The open draft's own link keeps this editor mounted: nothing is lost, so
+    // nothing is asked and autosave is never left paused.
+    if (!dirty || (draftId !== null && href === `/create?edit=${draftId}`)) return;
     event.preventDefault();
     // No autosave may finish behind the decision being made here.
     pauseAutosave();
