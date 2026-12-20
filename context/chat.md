@@ -792,3 +792,4 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - 2026-12-20: owner approved applying `20261221000000_admin_analytics_today` to production; applied, drift empty.
 - 2026-12-20: fixed the CodeRabbit review of PR #120 (today's counts, retention period, conversion labels, retention
   wording on `/privacy`, deletion runbook).
+- 2026-12-20: owner asked for five Pinterest images to replace the prompt card images, allotted randomly. Done as a stable pick per prompt id; the images stay hosted on `i.pinimg.com`.

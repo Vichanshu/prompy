@@ -14,6 +14,7 @@ where they change this picture.
 | Auth | Better Auth 1.7 with the Prisma adapter and admin plugin (roles, bans) |
 | Email | Better Auth Infra, or Resend, or dev console fallback |
 | Avatars (PR #29) | DiceBear Voxel Art generated server-side; photo uploads to Cloudinary |
+| Prompt card art | Five fixed images on `i.pinimg.com`, one per prompt picked from a hash of its id (`lib/discovery/card-art.ts`); shown as a CSS background, so no `next/image` host setting. The app sets no page-wide content security policy; if one is added, `img-src` must allow `https://i.pinimg.com` |
 | Tests | Node's built-in runner (`node:test`), no Vitest/Jest |
 | Hosting | Vercel, deployed by a GitHub Actions workflow |
 
