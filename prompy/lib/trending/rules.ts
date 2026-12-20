@@ -31,7 +31,7 @@ export const POSTER_COUNT = 4;
 /** Hot right now: stars in the last 48 hours, at least one, six shown, the weekly top five left out. */
 export const HOT_HOURS = 48;
 export const HOT_MIN_STARS = 1;
-export const HOT_CANDIDATES = 12;
+export const HOT_CANDIDATES = 24;
 export const HOT_SHOWN = 6;
 export const HOT_SKIP_TOP = 5;
 export const HOT_CACHE_SECONDS = 3600;

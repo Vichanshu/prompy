@@ -9,8 +9,8 @@ import { refreshTrending } from "@/lib/server/trending/refresh";
 /**
  * GET: Vercel Cron, 02:30 UTC, half an hour after the daily analytics totals are built, with
  * `Authorization: Bearer <CRON_SECRET>`. Rebuilds the Trending chart (issue #127). Anything
- * else gets a plain 404. The response holds counts only. Each period's transaction stops after 20 s
- * (refresh.ts), so both periods fit inside the 60 s limit with room for the run log.
+ * else gets a plain 404. The response holds counts only. Each period's transaction stops after 15 s
+ * (refresh.ts, at most 18 s with the wait), so both periods fit inside the 60 s limit with room for the run log.
  */
 export const maxDuration = 60;
 

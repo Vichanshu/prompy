@@ -110,7 +110,7 @@ async function rebuild(period: Period, showSamples: boolean): Promise<number> {
       });
       return scored.length;
     },
-    { timeout: 20_000, maxWait: 5_000 },
+    { timeout: 15_000, maxWait: 3_000 },
   );
 }
 
