@@ -14,6 +14,9 @@ public until an admin publishes it.
    type new ones), and the usage, requirements, limitations and credit. The three buttons at the
    bottom decide it: **Accept**, **Reject**, **Needs a second glance**. The next prompt appears at
    once. **Save changes** keeps the edits without deciding. Accepting needs a hub and an About text.
+   Under the Prompt box, **Copy prompt** and **Try in Claude / ChatGPT / Perplexity / Grok** let the
+   reviewer run what is in the box (unsaved edits included) on their own account at that site. A
+   prompt too long for a link is copied instead and the site opens empty. Nothing is sent to Prompy.
 3. **Lists** on `/curation/batch`: Accepted, Needs a second glance, Rejected, Published. A rejected
    prompt can be put back in the queue. Lists page 100 at a time; Accepted shows the oldest first (the publish order), with prompts that failed to publish last. A second-glance prompt shows under `/curation?view=second_look`.
 4. **Publish** (admin or superadmin) on the Accepted list: choose an official account, tick the
