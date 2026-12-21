@@ -887,3 +887,8 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   like an Object member (`{constructor}`) crashed the fill step, so
   `fillPlaceholders` reads own keys only. Typecheck, 365 unit tests and the
   build pass.
+- CodeRabbit review (PR #134), both fixed: copies on the practice page now
+  record `prompt_copied` (or the owner's library copy) through the same
+  `copyTarget` rule as the prompt page, which moved to
+  `lib/prompt-detail/copy-target.ts`, never sending typed values; and
+  "Copied" shows only while the preview still equals the text that was copied.

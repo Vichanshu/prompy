@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getSession } from "@/lib/auth/session";
+import { copyTarget } from "@/lib/prompt-detail/copy-target";
 import { getPromptDetail } from "@/lib/server/prompt-detail";
 import { PracticePage, type PracticeVersion } from "@/components/practice-page";
 import { TrackView } from "@/components/analytics/track-page";
@@ -22,7 +23,17 @@ export default async function Page({
   if (!detail || detail.locked) notFound();
 
   const versions: PracticeVersion[] = detail.versions.flatMap((version) =>
-    version.locked ? [] : [{ key: version.key, modelName: version.modelName, text: version.text }],
+    version.locked
+      ? []
+      : [
+          {
+            key: version.key,
+            modelName: version.modelName,
+            text: version.text,
+            // Counts like a copy on the prompt page: by id when listed, as a library copy for the owner.
+            target: copyTarget(detail, version.key === "main" ? "main" : "variant"),
+          },
+        ],
   );
   if (!versions.length) notFound();
 
