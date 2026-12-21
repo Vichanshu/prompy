@@ -64,13 +64,27 @@ export function normaliseTags(raw: string[]): { name: string; slug: string }[] {
   return tags;
 }
 
+const PLACEHOLDER = /\{([A-Za-z][A-Za-z0-9_]{0,39})\}/g;
+
 /** {placeholder} names used in a prompt, in order of first use. */
 export function detectPlaceholders(body: string): string[] {
   const keys = new Set<string>();
-  for (const match of body.matchAll(/\{([A-Za-z][A-Za-z0-9_]{0,39})\}/g)) {
+  for (const match of body.matchAll(PLACEHOLDER)) {
     keys.add(match[1]!);
   }
   return [...keys];
+}
+
+/**
+ * The prompt with each {placeholder} replaced by what was typed for it. A
+ * placeholder left blank (or only spaces) stays as {name}, so it is easy to see.
+ */
+export function fillPlaceholders(body: string, values: Record<string, string>): string {
+  // Own keys only: {constructor} or {toString} must not pick up Object.prototype members.
+  return body.replace(PLACEHOLDER, (whole, name: string) => {
+    const typed = Object.hasOwn(values, name) ? values[name] : undefined;
+    return typed?.trim() || whole;
+  });
 }
 
 export const placeholderLabel = (key: string) => key.replace(/_/g, " ");

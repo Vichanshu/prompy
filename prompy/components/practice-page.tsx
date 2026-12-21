@@ -3,28 +3,33 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, Copy } from "lucide-react";
-import type { FreePrompt } from "@/lib/domain";
+import { track } from "@/lib/analytics/client";
+import type { CopyTarget } from "@/lib/prompt-detail/copy-target";
+import { detectPlaceholders, fillPlaceholders } from "@/lib/drafts/text";
 
-export function PracticePage({ prompt }: { prompt: FreePrompt }) {
-  const variables = useMemo(
-    () => [
-      ...new Set(
-        [...prompt.promptText.matchAll(/\{([^{}]+)\}/g)].map(
-          (match) => match[1],
-        ),
-      ),
-    ],
-    [prompt.promptText],
-  );
+/** One readable version of the prompt (the recommended one comes first). */
+export type PracticeVersion = { key: string; modelName: string | null; text: string; target: CopyTarget };
+
+export function PracticePage({
+  slug,
+  title,
+  versions,
+}: {
+  slug: string;
+  title: string;
+  versions: PracticeVersion[];
+}) {
+  const [versionKey, setVersionKey] = useState(versions[0]!.key);
+  const version = versions.find((item) => item.key === versionKey) ?? versions[0]!;
+  const variables = useMemo(() => detectPlaceholders(version.text), [version.text]);
   const [values, setValues] = useState<Record<string, string>>({});
-  const [copied, setCopied] = useState(false);
-  const assembled = prompt.promptText.replace(
-    /\{([^{}]+)\}/g,
-    (_, name: string) => values[name]?.trim() || `{${name}}`,
-  );
+  // The exact text last written to the clipboard: "Copied" shows only while the preview still matches it.
+  const [copiedText, setCopiedText] = useState<string | null>(null);
+  const assembled = fillPlaceholders(version.text, values);
+  const copied = copiedText === assembled;
   return (
     <main className="site-shell standard-page practice-page">
-      <Link href={`/prompt/${prompt.slug}`} className="back-link">
+      <Link href={`/prompt/${slug}`} className="back-link">
         <ArrowLeft size={16} /> Back to prompt
       </Link>
       <div className="page-heading compact">
@@ -33,13 +38,28 @@ export function PracticePage({ prompt }: { prompt: FreePrompt }) {
           Make it your own<em>.</em>
         </h1>
         <p>
-          Fill the placeholders for “{prompt.title}”, then copy your completed
+          Fill the placeholders for “{title}”, then copy your completed
           prompt. Nothing is sent to an AI service.
         </p>
       </div>
       <div className="practice-grid">
         <section className="form-card">
           <h2>Your details</h2>
+          {versions.length > 1 && (
+            <label>
+              Model version
+              <select
+                value={version.key}
+                onChange={(event) => setVersionKey(event.target.value)}
+              >
+                {versions.map((item) => (
+                  <option key={item.key} value={item.key}>
+                    {item.modelName ?? "Any model"}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {variables.length ? (
             variables.map((name) => (
               <label key={name}>
@@ -68,11 +88,16 @@ export function PracticePage({ prompt }: { prompt: FreePrompt }) {
             type="button"
             className="button button-dark"
             onClick={async () => {
+              const text = assembled;
               try {
-                await navigator.clipboard.writeText(assembled);
-                setCopied(true);
+                await navigator.clipboard.writeText(text);
+                setCopiedText(text);
+                // A second click while it still says "Copied" is the same copy. Only the target is sent, never what was typed.
+                if (copied || !version.target) return;
+                if (version.target === "library") track("library_action", { action: "copied" });
+                else track("prompt_copied", version.target);
               } catch {
-                setCopied(false);
+                setCopiedText(null);
               }
             }}
           >

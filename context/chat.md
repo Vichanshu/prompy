@@ -872,3 +872,23 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   Browser checks covered the light/dark homepage, phone-width headline,
   loaded logo assets, footer, icon metadata, and the loading message during
   the initial page load. The preview runs on port 3001 for owner review.
+
+## 2026-12-22 - Fill placeholders on every prompt
+
+- The owner noticed a real curated prompt with `{article_word_budget}` had no
+  "Fill placeholders" button. Cause: the button was limited to seeded samples
+  and `/practice/[slug]` read the static demo catalog, so it 404'd for database
+  prompts.
+- Fix on branch `practice-all-free-prompts` (cut from `main`, own worktree):
+  the practice page loads the prompt with `getPromptDetail` (access decided
+  before any text is read), supports model versions, and the button appears
+  when the viewer can read the text and it has placeholders. No schema,
+  admin or deploy change. An audit found and fixed one bug: a placeholder named
+  like an Object member (`{constructor}`) crashed the fill step, so
+  `fillPlaceholders` reads own keys only. Typecheck, 365 unit tests and the
+  build pass.
+- CodeRabbit review (PR #134), both fixed: copies on the practice page now
+  record `prompt_copied` (or the owner's library copy) through the same
+  `copyTarget` rule as the prompt page, which moved to
+  `lib/prompt-detail/copy-target.ts`, never sending typed values; and
+  "Copied" shows only while the preview still equals the text that was copied.
