@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useTheme } from "@/components/providers/theme-provider";
+import { BRAND } from "@/lib/brand";
 import {
   ArrowRight,
   Code,
@@ -444,9 +445,9 @@ export default function TerrainContour({
         </div>
 
         <h1 id="hero-title" className="hero-title">
-          Find a prompt for
+          {BRAND.sloganLead}{" "}
           <span className="hero-title-serif font-serif-editorial">
-            what comes next.
+            {BRAND.sloganEnd}
           </span>
         </h1>
 

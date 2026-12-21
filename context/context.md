@@ -3,6 +3,10 @@
 Prompy is a website where people discover, use, save and publish AI prompts,
 both free and paid. The name is **Prompy**; never use the earlier working name.
 
+The member site's logo is the owner-supplied toucan, with the slogan
+**Stop Guessing. Start Prompting.** Loading states carry
+**Every Token Counts—Start with a Proven Prompt.** (issue #132).
+
 Production site: https://www.prompy.tech (the `www` origin is canonical; see
 `architecture.md`).
 

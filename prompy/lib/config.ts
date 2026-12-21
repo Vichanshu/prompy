@@ -1,6 +1,9 @@
+import { BRAND_SLOGAN } from "./brand";
+
 export const siteConfig = {
   name: "Prompy",
   description: "Useful prompts for real work, study, and life.",
+  slogan: BRAND_SLOGAN,
   currency: "INR",
   demoMode: true,
   paymentsReady: false,

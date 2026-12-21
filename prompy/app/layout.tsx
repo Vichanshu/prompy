@@ -14,6 +14,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { collectionOn } from "@/lib/server/analytics/settings";
 import { themeInitScript } from "@/lib/theme/theme";
+import { BRAND_SLOGAN } from "@/lib/brand";
 import "./globals.css";
 import "@/styles/theme.css";
 import "@/styles/base.css";
@@ -34,7 +35,7 @@ import "@/styles/trending.css";
 import "@/styles/responsive.css";
 
 export const metadata: Metadata = {
-  title: "Prompy — prompts for real life",
+  title: `Prompy — ${BRAND_SLOGAN}`,
   description: "Discover and share useful prompts for study, work, and life.",
   robots: { index: false, follow: false },
 };

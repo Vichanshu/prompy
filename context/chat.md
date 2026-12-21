@@ -852,3 +852,23 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - 2026-12-21: owner asked to test on the production database. The committed database test was not run there (it saves rows and fires star triggers); instead the scoring, Hot and rebuild logic were run as SQL inside transactions forced to roll back, and a follow-up query found no leftover rows. The real TypeScript job and `npm run db:drift` have still not been run.
 - 2026-12-21: PR 130 review (Copilot and CodeRabbit) fixed: the rebuild's advisory lock now uses `$executeRaw` (the driver cannot read the void result of `$queryRaw`, which would have aborted every nightly build), per-period transaction limit cut to 20 s to fit the 60 s route limit, copier window counts whole days like the star window, Hot checks cards before taking six, an out-of-range `?page=` redirects to the last page, star buttons refresh so a prompt shown twice stays in sync, rank numbers use contrast-safe colours, the poster numeral no longer blocks clicks, the hero glow is clipped on narrow phones, and stale comments and docs were corrected. Left as known limits: analytics keeps only the top 500 prompts per day (a prompt below it loses copies in the score), and a prompt that drops out of the chart and returns on a same-day rerun shows NEW.
 
+
+## 2026-12-21: Issue #132, member-site branding
+
+- Owner approved implementing #132 on an isolated branch and asked to review
+  before any commit. Submission-rule changes were explicitly dropped.
+- Added the supplied toucan to the header, footer, full loader and browser/app
+  icons, with locally served resized assets and a shared component.
+- Homepage and footer use "Stop Guessing. Start Prompting." Loading screens
+  and skeletons use "Every Token Counts—Start with a Proven Prompt."
+- Shared identity lives in `prompy/lib/brand.ts`. Existing route skeletons,
+  loading labels, reduced-motion behavior and theme tokens are retained.
+- Work is isolated in a worktree; the existing checkout and its uncommitted
+  dependency changes are preserved. No admin, draft/submission, database or
+  deployment change. Owner reviewed the preview and approved the local commit;
+  push and PR remain pending.
+- Validation in the isolated worktree on Node 24: typecheck passed, all 363
+  unit tests passed, production build passed, and `git diff --check` passed.
+  Browser checks covered the light/dark homepage, phone-width headline,
+  loaded logo assets, footer, icon metadata, and the loading message during
+  the initial page load. The preview runs on port 3001 for owner review.

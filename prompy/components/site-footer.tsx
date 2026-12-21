@@ -1,16 +1,19 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { BrandMark } from "@/components/ui/brand-mark";
+import { BRAND_SLOGAN } from "@/lib/brand";
 
 export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="site-shell footer-grid">
         <div>
-          <Link href="/" className="footer-brand">
-            prompy<span>.</span>
+          <Link href="/" className="footer-brand" aria-label="Prompy home">
+            <BrandMark />
+            <span>prompy<span className="brand-period">.</span></span>
           </Link>
-          <p>Useful prompts for real work, study, and life.</p>
-          <small>Practical AI prompts with verified examples</small>
+          <p>{BRAND_SLOGAN}</p>
+          <small>Useful prompts for real work, study, and life.</small>
         </div>
         <div>
           <h3>Discover</h3>
