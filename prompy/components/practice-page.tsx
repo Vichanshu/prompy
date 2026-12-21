@@ -3,28 +3,29 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, Copy } from "lucide-react";
-import type { FreePrompt } from "@/lib/domain";
+import { detectPlaceholders, fillPlaceholders } from "@/lib/drafts/text";
 
-export function PracticePage({ prompt }: { prompt: FreePrompt }) {
-  const variables = useMemo(
-    () => [
-      ...new Set(
-        [...prompt.promptText.matchAll(/\{([^{}]+)\}/g)].map(
-          (match) => match[1],
-        ),
-      ),
-    ],
-    [prompt.promptText],
-  );
+/** One readable version of the prompt (the recommended one comes first). */
+export type PracticeVersion = { key: string; modelName: string | null; text: string };
+
+export function PracticePage({
+  slug,
+  title,
+  versions,
+}: {
+  slug: string;
+  title: string;
+  versions: PracticeVersion[];
+}) {
+  const [versionKey, setVersionKey] = useState(versions[0]!.key);
+  const version = versions.find((item) => item.key === versionKey) ?? versions[0]!;
+  const variables = useMemo(() => detectPlaceholders(version.text), [version.text]);
   const [values, setValues] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState(false);
-  const assembled = prompt.promptText.replace(
-    /\{([^{}]+)\}/g,
-    (_, name: string) => values[name]?.trim() || `{${name}}`,
-  );
+  const assembled = fillPlaceholders(version.text, values);
   return (
     <main className="site-shell standard-page practice-page">
-      <Link href={`/prompt/${prompt.slug}`} className="back-link">
+      <Link href={`/prompt/${slug}`} className="back-link">
         <ArrowLeft size={16} /> Back to prompt
       </Link>
       <div className="page-heading compact">
@@ -33,25 +34,44 @@ export function PracticePage({ prompt }: { prompt: FreePrompt }) {
           Make it your own<em>.</em>
         </h1>
         <p>
-          Fill the placeholders for “{prompt.title}”, then copy your completed
+          Fill the placeholders for “{title}”, then copy your completed
           prompt. Nothing is sent to an AI service.
         </p>
       </div>
       <div className="practice-grid">
         <section className="form-card">
           <h2>Your details</h2>
+          {versions.length > 1 && (
+            <label>
+              Model version
+              <select
+                value={version.key}
+                onChange={(event) => {
+                  setVersionKey(event.target.value);
+                  setCopied(false);
+                }}
+              >
+                {versions.map((item) => (
+                  <option key={item.key} value={item.key}>
+                    {item.modelName ?? "Any model"}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {variables.length ? (
             variables.map((name) => (
               <label key={name}>
                 {name.replaceAll("_", " ")}
                 <textarea
                   value={values[name] ?? ""}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    setCopied(false);
                     setValues((current) => ({
                       ...current,
                       [name]: event.target.value,
-                    }))
-                  }
+                    }));
+                  }}
                   placeholder={`Enter ${name.replaceAll("_", " ")}`}
                   rows={name === "notes" || name === "diff" ? 5 : 2}
                 />

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   detectPlaceholders,
+  fillPlaceholders,
   isHashedTagSlug,
   makePromptSlug,
   minorToRupees,
@@ -76,6 +77,18 @@ describe("placeholders", () => {
       "ok_1",
     ]);
     assert.deepEqual(detectPlaceholders("no placeholders { here }"), []);
+  });
+  it("fills typed values and leaves blank ones visible", () => {
+    const body = "Hi {name}, about {topic}. {name} again {1bad} { x }";
+    assert.equal(
+      fillPlaceholders(body, { name: " Asha ", topic: "   " }),
+      "Hi Asha, about {topic}. Asha again {1bad} { x }",
+    );
+    assert.equal(fillPlaceholders("plain text", { name: "x" }), "plain text");
+  });
+  it("treats names like {constructor} as ordinary placeholders", () => {
+    assert.equal(fillPlaceholders("{constructor} {toString}", {}), "{constructor} {toString}");
+    assert.equal(fillPlaceholders("{constructor}", { constructor: "x" }), "x");
   });
 });
 

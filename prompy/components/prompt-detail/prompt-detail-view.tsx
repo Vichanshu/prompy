@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, LockKeyhole } from "lucide-react";
 import { formatPrice } from "@/lib/config";
+import { detectPlaceholders } from "@/lib/drafts/text";
 import type { PromptDetail } from "@/lib/prompt-detail/types";
 import { StarButton, StarTally } from "@/components/star-button";
 import { TagLinks } from "@/components/tag-links";
@@ -29,6 +30,10 @@ export function PromptDetailView({ detail }: { detail: PromptDetail }) {
   const ownerNote = detail.viewer.isOwner
     ? (STATUS_NOTE[detail.status] ?? (detail.visibility === "private" ? "Private · only you can see this" : null))
     : null;
+  // Only a viewer who may read the text can fill it in; a locked version has no text at all.
+  const canFill =
+    !detail.locked &&
+    detail.versions.some((version) => !version.locked && detectPlaceholders(version.text).length > 0);
   const accessNote = detail.viewer.isOwner
     ? "You own this prompt"
     : detail.viewer.entitled
@@ -131,7 +136,7 @@ export function PromptDetailView({ detail }: { detail: PromptDetail }) {
             <span>Version</span>
             <b>{detail.revision}</b>
           </div>
-          {!detail.locked && detail.isSample && detail.access === "free" && (
+          {canFill && (
             <Link href={`/practice/${detail.slug}`} className="button button-dark">
               Fill placeholders <ArrowRight size={16} aria-hidden="true" />
             </Link>
