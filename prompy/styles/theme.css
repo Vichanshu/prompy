@@ -20,6 +20,8 @@
   --line: #d7d8ce;
   --olive: #35412c;
   --blue: #2449a5;
+  /* Fixed light backing keeps the supplied dark toucan visible in both themes. */
+  --brand-logo-bg: #f3f1ec;
   /* Channels for Tailwind opacity modifiers (tailwind.config.ts). */
   --paper-rgb: 243 241 236;
   --ink-rgb: 25 30 18;
@@ -197,6 +199,7 @@
   --line: #2e3428;
   --olive: #b3c595;
   --blue: #93b1ff;
+  --brand-logo-bg: #f3f1ec;
   --paper-rgb: 17 20 14;
   --ink-rgb: 232 230 221;
 

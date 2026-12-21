@@ -573,3 +573,14 @@ in non-interactive shells.
   `/wallet`, before refusing a top-up for lack of room, and daily from
   `GET /api/internal/payment-check` (Vercel Cron 01:00 UTC, `CRON_SECRET`).
 - Admin website: `/orders/webhooks` lists `admin_webhook_log` (summary only).
+
+## Member-site branding (issue #132)
+
+Shared copy lives in `prompy/lib/brand.ts`; `components/ui/brand-mark.tsx` renders
+the local toucan derivative with Next Image. Original owner-supplied artwork and
+a 192px WebP live under `public/brand/`; `app/icon.png` (64px) and
+`app/apple-icon.png` (180px) use Next.js file-based icon metadata. The fixed
+light backing is the `--brand-logo-bg` token in both themes. The header, footer
+and full loader share the mark. Full loaders and layout-matching skeletons
+share `LoadingMessage`; existing status labels, skeletons and reduced-motion
+behavior remain. No schema, dependency, environment or admin-site change.

@@ -130,3 +130,9 @@ owner on 2026-12-21. Branch `reviewer-curation`.
   database functions until the admin website (#16) calls them; until then a
   submitted prompt waits in review unless staff run the functions directly
   (`prompy/docs/review-admin.md`). The in-app `/moderation` page is still the old demo.
+
+## Member-site branding
+
+| # | Issue | Status |
+| --- | --- | --- |
+| 132 | Apply Prompy logo, slogan, and loader message | Implemented and owner-reviewed on `codex/132-prompy-branding`; approved for local commit. Push and PR are pending. Validation is reported in the handoff; no production deployment or migration. |

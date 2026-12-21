@@ -1,4 +1,6 @@
 import { useId } from "react";
+import { BrandMark } from "./brand-mark";
+import { LoadingMessage } from "./loading-message";
 
 /**
  * Branded engraved SVG loader: draws the outline, sweeps cobalt edge, then
@@ -12,6 +14,7 @@ export function EngravedLoader({ label = "Loading" }: { label?: string }) {
 
   return (
     <div className="engraved-loader" role="status">
+      <BrandMark />
       <svg className="engraved-svg" viewBox="0 0 240 76" aria-hidden="true">
         <defs>
           <clipPath id={cobaltClipId}>
@@ -39,6 +42,7 @@ export function EngravedLoader({ label = "Loading" }: { label?: string }) {
         </g>
       </svg>
       <span className="engraved-label">{label}…</span>
+      <LoadingMessage />
     </div>
   );
 }

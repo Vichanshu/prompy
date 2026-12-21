@@ -1,4 +1,5 @@
 import { EngravedLoader } from "./engraved-loader";
+import { LoadingMessage } from "./loading-message";
 
 /** Centered branded SVG loader for focused, non-grid route transitions. */
 export function CenteredPageLoader({ label = "Loading" }: { label?: string }) {
@@ -36,6 +37,7 @@ export function PromptDetailSkeleton() {
   return (
     <main className="site-shell detail-page" role="status" aria-label="Loading prompt">
       <span className="sr-only">Loading prompt…</span>
+      <LoadingMessage />
       <div className="skeleton-stack" aria-hidden="true">
         <span className="skeleton-block skeleton-pill" />
         <span className="skeleton-block skeleton-hero-title" />
@@ -60,6 +62,7 @@ export function DashboardSkeleton() {
   return (
     <main className="site-shell standard-page dashboard-page" role="status" aria-label="Loading dashboard">
       <span className="sr-only">Loading dashboard…</span>
+      <LoadingMessage />
       <div className="skeleton-stack" aria-hidden="true">
         <span className="skeleton-block skeleton-pill" />
         <span className="skeleton-block skeleton-hero-title" />
@@ -85,6 +88,7 @@ export function ProfileSkeleton() {
   return (
     <main className="site-shell standard-page profile-page" role="status" aria-label="Loading profile">
       <span className="sr-only">Loading profile…</span>
+      <LoadingMessage />
       <div className="profile-hero skeleton-profile-hero" aria-hidden="true">
         <div className="skeleton-stack">
           <span className="skeleton-block skeleton-pill" />
@@ -107,6 +111,7 @@ export function DirectoryGridSkeleton({ label = "Loading directory" }: { label?:
   return (
     <main className="site-shell standard-page" role="status" aria-label={label}>
       <span className="sr-only">{label}…</span>
+      <LoadingMessage />
       <div className="skeleton-stack" aria-hidden="true">
         <span className="skeleton-block skeleton-pill" />
         <span className="skeleton-block skeleton-hero-title" />

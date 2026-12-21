@@ -2,10 +2,11 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Compass, Menu, Search, X } from "lucide-react";
+import { ArrowUpRight, Menu, Search, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useDemo } from "@/components/providers/demo-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { BrandMark } from "@/components/ui/brand-mark";
 import { signInHref } from "@/lib/auth/redirect";
 
 const links = [
@@ -125,9 +126,7 @@ export function SiteHeader() {
           onClick={() => setOpen(false)}
           aria-label="Prompy home"
         >
-          <span className="brand-mark">
-            <Compass size={21} strokeWidth={1.6} aria-hidden="true" />
-          </span>
+          <BrandMark />
           <span>
             prompy<span className="brand-period">.</span>
           </span>
