@@ -135,4 +135,4 @@ owner on 2026-12-21. Branch `reviewer-curation`.
 
 | # | Issue | Status |
 | --- | --- | --- |
-| 132 | Apply Prompy logo, slogan, and loader message | Implemented and owner-reviewed on `codex/132-prompy-branding`; approved for local commit. Push and PR are pending. Validation is reported in the handoff; no production deployment or migration. |
+| 132 | Apply Prompy logo, slogan, and loader message | In review — PR [#133](https://github.com/Vichanshu/prompy/pull/133). Implemented and owner-reviewed on `codex/132-prompy-branding`; owner approved the commit. Validation is reported in the handoff; no production deployment or migration. |
