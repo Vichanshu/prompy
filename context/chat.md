@@ -910,6 +910,35 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - Not code (owner): Search Console and Bing verification, backlinks, content growth.
 
 
+## 2026-12-22 - Issue #136, admin review formatting
+
+- Owner wanted admins to review prompts and examples as users see them (text,
+  Markdown, code, image, website) and to be able to tune per-user limits. One
+  issue (#136), two parts; the formatting part goes first, limits second.
+- Part 1 on branch `136-admin-review-formatting`: new `components/review/` and
+  `lib/review/{markdown,output}.ts` in `prompy_admin/`. All 23 saved examples
+  have no chosen output kind, so the kind is worked out as on the public page
+  (needs the hub slug, read from `hub` by name; no migration). Only plain https
+  links are shown and none are fetched from the admin session.
+- Part 2 (platform settings) built on the same branch at the owner's request
+  (admins as well as the superadmin may change them): migration
+  `20261224010000_platform_settings` (table, two admin views, function
+  `prompy_admin_setting_set`), `lib/settings/definitions.ts` and
+  `lib/server/settings.ts` (60-second cache, falls back to defaults) in the
+  member app, Settings page in `prompy_admin/`. Neon refused a test branch
+  (branch limit), so the migration was tested on a local Postgres 18 with
+  pgvector (all migrations, drift empty, role grants, function refusals).
+  Applied to production on the owner's approval (`prisma migrate deploy`).
+- PR #139 review (Copilot, CodeRabbit) fixed: the setting version token is now
+  strictly increasing (new migration `20261224020000_platform_settings_fixes`,
+  tested locally, **not yet applied to production**); the paid-threshold
+  environment variables are retired (they made the Settings page and the app
+  disagree); the admin user page uses the live thresholds; settings are read
+  before a transaction opens; Markdown and code fences close only on a fence
+  as long as the opening one (both parser copies); paid submissions show the
+  buyer-facing teaser apart from the staff-only full text; linked output
+  addresses show for every output kind; the misleading change count was removed.
+
 ## 2026-12-22 - Header avatar and username (issue #137)
 
 - Cloned the repository and created issue #137 for the header's generic Account

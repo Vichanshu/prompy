@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DEFAULT_PAID_LISTING, paidEligibility, readPaidListingPolicy } from "@/lib/publishing/eligibility";
+import { DEFAULT_PAID_LISTING, paidEligibility } from "@/lib/publishing/eligibility";
 
 const allowed = (stars: number, published: number) => paidEligibility({ stars, published }, DEFAULT_PAID_LISTING).allowed;
 
@@ -11,8 +11,8 @@ describe("who may publish paid prompts", () => {
     assert.equal(allowed(0, 5), true);
   });
 
-  it("takes other numbers from the environment and keeps defaults for bad values", () => {
-    assert.deepEqual(readPaidListingPolicy({ PAID_MIN_STARS: "10", PAID_MIN_PROMPTS: "2" }), { minStars: 10, minPublished: 2 });
-    for (const bad of ["", "-1", "1.5", "many"]) assert.deepEqual(readPaidListingPolicy({ PAID_MIN_STARS: bad }), DEFAULT_PAID_LISTING, bad);
+  it("uses the thresholds it is given", () => {
+    assert.equal(paidEligibility({ stars: 10, published: 0 }, { minStars: 10, minPublished: 2 }).allowed, true);
+    assert.equal(paidEligibility({ stars: 9, published: 1 }, { minStars: 10, minPublished: 2 }).allowed, false);
   });
 });

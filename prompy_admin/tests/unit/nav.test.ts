@@ -19,6 +19,6 @@ test("active state matches whole path segments only", () => {
 
 test("each role sees only the entries its permissions allow", () => {
   assert.deepEqual(navFor("reviewer").map((item) => item.href), ["/", "/review", "/curation", "/reports", "/prompts", "/audit"]);
-  assert.deepEqual(navFor("admin").map((item) => item.href), ["/", "/analytics", "/review", "/curation", "/reports", "/prompts", "/users", "/orders", "/withdrawals", "/hubs", "/tags", "/search", "/jobs", "/security", "/audit"]);
-  assert.deepEqual(navFor("superadmin").map((item) => item.href), ["/", "/analytics", "/review", "/curation", "/reports", "/prompts", "/users", "/orders", "/withdrawals", "/hubs", "/tags", "/search", "/jobs", "/security", "/audit", "/staff"]);
+  assert.deepEqual(navFor("admin").map((item) => item.href), ["/", "/analytics", "/review", "/curation", "/reports", "/prompts", "/users", "/orders", "/withdrawals", "/hubs", "/tags", "/search", "/jobs", "/security", "/settings", "/audit"]);
+  assert.deepEqual(navFor("superadmin").map((item) => item.href), ["/", "/analytics", "/review", "/curation", "/reports", "/prompts", "/users", "/orders", "/withdrawals", "/hubs", "/tags", "/search", "/jobs", "/security", "/settings", "/audit", "/staff"]);
 });

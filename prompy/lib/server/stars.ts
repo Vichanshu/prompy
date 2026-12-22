@@ -4,7 +4,8 @@ import { Prisma } from "@/lib/generated/prisma/client";
 import { publicPromptWhere } from "@/lib/discovery/listing";
 import type { PromptCardData } from "@/lib/discovery/types";
 import { isPromptId } from "@/lib/library/query";
-import { STAR_CHANGES_PER_MINUTE, STAR_MESSAGES, type StarState } from "@/lib/stars/state";
+import { STAR_MESSAGES, type StarState } from "@/lib/stars/state";
+import { getSettings } from "./settings";
 import { samplesShown } from "./discovery";
 import { HttpError } from "./http-error";
 import { publicListingConditions } from "./listing-sql";
@@ -32,7 +33,7 @@ async function listedCount(promptId: string): Promise<number | null> {
 /** Counts every attempt, valid or not, so the limit also slows probing. */
 async function spend(userId: string) {
   const used = await addToWindow(`stars:${userId}`, 60);
-  if (used > STAR_CHANGES_PER_MINUTE) throw new HttpError(429, STAR_MESSAGES.rateLimited);
+  if (used > (await getSettings()).star_changes_per_minute) throw new HttpError(429, STAR_MESSAGES.rateLimited);
 }
 
 /** The star_guard trigger refused the row (the prompt stopped being listed meanwhile). */

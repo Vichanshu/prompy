@@ -26,6 +26,7 @@ const ACTIONS: Record<string, string> = {
   "user.ban": "Banned a member",
   "user.unban": "Unbanned a member",
   "user.sign_out": "Signed a member out everywhere",
+  "setting.update": "Changed a platform setting",
   "user.set_official": "Changed the official mark on an account",
 };
 

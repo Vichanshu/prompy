@@ -8,18 +8,8 @@ export type PaidListingPolicy = { minStars: number; minPublished: number };
 export type CreatorRecord = { stars: number; published: number };
 export type PaidEligibility = CreatorRecord & PaidListingPolicy & { allowed: boolean };
 
+/** The built-in numbers; the live ones are the admin Settings (lib/settings/definitions.ts). */
 export const DEFAULT_PAID_LISTING: PaidListingPolicy = { minStars: 50, minPublished: 5 };
-
-const count = (value: string | undefined, fallback: number) =>
-  value !== undefined && /^\d{1,6}$/.test(value.trim()) ? Number(value.trim()) : fallback;
-
-/** PAID_MIN_STARS and PAID_MIN_PROMPTS change the numbers; a bad value keeps the default. */
-export function readPaidListingPolicy(env: Record<string, string | undefined>): PaidListingPolicy {
-  return {
-    minStars: count(env.PAID_MIN_STARS, DEFAULT_PAID_LISTING.minStars),
-    minPublished: count(env.PAID_MIN_PROMPTS, DEFAULT_PAID_LISTING.minPublished),
-  };
-}
 
 export function paidEligibility(record: CreatorRecord, policy: PaidListingPolicy): PaidEligibility {
   return { ...record, ...policy, allowed: record.stars >= policy.minStars || record.published >= policy.minPublished };

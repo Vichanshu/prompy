@@ -4,7 +4,7 @@ import { Prisma } from "@/lib/generated/prisma/client";
 import { PREVIEW_COPY_MESSAGE, previewRepeatsPrompt } from "@/lib/drafts/preview";
 import { missingForReady } from "@/lib/library/readiness";
 import type { MissingField } from "@/lib/library/types";
-import { SUBMIT_LIMITS } from "@/lib/publishing/rules";
+import { getSettings } from "./settings";
 import { HttpError } from "./http-error";
 import { requirePaidEligibility } from "./paid-eligibility";
 import { lockOwnedPrompt } from "./prompt-lock";
@@ -91,6 +91,8 @@ export async function submitForReview(
   onSent?: (sent: { submission: "new" | "update"; access: "free" | "paid" }) => void,
 ): Promise<SubmitResult> {
   let sent: Parameters<NonNullable<typeof onSent>>[0] | null = null;
+  // Read before the transaction: the limits are the admins' current settings (cached up to a minute).
+  const limits = await getSettings();
   const result = await db.$transaction(async (tx) => {
     const { prompt, open } = await loadLocked(tx, ownerId, promptId);
     if (!open || open.id !== revisionId) throw stale();
@@ -114,7 +116,7 @@ export async function submitForReview(
     // An incomplete submission is refused before anything is counted.
     if (missing.length) return { ok: false as const, missing };
     // A prompt already sold as paid may keep being updated; anything newly paid needs eligibility.
-    if (paid && !(isUpdate && prompt.access === "paid")) await requirePaidEligibility(ownerId, tx);
+    if (paid && !(isUpdate && prompt.access === "paid")) await requirePaidEligibility(ownerId, tx, limits);
     // Only a paid prompt shows its preview; a free draft may keep a hidden one.
     if (paid && open.lockedPreview && (await previewCopiesBody(tx, open.id, open.lockedPreview))) {
       throw new HttpError(422, PREVIEW_COPY_MESSAGE);
@@ -127,13 +129,13 @@ export async function submitForReview(
     const waiting = await tx.promptRevision.count({
       where: { state: "submitted", prompt: { ownerId } },
     });
-    if (waiting >= SUBMIT_LIMITS.waiting) {
-      throw new HttpError(429, `You can have ${SUBMIT_LIMITS.waiting} prompts waiting for review at once. Wait for a decision first.`);
+    if (waiting >= limits.waiting_in_review) {
+      throw new HttpError(429, `You can have ${limits.waiting_in_review} prompts waiting for review at once. Wait for a decision first.`);
     }
     // The daily count is checked and added under the same lock and commits (or
     // rolls back) with the submission itself.
-    if ((await readWindow(dayKey(ownerId), DAY_SECONDS, tx)) >= SUBMIT_LIMITS.perDay) {
-      throw new HttpError(429, `You can submit ${SUBMIT_LIMITS.perDay} times a day. Try again tomorrow.`);
+    if ((await readWindow(dayKey(ownerId), DAY_SECONDS, tx)) >= limits.submissions_per_day) {
+      throw new HttpError(429, `You can submit ${limits.submissions_per_day} times a day. Try again tomorrow.`);
     }
     await addToWindow(dayKey(ownerId), DAY_SECONDS, 1, tx);
 

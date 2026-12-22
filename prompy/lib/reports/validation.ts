@@ -49,6 +49,12 @@ export const REPORT_WINDOW_SECONDS = 24 * 60 * 60;
 export const REPORTS_PER_DAY = 10;
 export const REPORTS_PER_PROMPT_PER_DAY = 2;
 
+/** The limits are admin settings (issue #136), so the messages take the number in force. */
+export const rateLimitedDayMessage = (limit: number) =>
+  `You have reached the limit of ${limit} reports in 24 hours. Try again 24 hours after your first report in this window.`;
+export const rateLimitedPromptMessage = (limit: number) =>
+  `You have reached the limit of ${limit} ${limit === 1 ? "report" : "reports"} for this listing in 24 hours. Try again later.`;
+
 export const REPORT_MESSAGES = {
   invalidPayload: "Send a valid report request.",
   unknownField: "Unexpected field in report request.",
@@ -61,10 +67,8 @@ export const REPORT_MESSAGES = {
   notFound: "That listing could not be found.",
   ownPrompt: "You cannot report your own listing.",
   alreadyOpen: "You already have an open report on this listing.",
-  rateLimitedDay:
-    "You have reached the limit of 10 reports in 24 hours. Try again 24 hours after your first report in this window.",
-  rateLimitedPrompt:
-    "You have reached the limit of 2 reports for this listing in 24 hours. Try again later.",
+  rateLimitedDay: rateLimitedDayMessage(REPORTS_PER_DAY),
+  rateLimitedPrompt: rateLimitedPromptMessage(REPORTS_PER_PROMPT_PER_DAY),
   submitted: "Report submitted. Moderators will review this listing.",
   alreadyReportedNote: "You have an open report on this listing. Moderators will review it.",
 } as const;

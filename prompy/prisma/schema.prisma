@@ -213,6 +213,7 @@ model User {
   reportsFiled      Report[]         @relation("ReportReporter")
   reportsHandled    Report[]         @relation("ReportHandler")
   auditEntries      AuditLog[]
+  settingsChanged   PlatformSetting[] @relation("PlatformSettingUpdater")
   following         Follow[]         @relation("FollowFollower")
   followers         Follow[]         @relation("FollowFollowee")
   /// The admin website login of a staff member (issue #42), if they have one.
@@ -1415,4 +1416,26 @@ model CurationItem {
   @@index([hubId])
   @@index([publishedPromptId])
   @@map("curation_item")
+}
+
+/// Limits an admin can change from the admin website (issue #136). `value` is null while a setting
+/// is left at its built-in default. Written only by prompy_admin_setting_set; this app only reads.
+/// The range CHECKs live in SQL.
+model PlatformSetting {
+  key          String   @id
+  area         String
+  label        String
+  description  String
+  unit         String
+  value        Int?
+  defaultValue Int      @map("default_value")
+  minValue     Int      @map("min_value")
+  maxValue     Int      @map("max_value")
+  sortOrder    Int      @default(0) @map("sort_order")
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+  updatedBy    String?  @map("updated_by")
+
+  updater User? @relation("PlatformSettingUpdater", fields: [updatedBy], references: [id], onDelete: SetNull)
+
+  @@map("platform_setting")
 }

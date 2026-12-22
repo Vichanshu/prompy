@@ -372,8 +372,11 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   confirm and webhook handlers stay for old orders.
 - **Paid-listing limit (#88).** `lib/publishing/eligibility.ts` (rule) and
   `lib/server/paid-eligibility.ts` (counts): 50 stars from others on public
-  prompts, or 5 approved public free prompts (`PAID_MIN_STARS`,
-  `PAID_MIN_PROMPTS`). Checked when a price is first set and at submission; a
+  prompts, or 5 approved public free prompts by default; admins change both on
+  the admin Settings page (issue #136). The environment variables `PAID_MIN_STARS` and
+  `PAID_MIN_PROMPTS` are no longer read, so the Settings page always shows what is enforced.
+  The settings are read before a transaction opens and passed in, never fetched inside
+  one. Checked when a price is first set and at submission; a
   prompt already sold as paid can still be updated.
 - **Payout details (#89).** `payout_detail`: one row per creator, sealed with
   the app's `PAYOUT_PUBLIC_KEY` (AES-256-GCM key wrapped by RSA-OAEP, owner id
@@ -395,7 +398,7 @@ Admin and moderation tools are a separate website with its own login. It writes
 to the same Neon database through a limited Postgres role (grants listed in
 `prompy/docs/taxonomy-admin.md`) and writes an `audit_log` row with each change.
 This app reads hubs and tags on every request, so admin changes show on the next
-page load. Schema changes come only from this repo. The plan and its security
+page load. Platform settings (issue #136): `platform_setting` holds eight adjustable limits (a NULL value means the built-in default in `lib/settings/definitions.ts`); admins edit them on the admin Settings page through `prompy_admin_setting_set`, and the member app reads them through `lib/server/settings.ts` with a 60-second cache and a fall back to the defaults. Schema changes come only from this repo. The plan and its security
 model are in [admin-website-plan.md](admin-website-plan.md); issues #39 to #58.
 
 **State after issue #40 (scaffold only):** `prompy_admin/` is its own npm

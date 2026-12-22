@@ -2,7 +2,6 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
-import { LIMITS } from "@/lib/drafts/limits";
 import {
   detectPlaceholders,
   isHashedTagSlug,
@@ -18,6 +17,8 @@ import { stageOf } from "@/lib/library/types";
 import type { DraftValues } from "@/lib/drafts/validation";
 import { publicPromptWhere } from "@/lib/discovery/listing";
 import { serverEnv } from "./env";
+import { SETTINGS } from "@/lib/settings/definitions";
+import { getSettings } from "./settings";
 import { readPaidEligibility, requirePaidEligibility } from "./paid-eligibility";
 import { lockOwnedPrompt } from "./prompt-lock";
 import { HttpError } from "./http-error";
@@ -44,8 +45,11 @@ const isUniqueViolation = (error: unknown) =>
 export async function createDraft(
   ownerId: string,
   values: DraftValues,
-  quota: number = LIMITS.draftsPerUser,
+  quota?: number,
 ): Promise<DraftRecord> {
+  // The admins' current settings, read before any transaction opens; a caller (a test) may name a quota.
+  const settings = await getSettings();
+  const allowed = quota ?? settings.drafts_per_account;
   for (let attempt = 0; attempt < 3; attempt++) {
     const slug = makePromptSlug(values.title, randomBytes(3).toString("hex"));
     try {
@@ -57,8 +61,8 @@ export async function createDraft(
         const held = await tx.prompt.count({
           where: { ownerId, status: { in: [...EDITABLE_STATUSES] } },
         });
-        if (held >= quota) {
-          throw new HttpError(409, `You can keep up to ${quota} drafts. Delete one first.`);
+        if (held >= allowed) {
+          throw new HttpError(409, `You can keep up to ${allowed} drafts. Delete one first.`);
         }
         const prompt = await tx.prompt.create({
           data: {
@@ -68,7 +72,7 @@ export async function createDraft(
           },
           select: { id: true, revisions: { select: { id: true } } },
         });
-        if (values.access === "paid") await requirePaidEligibility(ownerId, tx);
+        if (values.access === "paid") await requirePaidEligibility(ownerId, tx, settings);
         await applyValues(tx, prompt.id, prompt.revisions[0]!.id, values);
         return readOwned(tx, ownerId, prompt.id);
       // Requests for one owner queue on the lock above, so the time limit
@@ -89,13 +93,14 @@ export async function updateDraft(
   expectedRevisionId: string | null = null,
 ): Promise<DraftRecord> {
   if (!UUID.test(promptId)) throw notFound();
+  const settings = await getSettings();
   return db.$transaction(async (tx) => {
     const target = await findEditable(tx, ownerId, promptId);
     if (expectedRevisionId && target.revisionId !== expectedRevisionId.toLowerCase()) {
       throw new HttpError(409, "This prompt changed in another tab or window. Reload to see the latest version.");
     }
     // Asked only when the price is first set: a draft already marked paid keeps saving, and submission checks it.
-    if (values.access === "paid" && target.access !== "paid" && !target.livePaid) await requirePaidEligibility(ownerId, tx);
+    if (values.access === "paid" && target.access !== "paid" && !target.livePaid) await requirePaidEligibility(ownerId, tx, settings);
     await applyValues(tx, target.promptId, target.revisionId, values, target.isUpdate);
     return readOwned(tx, ownerId, promptId);
   });
@@ -106,11 +111,13 @@ export async function getOwnDraft(ownerId: string, promptId: string): Promise<Dr
   return readOwned(db, ownerId, promptId);
 }
 
-export async function listOwnDrafts(ownerId: string, limit: number = LIMITS.draftsPerUser): Promise<DraftSummary[]> {
+// Lists up to the largest quota an admin can set, never the current quota: lowering the quota must not hide drafts already held.
+export async function listOwnDrafts(ownerId: string, limit: number = SETTINGS.drafts_per_account.max): Promise<DraftSummary[]> {
+  const take = limit;
   const prompts = await db.prompt.findMany({
     where: { ownerId, status: { in: [...EDITABLE_STATUSES] } },
     orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-    take: limit,
+    take,
     select: {
       id: true,
       access: true,

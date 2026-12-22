@@ -34,10 +34,21 @@ export function looksLikeCode(output: string): boolean {
   return /^(<!doctype html|<html|import |export |const |function |def |class |#include)/i.test(text);
 }
 
-/** Strips one surrounding Markdown code fence, if there is one. */
+/**
+ * Strips one surrounding Markdown code fence, if there is one. The closing fence is at least as long
+ * as the opening one, so ````js ... ```` is stripped whole. Written without a backtracking regular
+ * expression: a creator can save text built to make one stall the server.
+ */
 export function stripCodeFence(output: string): string {
-  const match = output.trim().match(/^```[^\n]*\n([\s\S]*?)\n?```$/);
-  return match ? match[1]! : output;
+  const text = output.trim();
+  const opening = /^`{3,}/.exec(text);
+  const firstLine = text.indexOf("\n");
+  if (!opening || firstLine < 0) return output;
+  let end = text.length;
+  while (end > firstLine + 1 && text.charCodeAt(end - 1) === 96) end--;
+  if (text.length - end < opening[0].length) return output;
+  const body = text.slice(firstLine + 1, end);
+  return body.endsWith("\n") ? body.slice(0, -1) : body;
 }
 
 /**

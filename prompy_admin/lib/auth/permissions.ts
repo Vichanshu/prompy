@@ -48,6 +48,8 @@ export const PERMISSIONS = {
   "security.revoke_sessions": rule("admin", true, "Sign a staff member out everywhere: reviewers by an admin, admins only by the superadmin"),
   "audit.view_all": rule("admin", false, "The full audit log and staff sign-in events"),
   "audit.export": rule("admin", true, "Export the audit log to a CSV file"),
+  "settings.view": rule("admin", false, "See the platform settings: limits on submissions, drafts, reports, stars and paid listing"),
+  "settings.edit": rule("admin", true, "Change a platform setting, or put it back to its default"),
   // Superadmin only
   "staff.view": rule("superadmin", false, "See the staff list"),
   "staff.invite": rule("superadmin", true, "Invite someone as reviewer or admin"),
