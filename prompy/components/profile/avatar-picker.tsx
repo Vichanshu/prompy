@@ -47,10 +47,12 @@ export function AvatarPicker({
   name,
   initial,
   uploadEnabled,
+  onChange,
 }: {
   name: string;
   initial: AvatarView;
   uploadEnabled: boolean;
+  onChange?: () => void;
 }) {
   const [avatar, setAvatar] = useState(initial);
   const [choices, setChoices] = useState<Choice[]>([]);
@@ -77,6 +79,7 @@ export function AvatarPicker({
     if (result.avatar) {
       setAvatar(result.avatar);
       setChoices([]);
+      onChange?.();
     }
     if (result.notice || done) setStatus(result.notice ?? done);
   }

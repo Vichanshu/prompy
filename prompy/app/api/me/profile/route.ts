@@ -10,7 +10,7 @@ import {
 const MAX_BODY_BYTES = 10_000;
 
 export const GET = withAuth(async ({ session }) =>
-  privateJson({ profile: await getOwnProfile(session.user) }),
+  privateJson({ userId: session.user.id, profile: await getOwnProfile(session.user) }),
 );
 
 export const PATCH = withAuth(async ({ request, session }) => {
