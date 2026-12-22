@@ -19,6 +19,7 @@ const publicSearch = (q: string) =>
   searchPublicPrompts(parseBrowseParams(new URLSearchParams({ q })), { userId: `search-${q}` }, { showSamples: true });
 const { parseDraft } = await import("@/lib/drafts/validation");
 const { parseBrowseParams } = await import("@/lib/discovery/query");
+const { setTestSetting } = await import("../support/settings");
 
 const run = randomBytes(4).toString("hex");
 const owner = `zz-test-owner-${run}`;
@@ -33,21 +34,23 @@ const draft = (input: Record<string, unknown>) => {
 const status = (promise: Promise<unknown>) =>
   promise.then(() => 0, (error: { status?: number }) => error.status ?? -1);
 
+let restorePaid: () => Promise<void> = async () => {};
 before(async () => {
+  // These tests are about other rules; the paid-listing limit has its own (paid-eligibility.test.ts).
+  restorePaid = await setTestSetting(db, "paid_min_prompts", 0);
   for (const id of [owner, other]) {
     await db.$executeRaw`INSERT INTO "user" (id, name, email, email_verified) VALUES (${id}, ${id}, ${id + "@example.invalid"}, true)`;
   }
 });
 
 after(async () => {
+  await restorePaid();
   await db.prompt.deleteMany({ where: { ownerId: { in: [owner, other] } } });
   await db.tag.deleteMany({ where: { OR: [{ slug: { startsWith: tagPrefix } }, { name: "गणित", revisions: { none: {} } }] } });
   await db.$executeRaw`DELETE FROM "user" WHERE id IN (${owner}, ${other})`;
   await db.$disconnect();
 });
 
-// These tests are about other rules; the paid-listing limit has its own (paid-eligibility.test.ts).
-process.env.PAID_MIN_PROMPTS = "0";
 
 describe("drafts against the database", () => {
   let id = "";

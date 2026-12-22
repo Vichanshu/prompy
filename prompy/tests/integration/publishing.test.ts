@@ -24,6 +24,7 @@ const {
 const { starPrompt } = await import("@/lib/server/stars");
 const { addToWindow } = await import("@/lib/server/rate-limit");
 const { SUBMIT_LIMITS } = await import("@/lib/publishing/rules");
+const { setTestSetting } = await import("../support/settings");
 const { parseDraft } = await import("@/lib/drafts/validation");
 
 const run = randomBytes(4).toString("hex");
@@ -77,7 +78,10 @@ async function livePrompt(title: string) {
   return { id: made.id, revisionId };
 }
 
+let restorePaid: () => Promise<void> = async () => {};
 before(async () => {
+  // These tests are about other rules; the paid-listing limit has its own (paid-eligibility.test.ts).
+  restorePaid = await setTestSetting(db, "paid_min_prompts", 0);
   for (const id of userIds) {
     await db.user.create({
       data: { id, name: id, email: `${id}@publishing-test.invalid`, emailVerified: true, role: id === staff ? "admin" : id === reviewer ? "reviewer" : id === superadmin ? "superadmin" : (selfRoles.find((role) => id.endsWith(`-self-${role}`)) ?? "user") },
@@ -86,6 +90,7 @@ before(async () => {
 });
 
 after(async () => {
+  await restorePaid();
   await db.apiRateLimit.deleteMany({ where: { key: { in: userIds.map((id) => `submit:${id}`) } } });
   const prompts = await db.prompt.findMany({ where: { ownerId: { in: userIds } }, select: { id: true } });
   await db.prompt.deleteMany({ where: { id: { in: prompts.map((p) => p.id) } } });
@@ -93,8 +98,6 @@ after(async () => {
   await db.$disconnect();
 });
 
-// These tests are about other rules; the paid-listing limit has its own (paid-eligibility.test.ts).
-process.env.PAID_MIN_PROMPTS = "0";
 
 describe("submitting and withdrawing", () => {
   it("refuses an incomplete draft and lists what is missing", async () => {
