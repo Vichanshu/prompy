@@ -927,3 +927,5 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   avatar changes, account switches, failed/late responses and 13 widths from
   320px to 1440px. No production data was used; live Cloudinary delivery still
   needs user verification. The temporary browser fixture was removed.
+- PR [#138](https://github.com/Vichanshu/prompy/pull/138) is open under
+  `crazxy2307` and remains unmerged for user verification. Typecheck also passed.
