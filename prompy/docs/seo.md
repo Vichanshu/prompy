@@ -20,7 +20,11 @@ only the owner can do.
 `/skills`, `/workflows`, `/hubs`, `/hubs/*`, `/tags`, `/tags/*`, `/creators`,
 `/creator/*`, `/trending`, `/prompt/*`, `/privacy`, `/auth*`. Everything personal,
 paid or staff-facing stays behind sign-in (dashboard, wallet, settings, create,
-checkout, practice, `/api/*`, collections, which are sample content).
+checkout, practice, collections, which are sample content). `/api/*` answers 401 without
+a session, except the routes that carry their own check instead of a session: Better
+Auth's `/api/auth/*`, `/api/events` (page-view events, origin-checked, always 204),
+`/api/webhooks/*` (payment gateways, verified by signature) and the cron routes under
+`/api/internal/*` (checked against `CRON_SECRET`). See `proxy.ts`.
 
 ## The half prompt for visitors
 
@@ -68,6 +72,22 @@ Structured data and metadata use public listing fields only, never prompt text.
    answers ("Prompt to turn lecture notes into a revision plan").
 4. **Check results** after two to four weeks in Search Console: impressions, clicks,
    pages indexed, and queries; adjust titles of pages that get impressions but no clicks.
+
+## Limits worth knowing
+
+- **Sitemap size.** One sitemap file holds at most 50,000 addresses. Fixed pages, hubs,
+  tags and creators come first, then prompts newest first, so beyond that limit the
+  oldest prompts would be left out. Far from today's size; split into several sitemaps
+  (`generateSitemaps`) before the library nears it. Every public tag is listed (the
+  sitemap does not use the 200-tag menu limit).
+- **Trending periods.** `/trending` and `/trending?period=month` are separate charts with
+  their own canonical address and are both indexable; a hub filter or page number on
+  either is `noindex` with the period's address as canonical. This is the one exception
+  to "filter views are not indexed".
+- **Guest search** never schedules indexing work: only a signed-in search does, because
+  indexing spends the shared free embedding allowance.
+- **Unverified accounts** are treated as guests on public pages (prompt, creator and
+  collection views), and the sign-in pages send them to email verification.
 
 ## Not done yet (follow-ups)
 

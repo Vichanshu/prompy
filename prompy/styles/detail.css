@@ -798,8 +798,9 @@
 }
 .prompt-panel .guest-text {
   min-height: 340px;
+  max-height: none;
   padding-bottom: 150px;
-  overflow: hidden;
+  overflow: visible;
 }
 .guest-blur {
   display: inline;

@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { isPublicPage } from "@/lib/auth/public-pages";
 import {
@@ -192,5 +194,28 @@ describe("llms.txt", () => {
     assert.match(text, /^# Prompy/);
     for (const path of ["/explore", "/skills", "/hubs"]) assert.ok(text.includes(`https://www.prompy.tech${path}`));
     assert.ok(!text.includes("/dashboard"));
+  });
+});
+
+describe("source rules for guests", () => {
+  const read = (path: string) => readFileSync(join(import.meta.dirname, "..", "..", path), "utf8");
+
+  it("treats an unverified account as a guest on every public page that reads the viewer", () => {
+    for (const path of ["app/creator/[handle]/page.tsx", "app/creator/[handle]/[kind]/page.tsx", "app/prompt/[slug]/page.tsx", "components/browse-page.tsx"]) {
+      const source = read(path);
+      assert.ok(source.includes("getViewerId"), path);
+      assert.ok(!/\bgetSession\(/.test(source), `${path} reads the raw session`);
+    }
+  });
+
+  it("sends a session without a verified email to verification, not back to the page", () => {
+    for (const path of ["app/auth/page.tsx", "app/auth/register/page.tsx"]) {
+      assert.match(read(path), /emailVerified[\s\S]*verify-email/, path);
+    }
+  });
+
+  it("lets only an account's search schedule indexing, and lists tags without the menu limit", () => {
+    assert.match(read("lib/server/browse.ts"), /viewer\.userId !== undefined && semanticAvailability\(\) === "ready"/);
+    assert.ok(!read("lib/server/sitemap-source.ts").includes("listPublicTags"));
   });
 });

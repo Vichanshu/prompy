@@ -23,7 +23,8 @@ export default async function AuthPage({ searchParams }: { searchParams: Search 
   const query = await searchParams;
   const next = typeof query.next === "string" ? query.next : undefined;
   const session = await getSession();
-  if (session) redirect(safeRedirect(next));
+  // A session without a verified email (some social sign-ins) must verify first, not loop back to the page that asked.
+  if (session) redirect(session.user.emailVerified ? safeRedirect(next) : `/auth/verify-email?next=${encodeURIComponent(safeRedirect(next))}`);
   const code = typeof query.error === "string" ? query.error : undefined;
   return (
     <AuthShell>

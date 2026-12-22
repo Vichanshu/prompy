@@ -16,7 +16,8 @@ import { semanticAvailability } from "./search/provider";
 export async function findPrompts(query: BrowseQuery, viewer: SearchViewer): Promise<BrowsePageData> {
   if (!query.filters.q) return listPublicPrompts(query);
   const page = await searchPublicPrompts(query, viewer, { showSamples: samplesShown() });
-  if (semanticAvailability() === "ready") {
+  // Only an account's search schedules indexing, which spends the shared free embedding allowance.
+  if (viewer.userId !== undefined && semanticAvailability() === "ready") {
     // Newly published prompts get their vectors soon after someone searches.
     after(() => indexAfterSearch(JOBS_AFTER_SEARCH));
   }

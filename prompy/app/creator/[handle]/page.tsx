@@ -4,7 +4,7 @@ import { CollectionTiles } from "@/components/profile/collection-tiles";
 import { OwnerBanner } from "@/components/profile/owner-banner";
 import { ProfileHeader } from "@/components/profile/profile-header";
 import { TopPerforming } from "@/components/profile/top-performing";
-import { getSession } from "@/lib/auth/session";
+import { getViewerId } from "@/lib/auth/session";
 import { profileView } from "@/lib/profiles/links";
 import { getPublicProfile, listTopPerforming } from "@/lib/server/public-profiles";
 import { listsWithViewerStars } from "@/lib/server/stars";
@@ -22,8 +22,8 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { handle } = await params;
-  const session = await getSession();
-  const profile = await getPublicProfile(handle, session?.user.id ?? null);
+  // An unverified account counts as a guest here, as on every public page.
+  const profile = await getPublicProfile(handle, await getViewerId());
   if (!profile) return { title: "Profile not found", robots: { index: false, follow: false } };
   return pageMetadata({
     title: `${profile.displayName} (@${profile.handle}) · prompts on Prompy`,
@@ -34,8 +34,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CreatorPage({ params, searchParams }: Props) {
   const [{ handle }, query] = await Promise.all([params, searchParams]);
-  const session = await getSession();
-  const loaded = await getPublicProfile(handle, session?.user.id ?? null);
+  const viewerId = await getViewerId();
+  const loaded = await getPublicProfile(handle, viewerId);
   if (!loaded) notFound();
   // Everything on this page is public except the owner's own actions, which
   // the owner can switch off to preview what visitors see.
@@ -44,7 +44,7 @@ export default async function CreatorPage({ params, searchParams }: Props) {
     ? { ...loaded, viewer: { isOwner: false, following: false, signedIn: false } }
     : loaded;
   // A visitor preview shows no personal state, the owner's own stars included.
-  const starViewer = view.previewing ? null : (session?.user.id ?? null);
+  const starViewer = view.previewing ? null : viewerId;
   const top = await listsWithViewerStars(await listTopPerforming(profile.userId), starViewer);
   return (
     <>

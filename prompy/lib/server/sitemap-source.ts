@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { publicPromptWhere } from "@/lib/discovery/listing";
 import { SITEMAP_LIMIT, type SitemapSource } from "@/lib/seo/sitemap";
-import { listHubs, listPublicTags, samplesShown } from "./discovery";
+import { listAllPublicTagSlugs, listHubs, samplesShown } from "./discovery";
 
 /**
  * The public addresses for the sitemap. Uses the same visibility rule as every
@@ -19,7 +19,7 @@ export async function loadSitemapSource(): Promise<SitemapSource> {
       select: { slug: true, updatedAt: true },
     }),
     listHubs(),
-    listPublicTags(),
+    listAllPublicTagSlugs(SITEMAP_LIMIT),
     db.prompt.groupBy({ by: ["ownerId"], where: { ...where, ownerId: { not: null } }, _count: { _all: true } }),
   ]);
   const ownerIds = owners.flatMap((row) => (row.ownerId ? [row.ownerId] : []));
@@ -29,7 +29,7 @@ export async function loadSitemapSource(): Promise<SitemapSource> {
   return {
     prompts,
     hubs: hubs.map((hub) => hub.slug),
-    tags: tags.map((tag) => tag.slug),
+    tags,
     creators: profiles.map((profile) => profile.handle),
   };
 }
