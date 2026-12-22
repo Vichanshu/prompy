@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useDemo } from "@/components/providers/demo-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { BrandMark } from "@/components/ui/brand-mark";
+import { AccountIdentity } from "@/components/profile/account-identity";
 import { signInHref } from "@/lib/auth/redirect";
 
 const links = [
@@ -26,7 +27,7 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
-  const { ready, user, signOut } = useDemo();
+  const { ready, user, profile, signOut } = useDemo();
   const [menu, setMenu] = useState(false);
   // The drawer menu is only used once its toggle works (never without JavaScript).
   const [mounted, setMounted] = useState(false);
@@ -115,7 +116,7 @@ export function SiteHeader() {
     }
   };
 
-  const initial = (user?.name || user?.email || "?").trim().charAt(0).toUpperCase();
+  const accountLabel = profile ? `@${profile.handle}` : user?.name.trim() || "Account";
 
   return (
     <header className="site-header" ref={headerRef} data-mounted={mounted ? "" : undefined}>
@@ -176,7 +177,7 @@ export function SiteHeader() {
           <ThemeToggle />
           <Link
             href="/explore"
-            className="header-icon"
+            className="header-icon header-search"
             aria-label="Search prompts"
           >
             <Search size={19} aria-hidden="true" />
@@ -194,17 +195,16 @@ export function SiteHeader() {
                 aria-haspopup="menu"
                 aria-expanded={menu}
                 aria-controls={accountMenuId}
+                aria-label={`Account menu for ${accountLabel}`}
+                title={accountLabel}
                 onClick={() => setMenu(!menu)}
               >
-                <span className="account-avatar" aria-hidden="true">
-                  {initial}
-                </span>
-                Account
+                <AccountIdentity avatar={profile?.avatar} label={accountLabel} name={profile?.displayName || user.name} />
               </button>
               {menu && (
                 <div id={accountMenuId} className="account-panel" role="menu">
                   <div className="account-who">
-                    <strong>{user.name}</strong>
+                    <strong>{profile?.displayName || user.name}</strong>
                     {user.email}
                   </div>
                   <Link href="/me" role="menuitem" onClick={() => setMenu(false)}>

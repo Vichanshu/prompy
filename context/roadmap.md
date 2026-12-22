@@ -136,3 +136,9 @@ owner on 2026-12-21. Branch `reviewer-curation`.
 | # | Issue | Status |
 | --- | --- | --- |
 | 132 | Apply Prompy logo, slogan, and loader message | In review — PR [#133](https://github.com/Vichanshu/prompy/pull/133). Implemented and owner-reviewed on `codex/132-prompy-branding`; owner approved the commit. Validation is reported in the handoff; no production deployment or migration. |
+
+## Header account identity
+
+| # | Issue | Status |
+| --- | --- | --- |
+| 137 | Show the signed-in user's profile avatar and username in the header | In progress on `codex/137-header-profile`; merge requires the user's verification and explicit approval. |

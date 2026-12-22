@@ -599,3 +599,17 @@ behavior remain. No schema, dependency, environment or admin-site change.
   (`VERCEL_ENV` and `BETTER_AUTH_URL` decide the indexable address).
 - Plan, owner steps and follow-ups: `prompy/docs/seo.md`.
 
+
+## Header account identity (issue #137)
+
+- `components/profile/use-account-profile.ts` loads the existing authenticated
+  `GET /api/me/profile` into the member provider, scoped to the current verified
+  session user. It aborts superseded requests, hides another account's cached
+  identity immediately and refreshes on window focus.
+- The header renders that profile's avatar URL and @handle. Profile saves and
+  successful avatar choices, uploads and resets ask the provider to refresh.
+  Loading or failed profile reads use the session name; failed images use an
+  initial. No browser persistence, schema, dependency or environment change.
+- Long usernames truncate with the full name on the menu button. Navigation
+  folds at 1280px; phones hide the separate search shortcut (Explore stays in
+  navigation), and screens at 360px or less keep an avatar-only account button.

@@ -49,7 +49,7 @@
     padding: 36px 0 48px;
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1280px) {
   .site-header {
     height: 64px;
   }
@@ -82,13 +82,42 @@
     border-bottom: 0;
   }
   .site-header[data-mounted] .menu-toggle,
-  .site-header[data-mounted] .nav-mobile-only,
-  .site-header[data-mounted] .nav-compact-only {
+  .site-header[data-mounted] .nav-mobile-only {
     display: grid;
   }
   .header-library {
     display: none;
   }
+}
+@media (max-width: 480px) {
+  .header-inner {
+    gap: 8px;
+  }
+  .header-actions {
+    gap: 6px;
+    min-width: 0;
+  }
+  .header-search {
+    display: none;
+  }
+  .account-label {
+    max-width: min(140px, calc(100vw - 320px));
+  }
+}
+@media (max-width: 360px) {
+  .account-label {
+    display: none;
+  }
+  .account-trigger {
+    padding: 4px;
+  }
+}
+@media (pointer: coarse) {
+  .account-trigger {
+    min-height: 44px;
+  }
+}
+@media (max-width: 900px) {
   .editor-layout,
   .detail-lower {
     grid-template-columns: 1fr;

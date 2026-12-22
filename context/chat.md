@@ -909,3 +909,21 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   HTML and the page data, `/api` answers 401 to a guest, paid prompts stay locked.
 - Not code (owner): Search Console and Bing verification, backlinks, content growth.
 
+
+## 2026-12-22 - Header avatar and username (issue #137)
+
+- Cloned the repository and created issue #137 for the header's generic Account
+  label and session-name initial. The requested reference is the dashboard's
+  saved profile avatar and @username.
+- Implementation uses the existing authenticated profile API and refreshes the
+  header after profile saves and avatar choices, uploads and resets. Account
+  changes and sign-out discard the previous identity; slow requests cannot
+  overwrite a newer refresh. The existing menu and its keyboard behavior stay.
+- The user requested a PR and explicitly asked to verify the result and receive
+  checking instructions before any merge. Keep the PR unmerged until approval.
+- Validation on Node 24: all 407 unit tests and the production build passed.
+  Fourteen local browser checks covered real header/settings/avatar components
+  with mocked session/profile responses, both themes, keyboard menu controls,
+  avatar changes, account switches, failed/late responses and 13 widths from
+  320px to 1440px. No production data was used; live Cloudinary delivery still
+  needs user verification. The temporary browser fixture was removed.

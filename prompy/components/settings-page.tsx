@@ -31,7 +31,7 @@ export function SettingsPage({
   githubEnabled: boolean;
 }) {
   const router = useRouter();
-  const { signOut } = useDemo();
+  const { signOut, refreshProfile } = useDemo();
   const { data: current } = authClient.useSession();
   const [displayName, setDisplayName] = useState(initial.displayName);
   const [bio, setBio] = useState(initial.bio);
@@ -92,6 +92,7 @@ export function SettingsPage({
         setHandle(body.profile.handle);
         setHandleLockedUntil(body.profile.handleLockedUntil);
         setProfileMsg("Profile saved.");
+        void refreshProfile();
         router.refresh();
       } else setProfileErr(body?.error ?? "Could not save your profile.");
     } finally {
@@ -188,7 +189,7 @@ export function SettingsPage({
           <ImageIcon size={24} />
           <h2>Avatar</h2>
           <p>Everyone starts with a generated voxel avatar that stays the same until you change it.</p>
-          <AvatarPicker name={displayName || initial.displayName} initial={initial.avatar} uploadEnabled={initial.uploadEnabled} />
+          <AvatarPicker name={displayName || initial.displayName} initial={initial.avatar} uploadEnabled={initial.uploadEnabled} onChange={() => void refreshProfile()} />
         </section>
         <section className="form-card">
           <LockKeyhole size={24} />
