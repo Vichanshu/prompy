@@ -61,6 +61,7 @@ function Formatted({ example, kind, imageUrl, visitUrl }: { example: Example; ki
         </div>
       ) : null}
       {kind !== "image" && kind !== "website" && example.outputImageUrl ? <Linked title="Image of the output" url={imageUrl} /> : null}
+      {kind !== "website" && example.outputUrl ? <Linked title="Linked page" url={visitUrl} /> : null}
     </div>
   );
 }

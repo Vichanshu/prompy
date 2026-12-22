@@ -372,8 +372,11 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
   confirm and webhook handlers stay for old orders.
 - **Paid-listing limit (#88).** `lib/publishing/eligibility.ts` (rule) and
   `lib/server/paid-eligibility.ts` (counts): 50 stars from others on public
-  prompts, or 5 approved public free prompts (`PAID_MIN_STARS`,
-  `PAID_MIN_PROMPTS`). Checked when a price is first set and at submission; a
+  prompts, or 5 approved public free prompts by default; admins change both on
+  the admin Settings page (issue #136). The environment variables `PAID_MIN_STARS` and
+  `PAID_MIN_PROMPTS` are no longer read, so the Settings page always shows what is enforced.
+  The settings are read before a transaction opens and passed in, never fetched inside
+  one. Checked when a price is first set and at submission; a
   prompt already sold as paid can still be updated.
 - **Payout details (#89).** `payout_detail`: one row per creator, sealed with
   the app's `PAYOUT_PUBLIC_KEY` (AES-256-GCM key wrapped by RSA-OAEP, owner id

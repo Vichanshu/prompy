@@ -64,11 +64,14 @@ export function parsePreview(excerpt: string): PreviewBlock[] {
       i++;
       continue;
     }
-    if (line.trimStart().startsWith("```")) {
+    const opening = /^\s*(`{3,})/.exec(line);
+    if (opening) {
       const code: string[] = [];
+      const fence = opening[1].length;
       i++;
-      // A cut-off excerpt may never close the fence; that is fine.
-      while (i < lines.length && !lines[i].trimStart().startsWith("```")) code.push(lines[i++]);
+      // A fence closes only on a line of backticks at least as long as the opening one, so a shorter
+      // fence inside a longer one is code. A cut-off excerpt may never close it; that is fine.
+      while (i < lines.length && !(/^`{3,}$/.test(lines[i].trim()) && lines[i].trim().length >= fence)) code.push(lines[i++]);
       i++;
       blocks.push({ type: "code", text: code.join("\n") });
       continue;

@@ -30,6 +30,16 @@ export async function listSettings(): Promise<SettingRow[]> {
   }));
 }
 
+/** The numbers the member app enforces for selling paid prompts right now (the admin's value, else the built-in default). */
+export async function getPaidThresholds(): Promise<{ minStars: number; minPublished: number }> {
+  const rows = await listSettings();
+  const now = (key: string, fallback: number) => {
+    const row = rows.find((r) => r.key === key);
+    return row ? (row.value ?? row.defaultValue) : fallback;
+  };
+  return { minStars: now("paid_min_stars", 50), minPublished: now("paid_min_prompts", 5) };
+}
+
 export type SettingChange = { id: number; at: Date; key: string; label: string | null; before: number | null; after: number | null; by: string | null };
 export async function listSettingChanges(limit = 20): Promise<SettingChange[]> {
   const rows = await db.$queryRaw<{ id: bigint; created_at: Date; key: string; label: string | null; before_value: number | null; after_value: number | null; actor_handle: string | null }[]>`

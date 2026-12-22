@@ -47,8 +47,9 @@ export async function createDraft(
   values: DraftValues,
   quota?: number,
 ): Promise<DraftRecord> {
-  // The admins' current setting, unless a caller (a test) names a quota.
-  const allowed = quota ?? (await getSettings()).drafts_per_account;
+  // The admins' current settings, read before any transaction opens; a caller (a test) may name a quota.
+  const settings = await getSettings();
+  const allowed = quota ?? settings.drafts_per_account;
   for (let attempt = 0; attempt < 3; attempt++) {
     const slug = makePromptSlug(values.title, randomBytes(3).toString("hex"));
     try {
@@ -71,7 +72,7 @@ export async function createDraft(
           },
           select: { id: true, revisions: { select: { id: true } } },
         });
-        if (values.access === "paid") await requirePaidEligibility(ownerId, tx);
+        if (values.access === "paid") await requirePaidEligibility(ownerId, tx, settings);
         await applyValues(tx, prompt.id, prompt.revisions[0]!.id, values);
         return readOwned(tx, ownerId, prompt.id);
       // Requests for one owner queue on the lock above, so the time limit
@@ -92,13 +93,14 @@ export async function updateDraft(
   expectedRevisionId: string | null = null,
 ): Promise<DraftRecord> {
   if (!UUID.test(promptId)) throw notFound();
+  const settings = await getSettings();
   return db.$transaction(async (tx) => {
     const target = await findEditable(tx, ownerId, promptId);
     if (expectedRevisionId && target.revisionId !== expectedRevisionId.toLowerCase()) {
       throw new HttpError(409, "This prompt changed in another tab or window. Reload to see the latest version.");
     }
     // Asked only when the price is first set: a draft already marked paid keeps saving, and submission checks it.
-    if (values.access === "paid" && target.access !== "paid" && !target.livePaid) await requirePaidEligibility(ownerId, tx);
+    if (values.access === "paid" && target.access !== "paid" && !target.livePaid) await requirePaidEligibility(ownerId, tx, settings);
     await applyValues(tx, target.promptId, target.revisionId, values, target.isUpdate);
     return readOwned(tx, ownerId, promptId);
   });

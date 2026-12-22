@@ -20,12 +20,12 @@ let loading: Promise<SettingValues> | null = null;
 async function load(): Promise<SettingValues> {
   try {
     const rows = await db.platformSetting.findMany({ select: { key: true, value: true } });
-    const values = resolveSettings(rows, process.env);
+    const values = resolveSettings(rows);
     cached = { values, until: Date.now() + CACHE_MS };
     return values;
   } catch (error) {
     logServerError("platform settings read failed", error);
-    const values = cached?.values ?? resolveSettings([], process.env);
+    const values = cached?.values ?? resolveSettings([]);
     cached = { values, until: Date.now() + RETRY_MS };
     return values;
   }

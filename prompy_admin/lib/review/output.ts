@@ -36,8 +36,9 @@ export function looksLikeCode(output: string): boolean {
 
 /** Strips one surrounding Markdown code fence, if there is one. */
 export function stripCodeFence(output: string): string {
-  const match = output.trim().match(/^```[^\n]*\n([\s\S]*?)\n?```$/);
-  return match ? match[1]! : output;
+  // The closing fence is at least as long as the opening one, so ````js ... ```` is stripped whole.
+  const match = output.trim().match(/^(`{3,})[^\n]*\n([\s\S]*?)\n?\1`*$/);
+  return match ? match[2]! : output;
 }
 
 /** The kind users see, and whether the creator chose it or it was worked out. */

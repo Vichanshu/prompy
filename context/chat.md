@@ -929,6 +929,15 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   (branch limit), so the migration was tested on a local Postgres 18 with
   pgvector (all migrations, drift empty, role grants, function refusals).
   Applied to production on the owner's approval (`prisma migrate deploy`).
+- PR #139 review (Copilot, CodeRabbit) fixed: the setting version token is now
+  strictly increasing (new migration `20261224020000_platform_settings_fixes`,
+  tested locally, **not yet applied to production**); the paid-threshold
+  environment variables are retired (they made the Settings page and the app
+  disagree); the admin user page uses the live thresholds; settings are read
+  before a transaction opens; Markdown and code fences close only on a fence
+  as long as the opening one (both parser copies); paid submissions show the
+  buyer-facing teaser apart from the staff-only full text; linked output
+  addresses show for every output kind; the misleading change count was removed.
 
 ## 2026-12-22 - Header avatar and username (issue #137)
 

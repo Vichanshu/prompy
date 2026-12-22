@@ -15,12 +15,16 @@ export function ReviewContent({
   examples,
   hubSlug,
   mayRead,
+  paid,
+  teaser,
 }: {
   main: string;
   variants: PromptPart[];
   examples: Example[];
   hubSlug: string | null;
   mayRead: boolean;
+  paid: boolean;
+  teaser: string | null;
 }) {
   return (
     <>
@@ -29,9 +33,18 @@ export function ReviewContent({
           <h2>Prompt</h2>
           <span className="eyebrow">01</span>
         </div>
+        {paid ? (
+          <div className="review-field">
+            <h3>What buyers see before buying</h3>
+            <p className="muted small">The public teaser. The full text below stays locked until someone buys it.</p>
+            {teaser ? <PromptText label="Public teaser" text={teaser} empty="" /> : <p className="muted">No teaser was written. A paid prompt needs one.</p>}
+          </div>
+        ) : null}
         {mayRead ? (
           <>
-            <p className="muted small">Shown as users see it. Opening this page was recorded in the audit log.</p>
+            <p className="muted small">
+              {paid ? <strong>Full prompt text, staff only. </strong> : null}Shown as users see it. Opening this page was recorded in the audit log.
+            </p>
             <PromptText label="Main prompt" text={main} empty="(no main text)" />
             {variants.map((variant) => (
               <div key={variant.modelName ?? "variant"} className="review-field">

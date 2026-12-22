@@ -171,6 +171,8 @@ export default async function ReviewPage({
             examples={context.examples}
             hubSlug={hubSlug}
             mayRead={mayRead}
+            paid={detail.access === "paid"}
+            teaser={detail.lockedPreview}
           />
 
           <section className="rp-card" id="details" aria-label="The listing">
@@ -182,7 +184,7 @@ export default async function ReviewPage({
               <Row label="How to use" value={detail.usageInstructions} />
               <Row label="Limitations" value={detail.limitations} />
               <Row label="Attribution" value={detail.attribution} />
-              <Row label="Public teaser" value={detail.lockedPreview} />
+              <Row label="Public teaser" value={detail.access === "paid" && detail.lockedPreview ? "Shown above, under Prompt." : detail.lockedPreview} />
               <Row label="Tags" value={detail.tags || null} />
               {placeholders.length > 0 ? (
                 <div>
@@ -204,7 +206,7 @@ export default async function ReviewPage({
           </section>
 
           {live ? (
-            <Fold id="changes" title={`Changes since the live version (v${live.version})`} count={changes.length + (priceIsChanged ? 1 : 0)} open>
+            <Fold id="changes" title={`Changes since the live version (v${live.version})`} open>
               {changes.length === 0 ? <p className="muted">No change to the details.</p> : null}
               {changes.map((change) => (
                 <div key={change.label} className="review-field">

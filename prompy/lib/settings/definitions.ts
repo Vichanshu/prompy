@@ -22,12 +22,6 @@ export type SettingKey = keyof typeof SETTINGS;
 export type SettingValues = Record<SettingKey, number>;
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];
 
-/** Environment variables that set a number before an admin has changed it (the paid-listing thresholds shipped this way). */
-const ENV_NAMES: Partial<Record<SettingKey, string>> = {
-  paid_min_stars: "PAID_MIN_STARS",
-  paid_min_prompts: "PAID_MIN_PROMPTS",
-};
-
 export const DEFAULT_SETTINGS: SettingValues = Object.fromEntries(
   SETTING_KEYS.map((key) => [key, SETTINGS[key].default]),
 ) as SettingValues;
@@ -37,23 +31,16 @@ const inRange = (key: SettingKey, value: unknown): value is number =>
 
 /**
  * What each setting is right now: the admin's value if there is one inside the
- * range, else the environment variable (paid thresholds only), else the default.
- * A bad or unknown row is ignored, never trusted.
+ * range, else the built-in default. A bad or unknown row is ignored, never trusted.
+ * (PAID_MIN_STARS and PAID_MIN_PROMPTS are no longer read: the Settings page is the
+ * one place these numbers are set, so what it shows is what the app enforces.)
  */
-export function resolveSettings(
-  rows: { key: string; value: number | null }[],
-  env: Record<string, string | undefined> = {},
-): SettingValues {
+export function resolveSettings(rows: { key: string; value: number | null }[]): SettingValues {
   const stored = new Map(rows.map((row) => [row.key, row.value]));
   const out = { ...DEFAULT_SETTINGS };
   for (const key of SETTING_KEYS) {
     const value = stored.get(key);
-    if (inRange(key, value)) {
-      out[key] = value;
-      continue;
-    }
-    const raw = ENV_NAMES[key] ? env[ENV_NAMES[key]!] : undefined;
-    if (raw !== undefined && /^\d{1,6}$/.test(raw.trim()) && inRange(key, Number(raw.trim()))) out[key] = Number(raw.trim());
+    if (inRange(key, value)) out[key] = value;
   }
   return out;
 }

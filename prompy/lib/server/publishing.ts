@@ -116,7 +116,7 @@ export async function submitForReview(
     // An incomplete submission is refused before anything is counted.
     if (missing.length) return { ok: false as const, missing };
     // A prompt already sold as paid may keep being updated; anything newly paid needs eligibility.
-    if (paid && !(isUpdate && prompt.access === "paid")) await requirePaidEligibility(ownerId, tx);
+    if (paid && !(isUpdate && prompt.access === "paid")) await requirePaidEligibility(ownerId, tx, limits);
     // Only a paid prompt shows its preview; a free draft may keep a hidden one.
     if (paid && open.lockedPreview && (await previewCopiesBody(tx, open.id, open.lockedPreview))) {
       throw new HttpError(422, PREVIEW_COPY_MESSAGE);

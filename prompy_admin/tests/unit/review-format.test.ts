@@ -91,8 +91,22 @@ describe("output rules (same answers as the public page)", () => {
   });
   it("removes one surrounding code fence and nothing else", () => {
     assert.equal(stripCodeFence("```js\nx\n```"), "x");
+    assert.equal(stripCodeFence("````js\nx\n````"), "x");
+    assert.equal(stripCodeFence("````md\n```js\nx\n```\n````"), "```js\nx\n```");
     assert.equal(stripCodeFence("```\ny\n```"), "y");
     assert.equal(stripCodeFence("no fence"), "no fence");
     assert.equal(stripCodeFence("```open"), "```open");
+  });
+});
+
+describe("code fences in the Markdown parser", () => {
+  it("closes only on a fence at least as long as the opening one", () => {
+    const blocks = parsePreview("````md\n```js\nx\n```\n````\nafter");
+    assert.deepEqual(blocks[0], { type: "code", text: "```js\nx\n```" });
+    assert.equal(blocks.length, 2);
+  });
+  it("still closes an ordinary fence and survives one that never closes", () => {
+    assert.deepEqual(parsePreview("```\na\n```")[0], { type: "code", text: "a" });
+    assert.deepEqual(parsePreview("```\na\nb")[0], { type: "code", text: "a\nb" });
   });
 });

@@ -12,6 +12,7 @@ import { messageFor } from "@/lib/review/decision";
 import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { availableActions, USER_NOTICES } from "@/lib/users/actions";
 import { banLabel, initials } from "@/lib/users/filters";
+import { getPaidThresholds } from "@/lib/server/settings";
 import { paidPublishing } from "@/lib/users/eligibility";
 import { getEligibility } from "@/lib/server/withdrawals";
 import { setOfficialAction } from "../actions";
@@ -36,8 +37,8 @@ export default async function UserPage({ params, searchParams }: { params: Promi
   if (!user) notFound();
   // Opening this page shows an email, IP addresses and purchases, so it is written to the audit log first.
   await recordUserView(staff.prompyUserId, userId);
-  const [parts, eligibility] = await Promise.all([getUserParts(userId), getEligibility(userId)]);
-  const paid = paidPublishing(eligibility, process.env);
+  const [parts, eligibility, thresholds] = await Promise.all([getUserParts(userId), getEligibility(userId), getPaidThresholds()]);
+  const paid = paidPublishing(eligibility, thresholds);
   const showNetwork = can(staff.role, "user.view_network");
   const query = await searchParams;
   const notice = messageFor(query.notice, USER_NOTICES);

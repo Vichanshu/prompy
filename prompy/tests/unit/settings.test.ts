@@ -57,20 +57,10 @@ describe("resolving settings", () => {
     assert.deepEqual(out, DEFAULT_SETTINGS);
   });
 
-  it("lets the environment set the paid thresholds until an admin changes them", () => {
-    const env = { PAID_MIN_STARS: "10", PAID_MIN_PROMPTS: "2" };
-    assert.deepEqual(
-      [resolveSettings([], env).paid_min_stars, resolveSettings([], env).paid_min_prompts],
-      [10, 2],
-    );
-    assert.equal(resolveSettings([{ key: "paid_min_stars", value: 80 }], env).paid_min_stars, 80);
-    for (const bad of ["", "-1", "1.5", "many", "9999999"]) {
-      assert.equal(resolveSettings([], { PAID_MIN_STARS: bad }).paid_min_stars, SETTINGS.paid_min_stars.default, bad);
-    }
-  });
-
-  it("does not let the environment touch other settings", () => {
-    assert.equal(resolveSettings([], { SUBMISSIONS_PER_DAY: "5" }).submissions_per_day, SETTINGS.submissions_per_day.default);
+  it("ignores PAID_MIN_STARS and PAID_MIN_PROMPTS: the Settings page is the one place they are set", () => {
+    assert.equal(resolveSettings([]).paid_min_stars, SETTINGS.paid_min_stars.default);
+    assert.equal(resolveSettings([]).paid_min_prompts, SETTINGS.paid_min_prompts.default);
+    assert.equal(resolveSettings([{ key: "paid_min_stars", value: 80 }]).paid_min_stars, 80);
   });
 });
 
