@@ -33,7 +33,8 @@ after(async () => {
 
 describe("platform settings", () => {
   it("seeds every setting at its built-in default", async () => {
-    undo.push(await setTestSetting(db, "submissions_per_day", null));
+    // Whatever an admin has set on this database, the test starts from the built-in defaults and puts it back.
+    for (const key of Object.keys(DEFAULT_SETTINGS)) undo.push(await setTestSetting(db, key, null));
     const rows = await db.platformSetting.findMany();
     assert.equal(rows.length, Object.keys(DEFAULT_SETTINGS).length);
     for (const row of rows) assert.equal(row.defaultValue, DEFAULT_SETTINGS[row.key as keyof typeof DEFAULT_SETTINGS], row.key);

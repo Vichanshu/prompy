@@ -99,6 +99,15 @@ describe("output rules (same answers as the public page)", () => {
   });
 });
 
+describe("stripCodeFence on hostile input", () => {
+  it("returns quickly and unchanged for fence text built to stall a backtracking pattern", () => {
+    const text = "`".repeat(1600) + "js\nx\n" + "`".repeat(1600) + "!";
+    const started = Date.now();
+    assert.equal(stripCodeFence(text), text);
+    assert.ok(Date.now() - started < 100, "took too long");
+  });
+});
+
 describe("code fences in the Markdown parser", () => {
   it("closes only on a fence at least as long as the opening one", () => {
     const blocks = parsePreview("````md\n```js\nx\n```\n````\nafter");
