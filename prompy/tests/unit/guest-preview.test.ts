@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { GUEST_MAX_CHARS, guestPreview } from "@/lib/prompt-detail/guest-preview";
+import { blurFiller, GUEST_MAX_CHARS, guestPreview, MAX_BLUR_CHARS } from "@/lib/prompt-detail/guest-preview";
 import { readLevel } from "@/lib/prompt-detail/access";
 import { toPromptDetail, type ListingRow, type RevisionRow } from "@/lib/prompt-detail/serialize";
 
@@ -32,19 +32,26 @@ describe("guest preview", () => {
 
   it("shows nothing of a very short prompt rather than all of it", () => {
     assert.equal(guestPreview("Hi").shown.length <= 1, true);
-    assert.ok(guestPreview("").hiddenLines >= 2);
+    assert.ok(guestPreview("").hiddenChars >= 120);
   });
 
-  it("asks for between two and eight blurred bars", () => {
+  it("asks for a bounded amount of blur", () => {
     for (const text of ["a b", LONG, "x ".repeat(20000)]) {
-      const { hiddenLines } = guestPreview(text);
-      assert.ok(hiddenLines >= 2 && hiddenLines <= 8);
+      const { hiddenChars } = guestPreview(text);
+      assert.ok(hiddenChars >= 120 && hiddenChars <= MAX_BLUR_CHARS);
     }
+  });
+
+  it("draws filler that is not the prompt: one block character, never letters", () => {
+    const filler = blurFiller(300);
+    assert.ok(filler.length >= 290);
+    assert.match(filler, /^[▒ ]+$/);
+    assert.ok(!/[A-Za-z0-9]/.test(filler));
   });
 
   it("carries nothing but the opening: the result has no field with the rest of the text", () => {
     const result = guestPreview(LONG);
-    assert.deepEqual(Object.keys(result).sort(), ["hiddenLines", "shown"]);
+    assert.deepEqual(Object.keys(result).sort(), ["hiddenChars", "shown"]);
     assert.ok(!JSON.stringify(result).includes("Step 40"));
   });
 });

@@ -1,41 +1,52 @@
 import Link from "next/link";
 import { LockKeyhole } from "lucide-react";
-import type { GuestPreview } from "@/lib/prompt-detail/guest-preview";
+import { blurFiller, type GuestPreview } from "@/lib/prompt-detail/guest-preview";
 
 /**
- * What a visitor without an account sees of a free prompt: the opening half,
- * then blurred bars, then a card asking them to sign in for the rest.
+ * A free prompt as a visitor without an account sees it: the same box and type
+ * as the signed-in page, the opening text as written, then the rest blurred
+ * with a sign-in button over it.
  *
  * The text after the cut is not here at all: the server never sent it, so the
- * blur hides nothing that could be uncovered. The bars are empty elements, so
- * search engines do not read made-up text on the page either.
+ * blur hides nothing that could be uncovered. What is blurred is made-up filler.
  */
 export function GuestPrompt({ slug, preview }: { slug: string; preview: GuestPreview }) {
   const next = encodeURIComponent(`/prompt/${slug}`);
   return (
-    <div className="guest-prompt">
+    <>
       <p className="panel-helper">
-        You are reading the first half. Sign in to read the whole prompt, copy it and fill in its placeholders.
+        Replace anything in <code>{"{braces}"}</code> with your own information.
       </p>
-      {preview.shown && <pre className="prompt-text guest-shown">{preview.shown}</pre>}
-      <div className="guest-hidden" aria-hidden="true">
-        {Array.from({ length: preview.hiddenLines }, (_, index) => (
-          <span key={index} className="guest-bar" />
-        ))}
-      </div>
-      <div className="lock-card guest-card">
-        <LockKeyhole size={22} aria-hidden="true" />
-        <h3>Read the full prompt</h3>
-        <p>Free to use. Create an account or sign in to see the rest and copy it.</p>
-        <div className="guest-actions">
-          <Link href={`/auth/register?next=${next}`} className="button button-dark">
-            Sign up free
-          </Link>
-          <Link href={`/auth?next=${next}`} className="button">
-            Sign in
-          </Link>
+      <div className="guest-box">
+        <pre className="prompt-text guest-text">
+          {preview.shown}
+          {preview.shown ? " " : ""}
+          <span className="guest-blur" aria-hidden="true" data-nosnippet>
+            {blurFiller(preview.hiddenChars)}
+          </span>
+        </pre>
+        <div className="guest-cta">
+          <LockKeyhole size={18} aria-hidden="true" />
+          <strong>Sign in to view the full prompt</strong>
+          <div className="guest-actions">
+            <Link href={`/auth?next=${next}`} className="button button-dark">
+              Sign in to view full prompt
+            </Link>
+            <Link href={`/auth/register?next=${next}`} className="button button-outline">
+              Sign up free
+            </Link>
+          </div>
         </div>
       </div>
-    </div>
+    </>
+  );
+}
+
+/** Stands where the Copy button is on the signed-in page. */
+export function GuestCopyLink({ slug }: { slug: string }) {
+  return (
+    <Link href={`/auth?next=${encodeURIComponent(`/prompt/${slug}`)}`} className="button button-outline copy-button">
+      <LockKeyhole size={16} aria-hidden="true" /> Sign in to copy
+    </Link>
   );
 }

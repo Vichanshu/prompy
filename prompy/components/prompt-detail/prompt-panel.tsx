@@ -1,7 +1,7 @@
 import { MarkdownView } from "@/components/markdown-view";
 import type { DetailExample, PromptDetail, PromptVersion } from "@/lib/prompt-detail/types";
 import { CopyButton, copyTarget } from "./copy-button";
-import { GuestPrompt } from "./guest-prompt";
+import { GuestCopyLink, GuestPrompt } from "./guest-prompt";
 import { LockedPrompt } from "./locked-prompt";
 import { ModelBadge } from "./model-badge";
 import { ModelSelect } from "./model-select";
@@ -30,6 +30,7 @@ export function PromptPanel({
           {many && version && (
             <ModelSelect versions={detail.versions} value={version.key} onChange={onSelect} />
           )}
+          {version?.locked && version.preview && <GuestCopyLink slug={detail.slug} />}
           {version && !version.locked && (
             <CopyButton
               key={version.key}
