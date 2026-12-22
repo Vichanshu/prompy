@@ -67,13 +67,6 @@ export function PromptPanel({
         <div className="sample-input">
           <div className="sample-input-head">
             <h3>{example.sampleInputLabel || "Sample input"}</h3>
-            <CopyButton
-              key={example.id}
-              text={example.sampleInput}
-              label="Copy"
-              what="Sample input"
-              compact
-            />
           </div>
           <MarkdownView text={example.sampleInput} className="md-view md-muted" />
         </div>

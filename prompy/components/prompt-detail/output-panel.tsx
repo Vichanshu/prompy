@@ -1,8 +1,6 @@
 import type { DetailExample, PromptDetail, PromptVersion } from "@/lib/prompt-detail/types";
-import { copyTarget } from "./copy-button";
 import { versionLabel } from "./model-select";
 import { outputKindLabel, outputRenderers } from "./outputs";
-import { CopyButton } from "./copy-button";
 import { VisitButton } from "./visit-button";
 
 /** Right panel: the selected version's example output, rendered by its kind. */
@@ -31,15 +29,6 @@ export function OutputPanel({
           <h2 id="output-panel-title">Example output</h2>
         </div>
         <div className="panel-actions">
-          {example && example.kind === "text" && example.output.trim() && (
-            <CopyButton
-              key={example.id}
-              text={example.output}
-              label="Copy output"
-              what="Example output"
-              target={copyTarget(detail, "example")}
-            />
-          )}
           {example?.visitUrl && <VisitButton href={example.visitUrl} />}
         </div>
       </div>
@@ -65,7 +54,7 @@ export function OutputPanel({
         Results vary with the AI tool and the input you give it.
       </p>
       {example && Renderer ? (
-        <Renderer key={example.id} example={example} copyTarget={copyTarget(detail, "example")} />
+        <Renderer key={example.id} example={example} />
       ) : (
         <div className="example-text">No example output has been saved for this prompt yet.</div>
       )}
