@@ -804,7 +804,7 @@
 .guest-blur {
   display: inline;
   color: var(--ink);
-  filter: blur(5px);
+  filter: blur(2.5px);
   pointer-events: none;
   user-select: none;
 }
