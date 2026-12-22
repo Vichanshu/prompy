@@ -1,8 +1,9 @@
 import "server-only";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/lib/generated/prisma/client";
-import { eligibilityMessage, paidEligibility, readPaidListingPolicy, type PaidEligibility } from "@/lib/publishing/eligibility";
+import { eligibilityMessage, paidEligibility, type PaidEligibility } from "@/lib/publishing/eligibility";
 import { HttpError } from "./http-error";
+import { getSettings } from "./settings";
 
 type Client = Prisma.TransactionClient | typeof db;
 
@@ -13,7 +14,9 @@ export async function readPaidEligibility(ownerId: string, client: Client = db):
     client.star.count({ where: { userId: { not: ownerId }, prompt: listed } }),
     client.prompt.count({ where: { ...listed, access: "free" } }),
   ]);
-  return paidEligibility({ stars, published }, readPaidListingPolicy(process.env));
+  // The admins' current thresholds (an environment variable still sets them until an admin changes one).
+  const settings = await getSettings();
+  return paidEligibility({ stars, published }, { minStars: settings.paid_min_stars, minPublished: settings.paid_min_prompts });
 }
 
 export async function requirePaidEligibility(ownerId: string, client: Client): Promise<void> {

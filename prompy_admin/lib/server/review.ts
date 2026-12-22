@@ -105,6 +105,13 @@ export async function getDetail(revisionId: string): Promise<Detail | null> {
   return rows[0] ? toDetail(rows[0]) : null;
 }
 
+/** The slug of the hub with this name, or null. The review page needs it to work out an example's output kind the way the public page does. */
+export async function hubSlugOf(name: string | null): Promise<string | null> {
+  if (!name) return null;
+  const rows = await db.$queryRaw<{ slug: string }[]>`SELECT "slug"::text AS "slug" FROM "hub" WHERE "name" = ${name} LIMIT 2`;
+  return rows.length === 1 ? rows[0]!.slug : null;
+}
+
 export type Variant = { variantId: string; modelName: string; isRecommended: boolean };
 export type Example = {
   exampleId: string; variantId: string | null; sampleInputLabel: string | null; sampleInput: string | null; output: string;

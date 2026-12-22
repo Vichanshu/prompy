@@ -10,6 +10,7 @@ import "@/styles/shell.css";
 import "@/styles/auth.css";
 import "@/styles/review.css";
 import "@/styles/curation.css";
+import "@/styles/settings.css";
 
 export const metadata: Metadata = {
   title: { default: "Prompy Admin", template: "%s · Prompy Admin" },

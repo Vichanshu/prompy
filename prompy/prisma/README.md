@@ -178,3 +178,11 @@ The Trending chart, rebuilt nightly by `/api/internal/trending` and never writte
 or `month`; `rank` and `prev_rank` are between 1 and 1000; the counts are not negative; `spark` has exactly 14
 values, none null or negative. Deleting a prompt deletes its rows. The migration also adds `star_created_at_idx`
 for the recent-stars queries.
+
+## `platform_setting` (issue #136)
+
+Adjustable limits, one row per setting (key, label, unit, default, allowed range). `value` is NULL while a setting uses
+its built-in default. CHECKs (in the migration SQL, not in Prisma): the key format, `0 <= min <= default <= max`, and
+`value` inside `min..max`. The member app only reads it (`lib/server/settings.ts`, cached for a minute) and
+`lib/settings/definitions.ts` repeats the defaults and ranges (a unit test fails if they differ from the migration's
+seed). Only `prompy_admin_setting_set` writes, and it audits `setting.update`.

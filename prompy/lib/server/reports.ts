@@ -7,13 +7,14 @@ import { canReportPrompt } from "@/lib/reports/eligibility";
 import {
   REPORT_MESSAGES,
   REPORT_WINDOW_SECONDS,
-  REPORTS_PER_DAY,
-  REPORTS_PER_PROMPT_PER_DAY,
+  rateLimitedDayMessage,
+  rateLimitedPromptMessage,
   validateReportInput,
 } from "@/lib/reports/validation";
 import { HttpError } from "./http-error";
 import { decidePromptAccess } from "./prompt-access";
 import { addToAnchoredWindow } from "./rate-limit";
+import { getSettings } from "./settings";
 
 /**
  * Prompt reporting (issue 17).
@@ -87,6 +88,8 @@ export async function filePromptReport(userId: string, rawInput: unknown): Promi
     throw new HttpError(412, REPORT_MESSAGES.staleRevision);
   }
 
+  // The admins' current limits, read before the transaction (cached up to a minute).
+  const limits = await getSettings();
   try {
     const created = await db.$transaction(async (tx) => {
       // Fixed lock order: user daily counter -> open-report check -> per-prompt counter -> report insert.
@@ -100,8 +103,8 @@ export async function filePromptReport(userId: string, rawInput: unknown): Promi
         throw new HttpError(409, REPORT_MESSAGES.alreadyOpen);
       }
 
-      if (userWindow.count > REPORTS_PER_DAY) {
-        throw new HttpError(429, REPORT_MESSAGES.rateLimitedDay);
+      if (userWindow.count > limits.reports_per_day) {
+        throw new HttpError(429, rateLimitedDayMessage(limits.reports_per_day));
       }
 
       const promptWindow = await addToAnchoredWindow(
@@ -110,8 +113,8 @@ export async function filePromptReport(userId: string, rawInput: unknown): Promi
         1,
         tx,
       );
-      if (promptWindow.count > REPORTS_PER_PROMPT_PER_DAY) {
-        throw new HttpError(429, REPORT_MESSAGES.rateLimitedPrompt);
+      if (promptWindow.count > limits.reports_per_prompt_per_day) {
+        throw new HttpError(429, rateLimitedPromptMessage(limits.reports_per_prompt_per_day));
       }
 
       return tx.report.create({

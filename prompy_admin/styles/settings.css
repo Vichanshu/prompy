@@ -1,0 +1,10 @@
+/* Settings page */
+.st-area { margin-top: 1.25rem; }
+.st-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.st-item { border: 1px solid var(--line); border-radius: 0.6rem; background: var(--light); padding: 0.9rem 1rem; }
+.st-form { display: flex; gap: 1rem; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.st-text { flex: 1 1 22rem; min-width: 0; }
+.st-label { font-weight: 600; }
+.st-desc, .st-meta { margin: 0.25rem 0 0; }
+.st-controls { display: flex; gap: 0.5rem; align-items: center; }
+.st-input { width: 8rem; }

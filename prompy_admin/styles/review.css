@@ -178,3 +178,528 @@
   margin: 0;
   padding-left: 18px;
 }
+
+/* Formatted review of prompts and examples: the way users see them (issue: admin review formatting) */
+.rv-toggle {
+  display: grid;
+  gap: 8px;
+}
+.rv-toggle-bar {
+  display: inline-flex;
+  justify-self: start;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.rv-toggle-bar button {
+  padding: 4px 12px;
+  border: 0;
+  background: var(--light);
+  color: var(--muted);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.rv-toggle-bar button + button {
+  border-left: 1px solid var(--line);
+}
+.rv-toggle-bar button[aria-pressed="true"] {
+  background: var(--olive);
+  color: var(--light);
+}
+.rv-ph {
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--line);
+  color: var(--blue);
+}
+.rv-example {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--light);
+}
+.rv-example h3 {
+  margin: 0;
+}
+.rv-kind {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--olive);
+  font-weight: 700;
+}
+.rv-input {
+  display: grid;
+  gap: 4px;
+}
+.rv-md {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.rv-muted {
+  color: var(--muted);
+}
+.rv-text,
+.rv-heading {
+  margin: 0;
+  white-space: pre-line;
+}
+.rv-heading {
+  font-weight: 700;
+}
+.rv-h1 {
+  font-size: 1.15rem;
+}
+.rv-h2 {
+  font-size: 1.05rem;
+}
+.rv-md code,
+.rv-code {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.85rem;
+}
+.rv-md code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.rv-code {
+  display: block;
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--line);
+  white-space: pre-wrap;
+}
+.rv-list {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+ul.rv-list:not(.rv-checks) > li,
+ol.rv-list > li,
+.rv-checks > li {
+  display: flex;
+  gap: 8px;
+}
+ul.rv-list:not(.rv-checks) > li::before {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-top: 0.65em;
+  border-radius: 50%;
+  background: var(--olive);
+  content: "";
+}
+ol.rv-list {
+  counter-reset: rv;
+}
+ol.rv-list > li::before {
+  flex: none;
+  min-width: 1.2em;
+  color: var(--olive);
+  font-weight: 700;
+  counter-increment: rv;
+  content: counter(rv) ".";
+}
+.rv-box {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 0.3em;
+  border: 1.5px solid var(--muted);
+  border-radius: 3px;
+}
+.rv-box.is-checked {
+  border-color: var(--blue);
+  background: var(--blue);
+  box-shadow: inset 0 0 0 2px var(--light);
+}
+.rv-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.88rem;
+}
+.rv-table th,
+.rv-table td {
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.rv-code-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.rv-code-bar {
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.rv-code-card pre {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  background: var(--paper);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+.rv-figure {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.rv-link {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.rv-link-bad {
+  border-color: var(--blue);
+}
+.rv-site {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.rv-site-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.rv-site-bar span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.rv-site-bar em {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-style: normal;
+}
+.rv-site-body {
+  display: grid;
+  gap: 8px;
+  padding: 0 12px;
+}
+.rv-site > .rv-md {
+  margin: 0 12px 12px;
+}
+
+/* Review page: header, a main column and a sticky decision column. No inline styles: the CSP blocks them. */
+.admin-main:has(.rp) {
+  padding-top: 24px;
+  padding-bottom: 56px;
+}
+.review.rp {
+  max-width: 92rem;
+  gap: 10px;
+}
+.rp-head {
+  display: grid;
+  gap: 6px;
+}
+.rp-head h1 {
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+.rp-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  justify-content: space-between;
+}
+.rp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rp-chip {
+  padding: 1px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--light);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.rp-chip-strong {
+  border-color: var(--olive);
+  background: var(--olive);
+  color: var(--light);
+  font-weight: 700;
+}
+.rp-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  gap: 16px;
+  align-items: start;
+}
+.rp-main,
+.rp-side,
+.rp-examples {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.rp-side {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.rp-card {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--light);
+}
+.rp-card h2,
+.rp-examples > .rp-card-head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.rp-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rp-examples > .rp-card-head {
+  padding: 4px 2px 0;
+}
+.rp-rows {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.rp-rows > div {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+.rp-rows > div:first-child {
+  border-top: 0;
+}
+.rp-rows dt,
+.rp-facts dt {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.rp-rows dd,
+.rp-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.rp-facts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.rp-facts > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 8px;
+}
+.rp-fold {
+  padding: 0;
+  gap: 0;
+}
+.rp-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rp-fold > summary em {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-style: normal;
+}
+.rp-fold-body {
+  display: grid;
+  gap: 8px;
+  padding: 0 14px 12px;
+}
+.rp-fold-body > h2 {
+  display: none;
+}
+.rp-decisions {
+  display: grid;
+  gap: 6px;
+}
+.rp-choice {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+.rp-choice > summary {
+  padding: 8px 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rp-choice > .form {
+  padding: 4px 12px 12px;
+}
+.rp-choice[open] {
+  border-color: var(--olive);
+}
+.rv-example {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.rv-example + .rv-example {
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.rv-example-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rv-example-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.rv-example-head p {
+  margin: 2px 0 0;
+}
+.rv-kind-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+/* The sample input and the output are two separate boxes, one under the other. */
+.rv-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+/* One border per panel: a header row with its label, then the content with room around it. */
+.rv-panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--light);
+  overflow: hidden;
+}
+.rv-panel .rv-toggle {
+  gap: 0;
+}
+.rv-toggle-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rv-panel .rv-panel-head,
+.rv-panel .rv-toggle-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 42px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.rv-panel .rv-body {
+  padding: 16px 18px;
+  overflow: auto;
+}
+/* A long input or output scrolls inside its own box instead of stretching the page. */
+.rv-in .rv-body {
+  max-height: 15rem;
+}
+.rv-out .rv-body {
+  max-height: 34rem;
+}
+.rv-panel .rv-body:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.rv-panel .rv-md,
+.rv-panel .prompt-text {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.rv-panel .rv-md {
+  gap: 14px;
+  line-height: 1.65;
+}
+.rv-in .rv-md {
+  font-size: 0.92rem;
+}
+.rv-panel .rv-list {
+  gap: 8px;
+}
+.rv-panel .rv-table {
+  margin: 2px 0;
+}
+@media (max-width: 1100px) {
+  .rp-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rp-side {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+@media (max-width: 700px) {
+  .rv-pair,
+  .rp-rows > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

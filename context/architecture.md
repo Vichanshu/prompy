@@ -395,7 +395,7 @@ Admin and moderation tools are a separate website with its own login. It writes
 to the same Neon database through a limited Postgres role (grants listed in
 `prompy/docs/taxonomy-admin.md`) and writes an `audit_log` row with each change.
 This app reads hubs and tags on every request, so admin changes show on the next
-page load. Schema changes come only from this repo. The plan and its security
+page load. Platform settings (issue #136): `platform_setting` holds eight adjustable limits (a NULL value means the built-in default in `lib/settings/definitions.ts`); admins edit them on the admin Settings page through `prompy_admin_setting_set`, and the member app reads them through `lib/server/settings.ts` with a 60-second cache and a fall back to the defaults. Schema changes come only from this repo. The plan and its security
 model are in [admin-website-plan.md](admin-website-plan.md); issues #39 to #58.
 
 **State after issue #40 (scaffold only):** `prompy_admin/` is its own npm
