@@ -199,7 +199,7 @@ export function SiteHeader() {
                 title={accountLabel}
                 onClick={() => setMenu(!menu)}
               >
-                <AccountIdentity avatar={profile?.avatar} label={accountLabel} name={profile?.displayName || user.name} />
+                <AccountIdentity key={profile?.avatar.src} avatar={profile?.avatar} label={accountLabel} name={profile?.displayName || user.name} />
               </button>
               {menu && (
                 <div id={accountMenuId} className="account-panel" role="menu">

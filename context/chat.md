@@ -927,5 +927,15 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   avatar changes, account switches, failed/late responses and 13 widths from
   320px to 1440px. No production data was used; live Cloudinary delivery still
   needs user verification. The temporary browser fixture was removed.
-- PR [#138](https://github.com/Vichanshu/prompy/pull/138) is open under
-  `crazxy2307` and remains unmerged for user verification. Typecheck also passed.
+- PR [#138](https://github.com/Vichanshu/prompy/pull/138) was opened under
+  `crazxy2307` and held unmerged for user verification. Typecheck also passed.
+- The user explicitly approved merging on 2026-12-22. Review fixes reset
+  failed-avatar state when the selected image changes, reject callbacks from
+  previous accounts before they can abort current work, clear identity after a
+  current failed read, and match the response server-session user ID before
+  displaying it. The background-loading fallback description was clarified.
+  All review findings were addressed; none were skipped. Eighteen local browser
+  checks passed, including the four added regression cases.
+- After the review fixes, typecheck, all 407 unit tests, the production build
+  and `git diff --check` passed again on Node 24. No database migration or
+  production data access was needed.

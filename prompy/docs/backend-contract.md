@@ -61,6 +61,7 @@ Profile pages are `/creator/:handle` (case-insensitive) and `/creator/:handle/pr
 
 | Operation | Accepts / returns | Authorization |
 | --- | --- | --- |
+| `GET /api/me/profile` | `{ userId, profile }`; `userId` comes from the server session so clients can reject an identity read for a different cached session | Signed in owner; private, no-store |
 | `PATCH /api/me/profile` | `{ displayName, bio?, handle? }`; handle rules, reserved names and a 30-day cooldown are enforced on the server | Signed in owner |
 | `POST /api/me/avatar` | The image bytes as the body (PNG, JPEG or WebP, 2 MB max, sniffed); uploaded to Cloudinary with server credentials | Signed in owner |
 | `DELETE /api/me/avatar` | Removes the uploaded photo; the stored generated avatar returns | Signed in owner |

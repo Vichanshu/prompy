@@ -141,4 +141,4 @@ owner on 2026-12-21. Branch `reviewer-curation`.
 
 | # | Issue | Status |
 | --- | --- | --- |
-| 137 | Show the signed-in user's profile avatar and username in the header | In review — PR [#138](https://github.com/Vichanshu/prompy/pull/138) on `codex/137-header-profile`; merge requires the user's verification and explicit approval. |
+| 137 | Show the signed-in user's profile avatar and username in the header | User approved PR [#138](https://github.com/Vichanshu/prompy/pull/138) for merge on 2026-12-22; account identity review fixes verified before merge. |
