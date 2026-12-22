@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { authClient } from "@/lib/auth/client";
+import { useAccountProfile } from "@/components/profile/use-account-profile";
 import type { LocalPrompt, PublicationStatus } from "@/lib/domain";
 import {
   isLocalPrompt,
@@ -36,6 +37,8 @@ type DemoContextValue = {
   /** Signed in with a verified email. */
   signedIn: boolean;
   user: AccountUser | null;
+  profile: ReturnType<typeof useAccountProfile>["profile"];
+  refreshProfile: () => Promise<void>;
   prompts: LocalPrompt[];
   signOut: () => Promise<void>;
   savePrompt: (prompt: LocalPrompt) => boolean;
@@ -50,6 +53,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const { data: session, isPending } = authClient.useSession();
   const user = (session?.user as AccountUser | undefined) ?? null;
   const signedIn = Boolean(user?.emailVerified);
+  const { profile, refreshProfile } = useAccountProfile(signedIn && user ? user.id : null);
   const ready = storageReady && !isPending;
   const [prompts, setPrompts] = useState<LocalPrompt[]>([]);
 
@@ -110,6 +114,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       ready,
       signedIn,
       user,
+      profile,
+      refreshProfile,
       prompts,
       signOut,
       savePrompt,
@@ -120,6 +126,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       ready,
       signedIn,
       user,
+      profile,
+      refreshProfile,
       prompts,
       signOut,
       savePrompt,

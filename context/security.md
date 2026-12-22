@@ -502,3 +502,8 @@ change avoids it. Keep doing that in plans.
   accepted, by the import script and a database CHECK; the source link on a card opens with
   `noopener noreferrer nofollow`; collected text is shown as plain text (never as HTML); publishing is
   admin-only and goes through the normal approval, so the audit trail is the same as for any prompt.
+
+- [ ] **Header profile identity** (issue #137). The private profile response names
+      its server-session user ID; the header accepts it only for the current
+      client session. A refresh callback retained by a previous account must
+      not abort current-account requests or publish their responses.
