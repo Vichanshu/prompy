@@ -67,7 +67,7 @@ export type BrowseFilterOptions = {
 };
 
 /** Why a search ran on keywords only. Never names a model or provider. */
-export type SearchFallbackReason = "not_configured" | "disabled" | "unavailable" | "rate_limited";
+export type SearchFallbackReason = "not_configured" | "disabled" | "unavailable" | "rate_limited" | "sign_in";
 
 /** How a search with a query was answered. */
 export type SearchInfo = {

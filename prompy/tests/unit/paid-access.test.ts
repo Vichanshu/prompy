@@ -4,6 +4,7 @@ import { join, relative, sep } from "node:path";
 import { describe, it } from "node:test";
 import {
   canReadPromptText,
+  readLevel,
   canViewListing,
   keepsBuyerAccess,
   type ListingState,
@@ -14,7 +15,7 @@ import { parseDraft } from "@/lib/drafts/validation";
 import { summariseError } from "@/lib/server/log";
 
 type Viewer = "stranger" | "buyer" | "revokedBuyer" | "owner" | "signedOut";
-type Outcome = "hidden" | "locked" | "text";
+type Outcome = "hidden" | "locked" | "text" | "preview";
 
 const base: ListingState = {
   ownerId: "owner",
@@ -35,8 +36,8 @@ function outcome(listing: ListingState & { access: "free" | "paid" }, viewer: Vi
   const entitled = viewer === "buyer";
   const visible = canViewListing(listing, id, true) || (id !== null && keepsBuyerAccess(listing) && entitled);
   if (!visible) return "hidden";
-  const read = canReadPromptText({ access: listing.access, ownerId: listing.ownerId, viewerId: id, hasActiveEntitlement: entitled });
-  return read ? "text" : "locked";
+  const read = readLevel({ access: listing.access, ownerId: listing.ownerId, viewerId: id, hasActiveEntitlement: entitled });
+  return read === "full" ? "text" : read === "preview" ? "preview" : "locked";
 }
 
 const states = {
@@ -51,7 +52,7 @@ const states = {
 
 /** The access matrix from the issue 14 plan. */
 const MATRIX: Record<keyof typeof states, Record<Viewer, Outcome>> = {
-  freeListed: { signedOut: "text", stranger: "text", buyer: "text", revokedBuyer: "text", owner: "text" },
+  freeListed: { signedOut: "preview", stranger: "text", buyer: "text", revokedBuyer: "text", owner: "text" },
   paidListed: { signedOut: "locked", stranger: "locked", buyer: "text", revokedBuyer: "locked", owner: "text" },
   paidUnlisted: { signedOut: "hidden", stranger: "hidden", buyer: "text", revokedBuyer: "hidden", owner: "text" },
   paidTakenDown: { signedOut: "hidden", stranger: "hidden", buyer: "hidden", revokedBuyer: "hidden", owner: "text" },
@@ -126,11 +127,11 @@ describe("server error logging", () => {
 
 describe("prompt page metadata", () => {
   it("uses public fields only and keeps unlisted pages out of indexes", () => {
-    const listed = promptMetadata({ title: "Launch email", summary: "Public summary.", viewer: { isOwner: false, entitled: true, canStar: true, starred: false, canReport: true, hasOpenReport: false } });
-    assert.equal(listed.title, "Launch email · Prompy");
+    const listed = promptMetadata({ title: "Launch email", summary: "Public summary.", slug: "launch-email", type: "prompt", hub: null, viewer: { isOwner: false, entitled: true, canStar: true, starred: false, canReport: true, hasOpenReport: false } });
+    assert.deepEqual(listed.title, { absolute: "Launch email · Prompy" });
     assert.equal(listed.description, "Public summary.");
-    assert.equal(listed.robots, undefined);
-    const unlisted = promptMetadata({ title: "Draft", summary: "", viewer: { isOwner: true, entitled: false, canStar: false, starred: false, canReport: false, hasOpenReport: false } });
+    assert.equal((listed.alternates as { canonical: string }).canonical, "/prompt/launch-email");
+    const unlisted = promptMetadata({ title: "Draft", summary: "", slug: "draft", type: "prompt", hub: null, viewer: { isOwner: true, entitled: false, canStar: false, starred: false, canReport: false, hasOpenReport: false } });
     assert.deepEqual(unlisted.robots, { index: false, follow: false });
   });
 });

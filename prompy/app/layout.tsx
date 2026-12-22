@@ -33,10 +33,17 @@ import "@/styles/library.css";
 import "@/styles/dashboard.css";
 import "@/styles/trending.css";
 import "@/styles/responsive.css";
+import { siteUrl } from "@/lib/seo/site";
 
+// Every page is kept out of search results unless it opts in with pageMetadata()
+// (lib/seo/metadata.ts): a new page is private to search engines until someone decides otherwise.
 export const metadata: Metadata = {
+  metadataBase: siteUrl(process.env),
   title: `Prompy — ${BRAND_SLOGAN}`,
   description: "Discover and share useful prompts for study, work, and life.",
+  applicationName: "Prompy",
+  openGraph: { siteName: "Prompy", type: "website", locale: "en_US" },
+  twitter: { card: "summary_large_image" },
   robots: { index: false, follow: false },
 };
 

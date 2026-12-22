@@ -79,7 +79,9 @@ from a specific conversation, `decisions.md` and `chat.md` give the date.
 
 - The paid-prompt lock is enforced on the server.
 - Private prompts and drafts are authorized on the backend for their owner only.
-- Every route except the landing page (`/`) and `/auth` requires sign-in.
+- Only the pages in `lib/auth/public-pages.ts` are open without sign-in; every other
+  route requires it. Visitors read at most the first half of a free prompt (cut on the
+  server), never a paid one.
 
 ## Database
 

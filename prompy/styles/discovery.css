@@ -436,3 +436,22 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* Questions under the landing page. */
+.faq-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 22px 40px;
+  margin: 0;
+}
+.faq-list dt {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 24px;
+  font-weight: 600;
+}
+.faq-list dd {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+}

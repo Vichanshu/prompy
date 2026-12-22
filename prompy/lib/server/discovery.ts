@@ -218,6 +218,17 @@ export async function getPublicTags(slugs: string[]): Promise<(TagLink & { aiToo
   });
 }
 
+/** Every tag a visible prompt uses, for the sitemap: no menu limit, only the visibility rule. */
+export async function listAllPublicTagSlugs(limit: number): Promise<string[]> {
+  const rows = await db.tag.findMany({
+    where: { revisions: { some: { revision: { publishedFor: { is: visible() } } } } },
+    orderBy: { slug: "asc" },
+    take: limit,
+    select: { slug: true },
+  });
+  return rows.map((row) => row.slug);
+}
+
 export async function getPublicTag(slug: string) {
   const [tag] = await getPublicTags([slug]);
   return tag ?? null;

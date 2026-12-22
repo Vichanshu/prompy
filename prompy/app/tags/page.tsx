@@ -5,8 +5,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { tagHref } from "@/lib/discovery/query";
 import type { TagSummary } from "@/lib/discovery/types";
 import { listPublicTags, MAX_LISTED_TAGS } from "@/lib/server/discovery";
+import { TAGS_SEO } from "@/lib/seo/copy";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = { title: "Tags" };
+export const metadata: Metadata = pageMetadata(TAGS_SEO);
 
 export default async function Tags() {
   await connection(); // counts change as prompts are published

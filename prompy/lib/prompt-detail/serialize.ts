@@ -15,6 +15,7 @@ import { initials } from "@/lib/discovery/query";
 import { authorProfileSelect, avatarView } from "@/lib/profiles/avatar";
 import { authorHref } from "@/lib/profiles/links";
 import type { TagLink } from "@/lib/discovery/types";
+import type { GuestPreview } from "./guest-preview";
 import { resolveOutputKind, safeHttpsUrl, siteInfo, stripCodeFence } from "./output";
 import type { DetailExample, PromptDetail, PromptVersion } from "./types";
 
@@ -92,11 +93,19 @@ export type PromptBodies = {
   variants: ReadonlyMap<string, string>;
 };
 
+/** A guest's clipped opening of each version (see guest-preview.ts), loaded only for a guest decision. */
+export type PromptPreviews = {
+  main: GuestPreview | null;
+  variants: ReadonlyMap<string, GuestPreview | null>;
+};
+
 export type ViewerAccess = {
   isOwner: boolean;
   entitled: boolean;
   /** Result of canReadPromptText. */
   unlocked: boolean;
+  /** A visitor without an account on a free prompt. Defaults to false. */
+  guest?: boolean;
   /** Publicly listed here, so it can be starred. Defaults to false. */
   canStar?: boolean;
   /** The viewer has starred it. Defaults to false. */
@@ -135,11 +144,12 @@ function toExample(
 }
 
 function withText(
-  base: Omit<PromptVersion, "locked" | "text">,
+  base: Omit<PromptVersion, "locked" | "text" | "preview">,
   text: string | null | undefined,
   unlocked: boolean,
+  preview?: GuestPreview | null,
 ): PromptVersion | null {
-  if (!unlocked) return { ...base, locked: true };
+  if (!unlocked) return preview ? { ...base, locked: true, preview } : { ...base, locked: true };
   // An unlocked version without text cannot be shown or copied, so skip it.
   return text ? { ...base, locked: false, text } : null;
 }
@@ -153,6 +163,7 @@ function buildVersions(
   revision: RevisionRow,
   access: ViewerAccess,
   bodies: PromptBodies | null,
+  previews: PromptPreviews | null,
 ): PromptVersion[] {
   const hubSlug = revision.hub?.slug ?? null;
   const examples = revision.examples.map((row) => ({
@@ -173,6 +184,7 @@ function buildVersions(
     },
     bodies?.main,
     unlocked,
+    previews?.main,
   );
 
   const variants = revision.variants.map((variant) => {
@@ -187,6 +199,7 @@ function buildVersions(
       },
       bodies?.variants.get(variant.id),
       unlocked,
+      previews?.variants.get(variant.id),
     );
   });
 
@@ -201,6 +214,7 @@ export function toPromptDetail(
   access: ViewerAccess,
   bodies: PromptBodies | null,
   cloudName?: string,
+  previews: PromptPreviews | null = null,
 ): PromptDetail {
   const profile = listing.owner?.profile;
   const name = profile?.displayName ?? listing.owner?.name ?? "Former Prompy creator";
@@ -211,7 +225,7 @@ export function toPromptDetail(
       .filter((tag) => (tag.kind === "ai_tool") === aiTool)
       .map(({ slug, name }) => ({ slug, name }))
       .sort(byName);
-  const versions = buildVersions(revision, access, bodies);
+  const versions = buildVersions(revision, access, bodies, previews);
   const recommended = versions.find((version) => version.recommended);
   const paid = listing.access === "paid";
 
@@ -253,6 +267,7 @@ export function toPromptDetail(
     },
     lockedPreview: paid ? revision.lockedPreview : null,
     locked: !access.unlocked,
+    guest: access.guest ?? false,
     viewer: {
       isOwner: access.isOwner,
       entitled: access.entitled,

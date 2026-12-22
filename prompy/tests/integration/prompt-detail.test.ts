@@ -18,7 +18,9 @@ const run = randomUUID().slice(0, 8);
 const SECRET = `paid-body-${run}`;
 const VARIANT_SECRET = `paid-variant-body-${run}`;
 const users = { owner: `owner-${run}`, buyer: `buyer-${run}`, visitor: `visitor-${run}` };
-const slugs = { free: `free-${run}`, paid: `paid-${run}`, draft: `draft-${run}` };
+const slugs = { free: `free-${run}`, paid: `paid-${run}`, draft: `draft-${run}`, long: `long-${run}` };
+const TAIL = `last-line-${run}`;
+const LONG_BODY = `${Array.from({ length: 20 }, (_, i) => `Line ${i + 1}: write about {topic_${i}} for {audience} in plain words.`).join("\n")}\n${TAIL}`;
 const promptIds: string[] = [];
 let paidOrderId = "";
 
@@ -98,6 +100,7 @@ before(async () => {
     variant: { model: "GPT-5", body: VARIANT_SECRET },
   });
   await makePrompt({ slug: slugs.draft, access: "free", body: `draft-body-${run}`, publish: false });
+  await makePrompt({ slug: slugs.long, access: "free", body: LONG_BODY, publish: true });
 
   // A verified purchase for the buyer, through the same path the payment webhook takes.
   paidOrderId = (await buyForTest(db, { buyerId: users.buyer, ...paid })).orderId;
@@ -119,6 +122,33 @@ describe("prompt details against the database", () => {
     assert.equal(main?.locked === false && main.text, `free-body-${run}`);
     assert.equal(main?.examples[0]?.kind, "website");
     assert.equal(main?.examples[0]?.visitUrl, "https://example.com/");
+  });
+
+  it("shows a visitor without an account only the first half of a free prompt", async () => {
+    const detail = await getPromptDetail(slugs.long, null);
+    assert.ok(detail);
+    assert.equal(detail.guest, true);
+    assert.equal(detail.locked, true);
+    const [main] = detail.versions;
+    assert.equal(main?.locked, true);
+    assert.equal((main as { text?: string }).text, undefined);
+    const shown = main?.preview?.shown ?? "";
+    assert.ok(shown.startsWith("Line 1:"));
+    assert.ok(shown.length > 0 && shown.length <= LONG_BODY.length / 2);
+    const json = JSON.stringify(detail);
+    assert.ok(!json.includes(TAIL), "the end of the prompt leaked");
+    assert.ok(!json.includes("Line 20:"), "the second half leaked");
+    assert.equal(detail.viewer.canReport, false);
+    // An account reads all of it.
+    const full = await getPromptDetail(slugs.long, users.visitor);
+    assert.equal(full?.guest, false);
+    assert.ok(JSON.stringify(full).includes(TAIL));
+  });
+
+  it("gives a visitor without an account no preview of a paid prompt", async () => {
+    const detail = await getPromptDetail(slugs.paid, null);
+    assert.equal(detail?.guest, false);
+    assert.ok(detail?.versions.every((version) => version.locked && version.preview === undefined));
   });
 
   it("never returns paid prompt text to a viewer without an entitlement", async () => {

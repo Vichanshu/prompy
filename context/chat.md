@@ -892,3 +892,20 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   `copyTarget` rule as the prompt page, which moved to
   `lib/prompt-detail/copy-target.ts`, never sending typed values; and
   "Copied" shows only while the preview still equals the text that was copied.
+
+## 2026-12-22: SEO audit and plan, then the build (issue #19, branch `seo`)
+
+- Audit of prompy.tech: every page `noindex`, everything except the landing page behind
+  sign-in, no robots, sitemap, canonicals, social tags or structured data, generic
+  titles. PR #125 only fixed the basics for `/` and `/privacy`; it is 21 commits behind
+  `main` and conflicts, so the SEO work was rebuilt from `main` on branch `seo`.
+- Owner's decisions: pages open to guests; free prompts show the first half only, cut on
+  the server (not blurred in the browser); the full prompt needs sign-up or sign-in.
+  Goal: rank for prompt hub, skills hub, prompt storage, marketplace and "how do I do
+  X with AI" searches. Honest note given: first place cannot be promised.
+- Built: public page list, server-side half prompt, per-page metadata, robots, sitemap,
+  JSON-LD, `llms.txt`, landing FAQ, keyword-only guest search. Verified on a local
+  production build against the Neon test branch: the hidden half is absent from the
+  HTML and the page data, `/api` answers 401 to a guest, paid prompts stay locked.
+- Not code (owner): Search Console and Bing verification, backlinks, content growth.
+

@@ -1,6 +1,7 @@
 import type { Access, PromptType, PublicationStatus, Visibility } from "@/lib/domain";
 import type { AvatarView } from "@/lib/profiles/avatar";
 import type { TagLink } from "@/lib/discovery/types";
+import type { GuestPreview } from "./guest-preview";
 
 /** How an example's output is presented. Add a kind here and a renderer in components/prompt-detail/outputs. */
 export const OUTPUT_KINDS = ["text", "code", "image", "website"] as const;
@@ -43,11 +44,12 @@ type VersionBase = {
 
 /**
  * One model version of the prompt. A locked version has no text field at all,
- * so locked prompt text cannot be put into this shape by mistake.
+ * so locked prompt text cannot be put into this shape by mistake. A visitor
+ * without an account gets `preview`, the opening half already cut on the server.
  */
 export type PromptVersion =
-  | (VersionBase & { locked: false; text: string })
-  | (VersionBase & { locked: true; text?: never });
+  | (VersionBase & { locked: false; text: string; preview?: never })
+  | (VersionBase & { locked: true; text?: never; preview?: GuestPreview });
 
 export type DetailAuthor = {
   name: string;
@@ -95,8 +97,10 @@ export type PromptDetail = {
   };
   /** Public teaser shown on the lock card. Null for free prompts. */
   lockedPreview: string | null;
-  /** True when the viewer may not read the prompt text. */
+  /** True when the viewer may not read the whole prompt text. */
   locked: boolean;
+  /** True for a visitor without an account on a free prompt: each version carries the opening half. */
+  guest: boolean;
   /**
    * `canStar`: publicly listed, so the star button shows (otherwise a
    * read-only count). `starred`: the viewer starred it.

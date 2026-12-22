@@ -1,6 +1,7 @@
 import { MarkdownView } from "@/components/markdown-view";
 import type { DetailExample, PromptDetail, PromptVersion } from "@/lib/prompt-detail/types";
 import { CopyButton, copyTarget } from "./copy-button";
+import { GuestCopyLink, GuestPrompt } from "./guest-prompt";
 import { LockedPrompt } from "./locked-prompt";
 import { ModelBadge } from "./model-badge";
 import { ModelSelect } from "./model-select";
@@ -29,6 +30,7 @@ export function PromptPanel({
           {many && version && (
             <ModelSelect versions={detail.versions} value={version.key} onChange={onSelect} />
           )}
+          {version?.locked && version.preview && <GuestCopyLink slug={detail.slug} />}
           {version && !version.locked && (
             <CopyButton
               key={version.key}
@@ -44,6 +46,8 @@ export function PromptPanel({
       </div>
       {!version ? (
         <p className="panel-helper">The prompt text for this version is not available.</p>
+      ) : version.locked && version.preview ? (
+        <GuestPrompt slug={detail.slug} preview={version.preview} />
       ) : version.locked ? (
         <LockedPrompt
           slug={detail.slug}
@@ -63,13 +67,6 @@ export function PromptPanel({
         <div className="sample-input">
           <div className="sample-input-head">
             <h3>{example.sampleInputLabel || "Sample input"}</h3>
-            <CopyButton
-              key={example.id}
-              text={example.sampleInput}
-              label="Copy"
-              what="Sample input"
-              compact
-            />
           </div>
           <MarkdownView text={example.sampleInput} className="md-view md-muted" />
         </div>

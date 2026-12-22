@@ -151,8 +151,9 @@ Migrations on `main`:
   stored in the DB.
 - Roles in `user.role`: `user`, `reviewer`, `admin`. `/moderation` is a 404 for
   everyone else. Better Auth's admin endpoints are not served here.
-- `proxy.ts`: only `/` and `/auth*` are public. Other pages redirect to
-  `/auth?next=...`; unverified accounts go to `/auth/verify-email`. Prompy API
+- `proxy.ts`: only the pages in `lib/auth/public-pages.ts` are public (browsing,
+  hubs, tags, creators, trending, prompt pages with a half-shown free prompt, privacy,
+  `/auth*`). Other pages redirect to `/auth?next=...`; unverified accounts go to `/auth/verify-email`. Prompy API
   routes return 401 and re-check the session.
 - Owner APIs under `/api/me/*` use `withAuth`. Paid access is decided in
   `lib/prompt-detail/access.ts`.
@@ -584,3 +585,17 @@ light backing is the `--brand-logo-bg` token in both themes. The header, footer
 and full loader share the mark. Full loaders and layout-matching skeletons
 share `LoadingMessage`; existing status labels, skeletons and reduced-motion
 behavior remain. No schema, dependency, environment or admin-site change.
+
+## SEO (issue #19, 2026-12-22)
+
+- `lib/seo/` holds the pure rules (site address and "production only" indexing,
+  `pageMetadata`, JSON-LD builders, robots, sitemap, `llms.txt`, page copy, landing
+  FAQ); `app/robots.ts`, `app/sitemap.ts`, `app/llms.txt/route.ts` and
+  `app/opengraph-image.tsx` serve them; `lib/server/sitemap-source.ts` reads the public
+  prompts, hubs, tags and creators with the same visibility rule as every public list.
+- Guest preview: `lib/prompt-detail/guest-preview.ts` (the cut), `readPromptPreview`
+  and the `guest` access decision in `lib/server/prompt-access.ts`, `GuestPrompt`
+  component. No schema change, no migration, no new environment variable
+  (`VERCEL_ENV` and `BETTER_AUTH_URL` decide the indexable address).
+- Plan, owner steps and follow-ups: `prompy/docs/seo.md`.
+

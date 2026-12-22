@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { requireSession } from "@/lib/auth/session";
+import { getViewerId } from "@/lib/auth/session";
 import { listHubs } from "@/lib/server/discovery";
 import { serverEnv } from "@/lib/server/env";
 import { withViewerStars } from "@/lib/server/stars";
@@ -20,6 +20,7 @@ import { ChartRow } from "@/components/trending/chart-row";
 import { TrendingFilters } from "@/components/trending/filters";
 import { HotRow } from "@/components/trending/hot-row";
 import { Poster } from "@/components/trending/poster";
+import { pageMetadata } from "@/lib/seo/metadata";
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
@@ -31,15 +32,14 @@ export async function generateMetadata({ searchParams }: { searchParams: Params 
   const query = await searchParams;
   const period = parsePeriod(first(query.period));
   const title = `Trending prompts ${period === "week" ? "this week" : "this month"}`;
-  return {
-    metadataBase: serverEnv.authUrl ? new URL(serverEnv.authUrl) : undefined,
-    title,
+  // One address per period: a hub or page of the same chart points at it, and stays out of results.
+  const narrowed = Boolean(first(query.hub)) || parsePage(first(query.page)) > 1;
+  return pageMetadata({
+    title: `${title}: most starred AI prompts | Prompy`,
     description: DESCRIPTION,
-    // One address per period: a hub or page of the same chart points at it.
-    alternates: { canonical: trendingHref({ period }) },
-    openGraph: { type: "website", siteName: "Prompy", title, description: DESCRIPTION, url: trendingHref({ period }) },
-    twitter: { card: "summary", title, description: DESCRIPTION },
-  };
+    path: trendingHref({ period }),
+    noindex: narrowed,
+  });
 }
 
 const TAGLINES = {
@@ -51,7 +51,7 @@ export default async function TrendingPage({ searchParams }: { searchParams: Par
   const query = await searchParams;
   const period = parsePeriod(first(query.period));
   const page = parsePage(first(query.page));
-  const session = await requireSession(trendingHref({ period, hub: first(query.hub), page }));
+  const viewerId = await getViewerId();
 
   const hubs = await listHubs();
   const requestedHub = first(query.hub);
@@ -66,7 +66,7 @@ export default async function TrendingPage({ searchParams }: { searchParams: Par
   // One lookup tells which of these the signed-in person has starred.
   const starred = await withViewerStars(
     [...chart.entries.map((entry) => entry.card), ...hot.map((entry) => entry.card)],
-    session.user.id,
+    viewerId,
   );
   const withStar = new Map(starred.map((card) => [card.id, card]));
   const entries: TrendingEntry[] = chart.entries.map((entry) => ({ ...entry, card: withStar.get(entry.card.id) ?? entry.card }));

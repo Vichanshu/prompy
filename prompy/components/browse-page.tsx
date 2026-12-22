@@ -19,7 +19,8 @@ import {
   samplesShown,
 } from "@/lib/server/discovery";
 import type { BrowsePageData } from "@/lib/discovery/types";
-import { requireSession } from "@/lib/auth/session";
+import { getViewerId } from "@/lib/auth/session";
+import { guestSearchKey } from "@/lib/server/search/guest-key";
 import { findPrompts } from "@/lib/server/browse";
 import { withViewerStars } from "@/lib/server/stars";
 import { SearchRateLimitError } from "@/lib/server/search/hybrid";
@@ -106,7 +107,7 @@ export async function BrowsePage({
       ...(fixedTag ? { tags: cleanTags([fixedTag.slug, ...(chosen.tags ?? [])]) } : {}),
     },
   };
-  const session = await requireSession(basePath);
+  const viewerId = await getViewerId();
   const [hubs, options, chosenTags, hubTags] = await Promise.all([
     listHubs(),
     listFilterOptions(),
@@ -192,7 +193,7 @@ export async function BrowsePage({
         <Suspense key={resultsKey} fallback={<ResultsSkeleton />}>
           <BrowseResults
             query={query}
-            userId={session.user.id}
+            viewerId={viewerId}
             basePath={basePath}
             chosen={chosen}
             names={{ hubs, tags: chosenTags, aiTools: options.aiTools }}
@@ -213,7 +214,7 @@ export async function BrowsePage({
  */
 async function BrowseResults({
   query,
-  userId,
+  viewerId,
   basePath,
   chosen,
   names,
@@ -222,7 +223,7 @@ async function BrowseResults({
   place,
 }: {
   query: BrowseQuery;
-  userId: string;
+  viewerId: string | null;
   basePath: string;
   chosen: BrowseFilters;
   names: ActiveFilterNames;
@@ -231,7 +232,9 @@ async function BrowseResults({
   place: ResultsInfo["place"];
 }) {
   const sort = query.sort;
-  const found = await findPrompts(query, { userId }).catch((error: unknown) => {
+  // A visitor without an account searches by keywords only, with their own anonymous rate limit.
+  const viewer = viewerId ? { userId: viewerId } : query.filters.q ? { guestKey: await guestSearchKey() } : { guestKey: "none" };
+  const found = await findPrompts(query, viewer).catch((error: unknown) => {
     if (error instanceof SearchRateLimitError) return null;
     throw error;
   });
@@ -239,7 +242,7 @@ async function BrowseResults({
   // column shows only the wait message, never a count or "no results".
   const rateLimited = found === null;
   const page: BrowsePageData = found
-    ? { ...found, prompts: await withViewerStars(found.prompts, userId) }
+    ? { ...found, prompts: await withViewerStars(found.prompts, viewerId) }
     : { prompts: [], total: 0, nextCursor: null, prevCursor: null, hasPrevious: false };
   const used = Object.keys(chosen);
   return (

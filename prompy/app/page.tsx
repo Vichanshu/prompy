@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import TerrainContour from "@/components/ui/terrain-contour";
 import { HowItWorksStory } from "@/components/home/how-it-works-story";
 import Link from "next/link";
@@ -15,6 +16,13 @@ import { PromptCard } from "@/components/prompt-card";
 import { HubCard } from "@/components/hub-card";
 import { CreatorCard } from "@/components/profile/creator-card";
 import { listCreators, type CreatorSummary } from "@/lib/server/public-profiles";
+import { HomeFaq } from "@/components/home/home-faq";
+import { JsonLdScript } from "@/components/seo/json-ld";
+import { HOME_SEO } from "@/lib/seo/copy";
+import { organizationLd, websiteLd } from "@/lib/seo/json-ld";
+import { pageMetadata } from "@/lib/seo/metadata";
+
+export const metadata: Metadata = pageMetadata(HOME_SEO);
 
 /** Database data for the landing page, which must still render if the database is down. */
 async function loadHomeData(): Promise<{
@@ -46,6 +54,7 @@ export default async function Home() {
   const hubSlugs = hubs.map((hub) => hub.slug);
   return (
     <main>
+      <JsonLdScript data={[organizationLd(process.env), websiteLd(process.env, HOME_SEO.description)]} />
       <TerrainContour hubSlugs={hubSlugs} />
       <HowItWorksStory />
       <section className="section site-shell">
@@ -141,6 +150,7 @@ export default async function Home() {
           </div>
         </section>
       )}
+      <HomeFaq />
     </main>
   );
 }

@@ -66,18 +66,32 @@ export function keepsBuyerAccess(listing: ListingState & { access: Access }): bo
   );
 }
 
+/** What a viewer may read of a prompt's text. */
+export type ReadLevel = "full" | "preview" | "none";
+
 /**
- * Free prompts are readable by anyone who can see the listing. Paid prompt
+ * Free prompts are read in full by anyone with an account, and in part (the
+ * opening half, see guest-preview.ts) by a visitor without one. Paid prompt
  * text needs the owner or an active entitlement (a verified paid order),
  * checked on every request. A star, a price or a client flag never unlocks it.
  */
+export function readLevel(input: {
+  access: Access;
+  ownerId: string | null;
+  viewerId: string | null;
+  hasActiveEntitlement: boolean;
+}): ReadLevel {
+  if (isOwner(input.ownerId, input.viewerId)) return "full";
+  if (input.access === "free") return input.viewerId === null ? "preview" : "full";
+  return input.viewerId !== null && input.hasActiveEntitlement ? "full" : "none";
+}
+
+/** True only for the whole text. A guest's preview is not "can read". */
 export function canReadPromptText(input: {
   access: Access;
   ownerId: string | null;
   viewerId: string | null;
   hasActiveEntitlement: boolean;
 }): boolean {
-  if (input.access === "free") return true;
-  if (isOwner(input.ownerId, input.viewerId)) return true;
-  return input.viewerId !== null && input.hasActiveEntitlement;
+  return readLevel(input) === "full";
 }

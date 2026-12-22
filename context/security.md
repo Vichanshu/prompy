@@ -37,9 +37,16 @@ new work can avoid them up front.
       tabs to anyone else; a "preview as visitor" switch may only remove powers.
 - [ ] **Never trust the client** for owner id, creator id, status, price,
       visibility or entitlement. Take the owner from the session.
-- [ ] **Sign-in gate.** `proxy.ts` allows only `/`, `/auth*`, Better Auth's
-      `/api/auth/*`, static files (and, on PR #29, the public avatar route).
-      Prompy API routes return 401 and re-check the session themselves.
+- [ ] **Sign-in gate.** `proxy.ts` allows only the pages in
+      `lib/auth/public-pages.ts` (deny by default: browsing, hubs, tags, creators,
+      prompt pages, privacy, `/auth*`), Better Auth's `/api/auth/*`, static files and
+      the avatar route. Prompy API routes return 401 and re-check the session themselves.
+- [ ] **Guest preview is cut on the server.** A visitor without an account (or with an
+      unverified email) gets at most the first half of a **free** prompt, through
+      `readPromptPreview` in `lib/server/prompt-access.ts` only; the rest is never read
+      into the page, page data, metadata, JSON-LD or sitemap. Never blur real text with
+      CSS. Paid prompts give a guest no text at all. Structured data and metadata use
+      public listing fields only.
 - [ ] **API wrapper.** Write routes use `withAuth` (`lib/server/api.ts`): verified
       session, trusted origin, permission check, `private, no-store`.
 - [ ] **Cards carry example output only, never the prompt.** Cards show an output image today (main's `output-image.ts`); the text preview from #13 is left out for now. If a text preview returns, it comes from the first saved text example (public by design, also for paid prompts), clipped on the server, and is rendered as elements from a markdown subset, never as HTML. The card select still never reads the revision body (a unit test checks it).

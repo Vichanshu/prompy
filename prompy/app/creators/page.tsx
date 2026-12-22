@@ -3,8 +3,12 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { CreatorCard } from "@/components/profile/creator-card";
 import { CREATORS_MAX_PAGE, listCreators } from "@/lib/server/public-profiles";
+import { CREATORS_SEO } from "@/lib/seo/copy";
+import { listingMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = { title: "Creators" };
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
+  return listingMetadata(CREATORS_SEO, await searchParams);
+}
 export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };

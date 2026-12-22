@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { CollectionList, CollectionTabs } from "@/components/profile/collection-view";
-import { getSession } from "@/lib/auth/session";
+import { getViewerId } from "@/lib/auth/session";
 import { OwnerBanner } from "@/components/profile/owner-banner";
 import { creatorHref, previewHref, profileView } from "@/lib/profiles/links";
 import { KIND_LABEL, parseKind, parseTab, tabsFor, TAB_LABEL } from "@/lib/profiles/tabs";
@@ -31,8 +31,8 @@ export default async function CollectionPage({ params, searchParams }: Props) {
   const tab = parseTab(query.tab);
   if (!kind || !tab) notFound();
 
-  const session = await getSession();
-  const viewerId = session?.user.id ?? null;
+  // An unverified account counts as a guest, so it cannot open owner-only tabs.
+  const viewerId = await getViewerId();
   const profile = await getPublicProfile(handle, viewerId);
   if (!profile) notFound();
 

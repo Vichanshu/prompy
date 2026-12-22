@@ -16,7 +16,8 @@ export default async function Page({
 }) {
   const { next: raw } = await searchParams;
   const next = typeof raw === "string" ? raw : undefined;
-  if (await getSession()) redirect(safeRedirect(next));
+  const session = await getSession();
+  if (session) redirect(session.user.emailVerified ? safeRedirect(next) : `/auth/verify-email?next=${encodeURIComponent(safeRedirect(next))}`);
   return (
     <AuthShell>
       {!authFeatures().email && (
