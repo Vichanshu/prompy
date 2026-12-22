@@ -788,3 +788,45 @@
 .pay-error[hidden] {
   display: none;
 }
+
+/* A visitor without an account: the first half of a free prompt, then blurred bars. */
+.guest-prompt {
+  display: grid;
+  gap: 14px;
+}
+.guest-shown {
+  margin: 0;
+}
+.guest-hidden {
+  display: grid;
+  gap: 12px;
+  padding: 4px 2px;
+  pointer-events: none;
+  user-select: none;
+}
+.guest-bar {
+  display: block;
+  height: 11px;
+  border-radius: 6px;
+  background: var(--line);
+  filter: blur(3px);
+}
+.guest-bar:nth-child(3n + 1) {
+  width: 100%;
+}
+.guest-bar:nth-child(3n + 2) {
+  width: 88%;
+}
+.guest-bar:nth-child(3n) {
+  width: 64%;
+}
+.guest-card {
+  width: 100%;
+  justify-self: stretch;
+}
+.guest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}

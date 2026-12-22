@@ -1,6 +1,7 @@
 import { MarkdownView } from "@/components/markdown-view";
 import type { DetailExample, PromptDetail, PromptVersion } from "@/lib/prompt-detail/types";
 import { CopyButton, copyTarget } from "./copy-button";
+import { GuestPrompt } from "./guest-prompt";
 import { LockedPrompt } from "./locked-prompt";
 import { ModelBadge } from "./model-badge";
 import { ModelSelect } from "./model-select";
@@ -44,6 +45,8 @@ export function PromptPanel({
       </div>
       {!version ? (
         <p className="panel-helper">The prompt text for this version is not available.</p>
+      ) : version.locked && version.preview ? (
+        <GuestPrompt slug={detail.slug} preview={version.preview} />
       ) : version.locked ? (
         <LockedPrompt
           slug={detail.slug}

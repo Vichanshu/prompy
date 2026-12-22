@@ -108,8 +108,9 @@ describe("colour tokens", () => {
   });
 
   it("are not bypassed by hard-coded colours in components", () => {
-    // The Google sign-in logo keeps its brand colours.
-    const allowed = new Set(["components/auth/auth-form.tsx"]);
+    // The Google sign-in logo keeps its brand colours. The share picture is drawn
+    // on the server as an image, where stylesheet tokens do not exist.
+    const allowed = new Set(["components/auth/auth-form.tsx", "app/opengraph-image.tsx"]);
     const walk = (dir: string): string[] =>
       readdirSync(`${root}${dir}`, { withFileTypes: true }).flatMap((entry) =>
         entry.isDirectory() ? walk(`${dir}/${entry.name}`) : entry.name.endsWith(".tsx") ? [`${dir}/${entry.name}`] : [],

@@ -9,6 +9,8 @@ import { profileView } from "@/lib/profiles/links";
 import { getPublicProfile, listTopPerforming } from "@/lib/server/public-profiles";
 import { listsWithViewerStars } from "@/lib/server/stars";
 import { TrackView } from "@/components/analytics/track-page";
+import { clip } from "@/lib/prompt-detail/metadata";
+import { pageMetadata } from "@/lib/seo/metadata";
 
 // Per viewer (follow state, owner actions): never cached across people.
 export const dynamic = "force-dynamic";
@@ -22,7 +24,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { handle } = await params;
   const session = await getSession();
   const profile = await getPublicProfile(handle, session?.user.id ?? null);
-  return { title: profile ? `${profile.displayName} (@${profile.handle})` : "Profile not found" };
+  if (!profile) return { title: "Profile not found", robots: { index: false, follow: false } };
+  return pageMetadata({
+    title: `${profile.displayName} (@${profile.handle}) · prompts on Prompy`,
+    description: clip(profile.bio || `Prompts and skills by ${profile.displayName} on Prompy, with example output for each.`, 155),
+    path: `/creator/${profile.handle}`,
+  });
 }
 
 export default async function CreatorPage({ params, searchParams }: Props) {

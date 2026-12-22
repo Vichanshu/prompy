@@ -12,6 +12,16 @@ export const getSession = cache(
     auth.api.getSession({ headers: await headers() }),
 );
 
+/**
+ * The signed-in person's id on a page that guests may also open, or null for a
+ * guest. An account whose email is not verified yet counts as a guest, so it
+ * cannot read what a guest cannot.
+ */
+export async function getViewerId(): Promise<string | null> {
+  const session = await getSession();
+  return session?.user.emailVerified ? session.user.id : null;
+}
+
 /** Page guard: sends guests to sign in and back to `returnTo` afterwards. */
 export async function requireSession(returnTo: string): Promise<AuthSession> {
   const session = await getSession();

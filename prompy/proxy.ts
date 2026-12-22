@@ -1,23 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth/server";
+import { isPublicPage } from "@/lib/auth/public-pages";
 import { safeRedirect, signInHref } from "@/lib/auth/redirect";
 
 /**
- * Site-wide sign-in gate. Only the landing page, the /auth pages (sign in,
- * register, password reset, email verification) and generated avatar images
- * are public. Every other page
- * needs a signed-in account with a verified email: guests are redirected to
- * /auth and sent back afterwards. Prompy's API routes answer 401 instead of
+ * Site-wide sign-in gate. Only the pages in lib/auth/public-pages.ts are open
+ * to guests (the landing page, browsing, hubs, tags, creators, prompt pages
+ * with a half-shown prompt, the /auth pages and generated avatars). Every
+ * other page needs a signed-in account with a verified email: guests are
+ * redirected to /auth and sent back afterwards. Prompy's API routes answer 401 instead of
  * redirecting, and also check the session themselves (lib/server/api.ts).
  */
-const isPublicPage = (pathname: string) =>
-  pathname === "/" ||
-  pathname === "/auth" ||
-  // What is collected about visitors, which they must be able to read without an account.
-  pathname === "/privacy" ||
-  pathname.startsWith("/auth/") ||
-  // Generated avatars: pictures drawn from a random seed, no user data, cached for a year.
-  pathname.startsWith("/avatars/voxel/");
 
 /**
  * Called by Vercel Cron, not by people. The route itself checks CRON_SECRET

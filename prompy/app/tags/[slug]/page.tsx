@@ -5,6 +5,9 @@ import { BrowsePage } from "@/components/browse-page";
 import { isSlug, parseBrowseParams, tagHref, tagTitle } from "@/lib/discovery/query";
 import { getPublicTag } from "@/lib/server/discovery";
 import { TrackView } from "@/components/analytics/track-page";
+import { listingMetadata } from "@/lib/seo/metadata";
+import { JsonLdScript } from "@/components/seo/json-ld";
+import { breadcrumbLd } from "@/lib/seo/json-ld";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -14,9 +17,20 @@ type Params = { params: Promise<{ slug: string }> };
  */
 const findTag = cache(async (slug: string) => (isSlug(slug) ? getPublicTag(slug) : null));
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: Params & { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
   const tag = await findTag((await params).slug);
-  return { title: tag ? tagTitle(tag) : "Tag not found" };
+  if (!tag) return { title: "Tag not found", robots: { index: false, follow: false } };
+  return listingMetadata(
+    {
+      title: `${tagTitle(tag)} | Prompy`,
+      description: `Free AI prompts ${tag.aiTool ? "that work with" : "tagged"} ${tag.name}. Browse examples and pick one that fits your task.`,
+      path: `/tags/${tag.slug}`,
+    },
+    await searchParams,
+  );
 }
 
 export default async function TagPage({
@@ -29,6 +43,12 @@ export default async function TagPage({
   if (!tag) notFound();
   return (
     <>
+      <JsonLdScript
+        data={breadcrumbLd(process.env, [
+          { name: "Tags", path: "/tags" },
+          { name: tag.name, path: tagHref(tag.slug) },
+        ])}
+      />
       <TrackView />
       <BrowsePage
         basePath={tagHref(tag.slug)}

@@ -27,7 +27,13 @@ import { addToWindow } from "../rate-limit";
  * search is not set up, switched off, failing, or rate limited.
  */
 
-export type SearchViewer = { userId: string };
+/**
+ * Who is searching. A visitor without an account has no id: `guestKey` is an
+ * anonymous key for the rate limit, and their search is by keywords only.
+ */
+export type SearchViewer = { userId: string; guestKey?: never } | { userId?: never; guestKey: string };
+
+const viewerKey = (viewer: SearchViewer) => viewer.userId ?? viewer.guestKey;
 
 type OrderedResult = { id: string; publishedAt: Date; starCount: number };
 
@@ -42,9 +48,11 @@ async function semanticVector(
   q: string,
   viewer: SearchViewer,
 ): Promise<{ vector: number[]; model: Parameters<typeof semanticCandidates>[1] } | { reason: SearchFallbackReason }> {
+  // Meaning-based search spends the free embedding budget: accounts only.
+  if (viewer.guestKey !== undefined) return { reason: "sign_in" };
   const availability = semanticAvailability();
   if (availability !== "ready") return { reason: availability };
-  const used = await addToWindow(`search:semantic:${viewer.userId}`, 60);
+  const used = await addToWindow(`search:semantic:${viewerKey(viewer)}`, 60);
   if (used > SEMANTIC_SEARCHES_PER_MINUTE) return { reason: "rate_limited" };
   const result = await embedSearchQuery(q);
   return result ? { vector: result.vector, model: result.model } : { reason: "unavailable" };
@@ -70,7 +78,7 @@ export async function searchPublicPrompts(
   if (!q) throw new Error("searchPublicPrompts needs a query");
   const pageSize = options.pageSize ?? PAGE_SIZE;
 
-  if ((await addToWindow(`search:all:${viewer.userId}`, 60)) > SEARCHES_PER_MINUTE) {
+  if ((await addToWindow(`search:all:${viewerKey(viewer)}`, 60)) > SEARCHES_PER_MINUTE) {
     throw new SearchRateLimitError();
   }
 

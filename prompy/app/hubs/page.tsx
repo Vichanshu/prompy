@@ -2,6 +2,11 @@ import { HubCard } from "@/components/hub-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { connection } from "next/server";
 import { listHubs } from "@/lib/server/discovery";
+import type { Metadata } from "next";
+import { HUBS_SEO } from "@/lib/seo/copy";
+import { pageMetadata } from "@/lib/seo/metadata";
+
+export const metadata: Metadata = pageMetadata(HUBS_SEO);
 
 export default async function Hubs() {
   await connection(); // counts change as prompts are published

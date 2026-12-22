@@ -1,13 +1,14 @@
 import "server-only";
 import { db } from "@/lib/db";
 import {
-  canReadPromptText,
   isOwner,
   isPubliclyListed,
   keepsBuyerAccess,
+  readLevel,
   type ListingState,
 } from "@/lib/prompt-detail/access";
-import type { PromptBodies } from "@/lib/prompt-detail/serialize";
+import { guestPreview, type GuestPreview } from "@/lib/prompt-detail/guest-preview";
+import type { PromptBodies, PromptPreviews } from "@/lib/prompt-detail/serialize";
 import type { Access } from "@/lib/domain";
 import { serverEnv } from "./env";
 
@@ -29,7 +30,7 @@ import { serverEnv } from "./env";
  * (issue 41), which the admin website calls with its own database role.
  */
 
-export type ReadReason = "free" | "owner" | "entitled" | "locked";
+export type ReadReason = "free" | "owner" | "entitled" | "locked" | "guest";
 
 declare const unlockedBrand: unique symbol;
 
@@ -52,7 +53,13 @@ export type UnlockedDecision = DecisionBase & {
 /** The viewer sees the public listing only (a paid prompt they do not own or hold). */
 export type LockedDecision = DecisionBase & { reason: "locked" };
 
-export type AccessDecision = UnlockedDecision | LockedDecision;
+/**
+ * A visitor without an account on a free prompt: may read the opening half,
+ * through readPromptPreview only. Everything else is as for a locked prompt.
+ */
+export type GuestDecision = DecisionBase & { reason: "guest" };
+
+export type AccessDecision = UnlockedDecision | LockedDecision | GuestDecision;
 
 export type AccessListing = ListingState & { id: string; access: Access };
 
@@ -91,8 +98,9 @@ async function visibleRevisionId(listing: AccessListing, listed: boolean): Promi
 }
 
 function decision(base: DecisionBase, access: Access, ownerId: string | null, viewerId: string | null): AccessDecision {
-  const unlocked = canReadPromptText({ access, ownerId, viewerId, hasActiveEntitlement: base.entitled });
-  if (!unlocked) return { ...base, reason: "locked" };
+  const level = readLevel({ access, ownerId, viewerId, hasActiveEntitlement: base.entitled });
+  if (level === "none") return { ...base, reason: "locked" };
+  if (level === "preview") return { ...base, reason: "guest" };
   const reason = access === "free" ? "free" : base.isOwner ? "owner" : "entitled";
   return { ...base, reason } as UnlockedDecision;
 }
@@ -139,7 +147,10 @@ export async function decidePromptAccess(
   return null;
 }
 
-export const isUnlocked = (access: AccessDecision): access is UnlockedDecision => access.reason !== "locked";
+export const isUnlocked = (access: AccessDecision): access is UnlockedDecision =>
+  access.reason !== "locked" && access.reason !== "guest";
+
+export const isGuest = (access: AccessDecision): access is GuestDecision => access.reason === "guest";
 
 /**
  * Prompt text for the decided revision and the given variants of it. Takes
@@ -159,5 +170,27 @@ export async function readPromptText(access: UnlockedDecision, variantIds: reado
   return {
     main: main?.body ?? null,
     variants: new Map(variants.map((row) => [row.variantId, row.body])),
+  };
+}
+
+/**
+ * The opening half of a free prompt for a visitor without an account. The cut
+ * is made here, on the server, so the rest of the text never leaves it. Takes
+ * only a guest decision, which only decidePromptAccess can create.
+ */
+export async function readPromptPreview(access: GuestDecision, variantIds: readonly string[]): Promise<PromptPreviews> {
+  const [main, variants] = await Promise.all([
+    db.promptRevisionBody.findUnique({ where: { revisionId: access.revisionId }, select: { body: true } }),
+    variantIds.length
+      ? db.promptVariantBody.findMany({
+          where: { variantId: { in: [...variantIds] }, variant: { revisionId: access.revisionId } },
+          select: { variantId: true, body: true },
+        })
+      : Promise.resolve([]),
+  ]);
+  const clip = (body: string | undefined | null): GuestPreview | null => (body ? guestPreview(body) : null);
+  return {
+    main: clip(main?.body),
+    variants: new Map(variants.map((row) => [row.variantId, clip(row.body)] as const)),
   };
 }

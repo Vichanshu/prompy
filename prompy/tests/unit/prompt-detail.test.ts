@@ -129,10 +129,12 @@ describe("prompt detail access rules", () => {
     assert.equal(canReadPromptText({ ...paid, viewerId: "buyer", hasActiveEntitlement: true }), true);
     assert.equal(canReadPromptText({ ...paid, viewerId: "visitor", hasActiveEntitlement: false }), false);
     assert.equal(canReadPromptText({ ...paid, viewerId: null, hasActiveEntitlement: true }), false);
+    // A visitor without an account gets a preview of a free prompt, never the whole text.
     assert.equal(
       canReadPromptText({ access: "free", ownerId: "owner", viewerId: null, hasActiveEntitlement: false }),
-      true,
+      false,
     );
+    assert.equal(canReadPromptText({ access: "free", ownerId: "owner", viewerId: "visitor", hasActiveEntitlement: false }), true);
   });
 });
 

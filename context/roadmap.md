@@ -40,7 +40,7 @@ against GitHub on 2026-12-13, after PRs #29, #30 and #31 merged.
 | 16 | Implement admin dashboard and moderation | Full stack | Not started here; planned as a separate website |
 | 17 | Implement prompt reporting system | Full stack | In review (`POST /api/me/reports`, `report_guard` migration `20261217030000_report_rules`, real report form; staff moderation queue is in #53) |
 | 18 | Implement reviewed and tested prompt labels | Full stack | Not started |
-| 19 | Implement SEO and social sharing | Frontend, SEO | Not started |
+| 19 | Implement SEO and social sharing | Frontend, SEO | In review on branch `seo` (replaces the SEO part of PR #125): guests can browse, free prompts show their first half, robots, sitemap, canonicals, Open Graph, structured data, `llms.txt`, landing FAQ. Owner steps (Search Console, backlinks) and speed work are in `prompy/docs/seo.md` |
 | 85 | Wallet: ledger and balances | Payments, Backend | PR 94 open (branch `wallet-ledger`; migration `20261219000000_wallet_ledger` applied to the main Neon branch with the owner's approval) |
 | 86 | Wallet: top-up through the gateway | Payments | PR 95 open (branch `wallet-topup`; migration `20261219010000_wallet_topup` applied to the main Neon branch with the owner's approval) |
 | 87 | Wallet: buy paid prompts with the balance | Payments | PR open (branch `wallet-purchase`, no migration) |

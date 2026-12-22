@@ -11,6 +11,8 @@ export function searchModeText(search: SearchInfo): string {
       return "Keyword search only: meaning-based search is not set up on this site";
     case "disabled":
       return "Keyword search only: meaning-based search is switched off for now";
+    case "sign_in":
+      return "Keyword search only: sign in to also search by meaning";
     case "rate_limited":
       return "Keyword search only for a minute: you have searched a lot in a short time";
     default:

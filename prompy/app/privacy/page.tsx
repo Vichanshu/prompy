@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { PRIVACY_SEO } from "@/lib/seo/copy";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { connection } from "next/server";
 import { collectionOn } from "@/lib/server/analytics/settings";
 
-export const metadata: Metadata = { title: "Privacy — Prompy" };
+export const metadata: Metadata = pageMetadata(PRIVACY_SEO);
 
 /** What visit counting collects (issue #108). Keep in step with docs/analytics.md: this is the public promise. */
 export default async function PrivacyPage() {

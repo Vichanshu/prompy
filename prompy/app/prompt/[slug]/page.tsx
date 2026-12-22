@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { getSession } from "@/lib/auth/session";
-import { promptMetadata } from "@/lib/prompt-detail/metadata";
+import { getViewerId } from "@/lib/auth/session";
+import { promptJsonLd, promptMetadata } from "@/lib/prompt-detail/metadata";
 import { getPromptDetail } from "@/lib/server/prompt-detail";
 import { TrackView } from "@/components/analytics/track-page";
+import { JsonLdScript } from "@/components/seo/json-ld";
 import { PromptDetailView } from "@/components/prompt-detail/prompt-detail-view";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -15,8 +16,8 @@ type Props = { params: Promise<{ slug: string }> };
  */
 async function load(slug: string) {
   await connection();
-  const session = await getSession();
-  return getPromptDetail(slug, session?.user.id ?? null);
+  // An unverified account reads as a guest, so it cannot see more than one.
+  return getPromptDetail(slug, await getViewerId());
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -30,6 +31,7 @@ export default async function PromptPage({ params }: Props) {
   const listed = detail.status === "published" && detail.visibility === "public";
   return (
     <>
+      {listed && <JsonLdScript data={promptJsonLd(detail)} />}
       <TrackView promptId={listed ? detail.id : undefined} />
       <PromptDetailView detail={detail} />
     </>
