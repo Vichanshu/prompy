@@ -37,3 +37,8 @@ export function demoOutputImage(promptId: string): string {
 export function cardOutputImage(promptId: string, outputImageUrl: string | null | undefined): string {
   return safeHttpsUrl(outputImageUrl) ?? demoOutputImage(promptId);
 }
+
+/** A quoted CSS URL, including paths with parentheses, quotes or backslashes. */
+export function cssImageUrl(url: string): string {
+  return `url("${url.replace(/[\\"\n\r\f]/g, (char) => `\\${char.charCodeAt(0).toString(16)} `)}")`;
+}

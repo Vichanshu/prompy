@@ -26,3 +26,9 @@ it("never renders unsafe unsaved links or images, and keeps the empty state", ()
   assert.equal(example.imageUrl, null);
   assert.equal(example.kind, "text");
 });
+
+it("strips code fences exactly as the public code renderer does", () => {
+  const fields = { ...EMPTY_DRAFT, exampleOutput: "```js\nconst answer = 42;\n```" };
+  assert.equal(draftExample(fields, null)?.output, "const answer = 42;");
+  assert.equal(draftExample({ ...fields, exampleKind: "text" }, null)?.output, fields.exampleOutput);
+});

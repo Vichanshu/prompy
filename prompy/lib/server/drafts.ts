@@ -73,8 +73,8 @@ export async function createDraft(
           select: { id: true, revisions: { select: { id: true } } },
         });
         if (values.access === "paid") await requirePaidEligibility(ownerId, tx, settings);
-        await applyValues(tx, prompt.id, prompt.revisions[0]!.id, values);
-        return readOwned(tx, ownerId, prompt.id);
+        const exampleId = await applyValues(tx, prompt.id, prompt.revisions[0]!.id, values);
+        return readOwned(tx, ownerId, prompt.id, exampleId);
       // Requests for one owner queue on the lock above, so the time limit
       // covers the wait as well as the work (Prisma's default is 5 seconds).
       }, { timeout: CREATE_TIMEOUT_MS });
@@ -101,8 +101,8 @@ export async function updateDraft(
     }
     // Asked only when the price is first set: a draft already marked paid keeps saving, and submission checks it.
     if (values.access === "paid" && target.access !== "paid" && !target.livePaid) await requirePaidEligibility(ownerId, tx, settings);
-    await applyValues(tx, target.promptId, target.revisionId, values, target.isUpdate);
-    return readOwned(tx, ownerId, promptId);
+    const exampleId = await applyValues(tx, target.promptId, target.revisionId, values, target.isUpdate);
+    return readOwned(tx, ownerId, promptId, exampleId);
   });
 }
 
@@ -262,15 +262,20 @@ async function applyValues(tx: Tx, promptId: string, revisionId: string, values:
     await tx.promptRevisionBody.deleteMany({ where: { revisionId } });
   }
 
-  // The editor controls only the main example (the first one not tied to a
-  // model-specific version). Other examples and unedited metadata are kept.
+  // Select the editor's example within this revision. Legacy clients select the
+  // first main example; an explicit identity never retargets a surviving row.
   const main = await tx.example.findFirst({
-    where: { revisionId, variantId: null },
+    where: { revisionId, variantId: null, ...(values.exampleId !== undefined ? { id: values.exampleId || "00000000-0000-0000-0000-000000000000" } : {}) },
     orderBy: { position: "asc" },
-    select: { id: true, outputImageUrl: true, outputUrl: true },
+    select: { id: true, outputImageUrl: true, outputUrl: true, outputKind: true },
   });
   const imageUrl = values.exampleImageUrl ?? main?.outputImageUrl ?? "";
   const visitUrl = values.exampleUrl ?? main?.outputUrl ?? "";
+  const kind = values.exampleKind ?? main?.outputKind ?? "";
+  if (!values.exampleOutput && !imageUrl && !visitUrl && (values.exampleInput || values.exampleModel || kind)) {
+    throw new HttpError(400, "Add the example output this input and tool produced.");
+  }
+  let editedId = main?.id ?? "";
   const example = {
     sampleInput: values.exampleInput || null,
     output: values.exampleOutput,
@@ -283,9 +288,11 @@ async function applyValues(tx: Tx, promptId: string, revisionId: string, values:
   if (hasOutput && main) {
     await tx.example.update({ where: { id: main.id }, data: example });
   } else if (hasOutput) {
-    await tx.example.create({ data: { revisionId, position: 0, ...example } });
+    const created = await tx.example.create({ data: { revisionId, position: 0, ...example }, select: { id: true } });
+    editedId = created.id;
   } else if (main) {
     await tx.example.delete({ where: { id: main.id } });
+    editedId = "";
   }
 
   await replaceTags(tx, revisionId, values);
@@ -300,6 +307,7 @@ async function applyValues(tx: Tx, promptId: string, revisionId: string, values:
           currency: values.access === "paid" ? "INR" : null,
         },
   });
+  return editedId;
 }
 
 /**
@@ -348,7 +356,7 @@ async function replaceTags(tx: Tx, revisionId: string, values: DraftValues) {
 }
 
 /** Reads a draft with the given client, so a transaction can read what it just wrote. */
-async function readOwned(client: Tx | typeof db, ownerId: string, promptId: string): Promise<DraftRecord> {
+async function readOwned(client: Tx | typeof db, ownerId: string, promptId: string, exampleId?: string): Promise<DraftRecord> {
   const prompt = await client.prompt.findFirst({
     where: { id: promptId, ownerId },
     select: {
@@ -388,10 +396,10 @@ async function readOwned(client: Tx | typeof db, ownerId: string, promptId: stri
           hub: { select: { slug: true, isActive: true } },
           body: { select: { body: true } },
           examples: {
-            where: { variantId: null },
+            where: { variantId: null, ...(exampleId !== undefined ? { id: exampleId || "00000000-0000-0000-0000-000000000000" } : {}) },
             orderBy: { position: "asc" },
             take: 1,
-            select: { sampleInput: true, output: true, modelName: true, outputImageUrl: true, outputUrl: true, outputKind: true },
+            select: { id: true, sampleInput: true, output: true, modelName: true, outputImageUrl: true, outputUrl: true, outputKind: true },
           },
           tags: { select: { tag: { select: { name: true, kind: true } } } },
         },
@@ -447,6 +455,7 @@ async function readOwned(client: Tx | typeof db, ownerId: string, promptId: stri
       requirements: revision.requirements,
       limitations: revision.limitations,
       attribution: revision.attribution ?? "",
+      exampleId: example?.id ?? "",
       exampleInput: example?.sampleInput ?? "",
       exampleOutput: example?.output ?? "",
       exampleImageUrl: example?.outputImageUrl ?? "",

@@ -1,4 +1,4 @@
-import { resolveOutputKind, safeHttpsUrl, siteInfo } from "@/lib/prompt-detail/output";
+import { resolveOutputKind, safeHttpsUrl, siteInfo, stripCodeFence } from "@/lib/prompt-detail/output";
 import type { DetailExample } from "@/lib/prompt-detail/types";
 import type { DraftFields } from "./types";
 
@@ -7,10 +7,11 @@ export function draftExample(fields: DraftFields, hubSlug: string | null): Detai
   const imageUrl = safeHttpsUrl(fields.exampleImageUrl);
   const visitUrl = safeHttpsUrl(fields.exampleUrl);
   if (!fields.exampleOutput.trim() && !imageUrl && !visitUrl) return null;
+  const kind = resolveOutputKind({ kind: fields.exampleKind || null, hubSlug, output: fields.exampleOutput, imageUrl, visitUrl });
   return {
     id: "draft-example",
-    kind: resolveOutputKind({ kind: fields.exampleKind || null, hubSlug, output: fields.exampleOutput, imageUrl, visitUrl }),
-    output: fields.exampleOutput,
+    kind,
+    output: kind === "code" ? stripCodeFence(fields.exampleOutput) : fields.exampleOutput,
     sampleInput: fields.exampleInput || null,
     sampleInputLabel: null,
     imageUrl,

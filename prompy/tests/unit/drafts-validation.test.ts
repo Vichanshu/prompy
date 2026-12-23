@@ -121,3 +121,12 @@ describe("parseDraft", () => {
     ok({ title: "t", tags: ["study"], aiTools: ["ChatGPT"] });
   });
 });
+
+it("defers omitted-media output checks only for an update, and validates the example identity", () => {
+  const input = { title: "t", exampleInput: "notes", exampleModel: "A model" };
+  assert.equal(parseDraft(input).ok, false);
+  assert.equal(parseDraft(input, { allowPreservedMedia: true }).ok, true);
+  assert.equal(parseDraft({ ...input, exampleImageUrl: "", exampleUrl: "" }, { allowPreservedMedia: true }).ok, false);
+  assert.equal(parseDraft({ title: "t", exampleId: "not-an-id" }).ok, false);
+  assert.equal(parseDraft({ title: "t", exampleId: "" }).ok, true);
+});

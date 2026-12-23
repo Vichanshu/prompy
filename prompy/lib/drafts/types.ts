@@ -25,6 +25,8 @@ export type DraftFields = {
   attribution: string;
   /** Paid prompts: the public teaser everyone sees before buying. */
   preview: string;
+  /** Identity of the single example being edited; empty creates one. */
+  exampleId: string;
   exampleInput: string;
   exampleOutput: string;
   /** Public screenshot used in the example and on discovery cards. */
@@ -89,6 +91,7 @@ export const EMPTY_DRAFT: DraftFields = {
   limitations: "",
   attribution: "",
   preview: "",
+  exampleId: "",
   exampleInput: "",
   exampleOutput: "",
   exampleImageUrl: "",
