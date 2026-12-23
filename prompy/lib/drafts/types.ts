@@ -1,5 +1,6 @@
 import type { Access } from "@/lib/domain";
 import type { LibraryStage, MissingField, ReviewNote } from "@/lib/library/types";
+import type { OutputKind } from "@/lib/prompt-detail/types";
 
 /**
  * A draft as the editor and the API see it: plain strings and arrays, the
@@ -26,6 +27,12 @@ export type DraftFields = {
   preview: string;
   exampleInput: string;
   exampleOutput: string;
+  /** Public screenshot used in the example and on discovery cards. */
+  exampleImageUrl: string;
+  /** Public link to the output or its demo. */
+  exampleUrl: string;
+  /** Empty lets the detail page infer how to display the example. */
+  exampleKind: OutputKind | "";
   /** AI tool or model that produced the example, if any. */
   exampleModel: string;
   access: Access;
@@ -84,6 +91,9 @@ export const EMPTY_DRAFT: DraftFields = {
   preview: "",
   exampleInput: "",
   exampleOutput: "",
+  exampleImageUrl: "",
+  exampleUrl: "",
+  exampleKind: "",
   exampleModel: "",
   access: "free",
   price: "",

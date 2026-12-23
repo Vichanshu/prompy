@@ -263,21 +263,26 @@ async function applyValues(tx: Tx, promptId: string, revisionId: string, values:
   }
 
   // The editor controls only the main example (the first one not tied to a
-  // model-specific version). Others, and the main one's link and image (copied
-  // into an update), are kept.
+  // model-specific version). Other examples and unedited metadata are kept.
   const main = await tx.example.findFirst({
     where: { revisionId, variantId: null },
     orderBy: { position: "asc" },
-    select: { id: true },
+    select: { id: true, outputImageUrl: true, outputUrl: true },
   });
+  const imageUrl = values.exampleImageUrl ?? main?.outputImageUrl ?? "";
+  const visitUrl = values.exampleUrl ?? main?.outputUrl ?? "";
   const example = {
     sampleInput: values.exampleInput || null,
     output: values.exampleOutput,
     modelName: values.exampleModel || null,
+    ...(values.exampleImageUrl !== undefined ? { outputImageUrl: imageUrl || null } : {}),
+    ...(values.exampleUrl !== undefined ? { outputUrl: visitUrl || null } : {}),
+    ...(values.exampleKind !== undefined ? { outputKind: values.exampleKind || null } : {}),
   };
-  if (values.exampleOutput && main) {
+  const hasOutput = Boolean(values.exampleOutput || imageUrl || visitUrl);
+  if (hasOutput && main) {
     await tx.example.update({ where: { id: main.id }, data: example });
-  } else if (values.exampleOutput) {
+  } else if (hasOutput) {
     await tx.example.create({ data: { revisionId, position: 0, ...example } });
   } else if (main) {
     await tx.example.delete({ where: { id: main.id } });
@@ -386,7 +391,7 @@ async function readOwned(client: Tx | typeof db, ownerId: string, promptId: stri
             where: { variantId: null },
             orderBy: { position: "asc" },
             take: 1,
-            select: { sampleInput: true, output: true, modelName: true },
+            select: { sampleInput: true, output: true, modelName: true, outputImageUrl: true, outputUrl: true, outputKind: true },
           },
           tags: { select: { tag: { select: { name: true, kind: true } } } },
         },
@@ -444,6 +449,9 @@ async function readOwned(client: Tx | typeof db, ownerId: string, promptId: stri
       attribution: revision.attribution ?? "",
       exampleInput: example?.sampleInput ?? "",
       exampleOutput: example?.output ?? "",
+      exampleImageUrl: example?.outputImageUrl ?? "",
+      exampleUrl: example?.outputUrl ?? "",
+      exampleKind: example?.outputKind ?? "",
       exampleModel: example?.modelName ?? "",
       preview: revision.lockedPreview ?? "",
       access,

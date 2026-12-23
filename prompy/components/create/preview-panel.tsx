@@ -4,6 +4,7 @@ import { formatPrice } from "@/lib/config";
 import type { DraftFields } from "@/lib/drafts/types";
 import { rupeesToMinor } from "@/lib/drafts/text";
 import { LIMITS } from "@/lib/drafts/limits";
+import { ExamplePreview } from "./example-preview";
 
 /** What the listing will look like: prompt on the left, saved example on the right. */
 export function PreviewPanel({ fields, hubName }: { fields: DraftFields; hubName?: string }) {
@@ -40,12 +41,7 @@ export function PreviewPanel({ fields, hubName }: { fields: DraftFields; hubName
         </div>
         <div>
           <h3>Example output</h3>
-          {fields.exampleOutput.trim() ? (
-            <MarkdownView text={fields.exampleOutput} className="md-view" />
-          ) : (
-            <p className="preview-empty">Add an example output.</p>
-          )}
-          {fields.exampleModel && <p className="preview-meta">Made with {fields.exampleModel}</p>}
+          <ExamplePreview fields={fields} />
         </div>
       </div>
       {fields.exampleInput.trim() && (

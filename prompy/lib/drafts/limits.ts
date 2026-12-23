@@ -8,6 +8,7 @@ export const LIMITS = {
   preview: 1000, // prompt_revision_locked_preview_length
   example: 8000,
   exampleModel: 60,
+  exampleUrl: 2048, // example_output_image_url_https / example_output_url_https
   tags: 8,
   tagLength: 40,
   aiTools: 8,

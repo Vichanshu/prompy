@@ -507,3 +507,5 @@ change avoids it. Keep doing that in plans.
       its server-session user ID; the header accepts it only for the current
       client session. A refresh callback retained by a previous account must
       not abort current-account requests or publish their responses.
+
+- [ ] **Creator example media** (issue #140). Validate image and output links on the server: absolute HTTPS, no credentials or whitespace, maximum 2048 characters after normalization. Rendering uses existing safe output components and no-referrer images/links; the server does not fetch supplied URLs. Only the session owner can edit an open revision, and media updates need the normal review before going live. An omitted media field from an older editor preserves stored media; explicit empty strings clear it.

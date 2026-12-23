@@ -143,3 +143,9 @@ owner on 2026-12-21. Branch `reviewer-curation`.
 | # | Issue | Status |
 | --- | --- | --- |
 | 137 | Show the signed-in user's profile avatar and username in the header | User approved PR [#138](https://github.com/Vichanshu/prompy/pull/138) for merge on 2026-12-22; account identity review fixes verified before merge. |
+
+## Output images in the creator editor
+
+| # | Issue | Status |
+| --- | --- | --- |
+| 140 | Attach real output screenshots and demo links to saved examples | Implemented on `codex/output-example-media`; awaiting PR verification and approval before merge. No schema migration. Database integration checks require a configured Neon test branch. The eight source previews are prepared locally; live listing updates follow deployment. |

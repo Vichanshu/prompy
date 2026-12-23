@@ -55,6 +55,40 @@ after(async () => {
 describe("drafts against the database", () => {
   let id = "";
 
+  it("round-trips image and demo-only examples and preserves metadata on legacy saves", async () => {
+    const media = {
+      exampleImageUrl: "https://images.example/screenshot.webp",
+      exampleUrl: "https://example.com/demo",
+      exampleKind: "image",
+    };
+    const made = await createDraft(owner, draft(media));
+    assert.equal(made.fields.exampleOutput, "");
+    assert.equal(made.fields.exampleImageUrl, media.exampleImageUrl);
+    assert.equal(made.fields.exampleUrl, media.exampleUrl);
+    assert.equal(made.fields.exampleKind, media.exampleKind);
+    const example = await db.example.findFirstOrThrow({ where: { revisionId: made.workflow.revisionId } });
+    await db.example.update({ where: { id: example.id }, data: { generatedOn: new Date("2026-01-01"), sampleInputLabel: "Existing label" } });
+    await db.example.create({ data: { revisionId: made.workflow.revisionId, position: 5, output: "A separate example" } });
+
+    const saved = await updateDraft(owner, made.id, draft({ exampleOutput: "Caption from an older editor" }));
+    assert.equal(saved.fields.exampleImageUrl, media.exampleImageUrl);
+    assert.equal(saved.fields.exampleUrl, media.exampleUrl);
+    assert.equal(saved.fields.exampleKind, media.exampleKind);
+    const kept = await db.example.findUniqueOrThrow({ where: { id: example.id } });
+    assert.equal(kept.sampleInputLabel, "Existing label");
+    assert.equal(kept.generatedOn?.toISOString(), "2026-01-01T00:00:00.000Z");
+
+    const cleared = await updateDraft(owner, made.id, draft({ exampleOutput: "Text remains", exampleImageUrl: "", exampleUrl: "", exampleKind: "" }));
+    assert.equal(cleared.fields.exampleImageUrl, "");
+    assert.equal(cleared.fields.exampleUrl, "");
+    assert.equal(cleared.fields.exampleKind, "");
+    await updateDraft(owner, made.id, draft({ exampleOutput: "", exampleImageUrl: "", exampleUrl: "", exampleKind: "" }));
+    assert.equal(await db.example.findUnique({ where: { id: example.id } }), null);
+    assert.equal(await db.example.count({ where: { revisionId: made.workflow.revisionId } }), 1, "other examples survive");
+    // This test is independent of the shared draft used below.
+    await db.prompt.delete({ where: { id: made.id } });
+  });
+
   it("creates a private draft and reads every field back", async () => {
     const created = await createDraft(owner, draft({
       summary: "A short description",
