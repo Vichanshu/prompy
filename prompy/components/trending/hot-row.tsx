@@ -1,3 +1,4 @@
+import { cssImageUrl } from "@/lib/discovery/output-image";
 import Link from "next/link";
 import { Flame } from "lucide-react";
 import { StarButton, StarTally } from "@/components/star-button";
@@ -24,7 +25,7 @@ export function HotRow({ entries }: { entries: HotEntry[] }) {
             <Link
               href={`/prompt/${card.slug}`}
               className="trend-hot-art"
-              style={{ backgroundImage: `url(${card.outputImage})` }}
+              style={{ backgroundImage: cssImageUrl(card.outputImage) }}
               aria-label={`View ${card.title}`}
             >
               <span className="trend-hot-gain">+{stars48} stars</span>

@@ -81,6 +81,9 @@ export function useDraftEditor(
 
     if (result.ok) {
       revisionRef.current = result.draft.workflow.revisionId;
+      // Keep server-assigned identity even if more text was typed during the save.
+      fieldsRef.current = { ...fieldsRef.current, exampleId: result.draft.fields.exampleId };
+      setFields(fieldsRef.current);
       if (!idRef.current) {
         idRef.current = result.draft.id;
         setDraftId(result.draft.id);

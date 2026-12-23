@@ -621,3 +621,9 @@ behavior remain. No schema, dependency, environment or admin-site change.
 - Long usernames truncate with the full name on the menu button. Navigation
   folds at 1280px; phones hide the separate search shortcut (Explore stays in
   navigation), and screens at 360px or less keep an avatar-only account button.
+
+## Creator example media (issue #140, 2026-12-23)
+
+`DraftFields` includes `exampleImageUrl`, `exampleUrl` and `exampleKind`, stored in the existing `example.output_image_url`, `output_url` and `output_kind` columns. The editor reads these fields back, previews them with the public output renderers, and accepts image-only or link-only examples. Saving an older payload that omits media fields preserves them; explicit empty strings clear them. Other examples, generated dates and asset metadata are retained. URLs must be absolute HTTPS without credentials or whitespace and at most 2048 characters after normalization. No new schema, dependency, environment variable or admin permission is required. Published updates continue through the existing submission and review path; cards already select the first example image.
+
+- PR #141 review follow-up (2026-12-23): example saves carry a revision-scoped example identity so repeated clearing never deletes a secondary row. Legacy omitted-media validation uses the effective stored output inside the save transaction. Editor code previews strip fences like public pages; discovery and trending images use quoted, escaped CSS URLs. User approved merging without the remaining database checks.

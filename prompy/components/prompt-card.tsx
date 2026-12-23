@@ -1,3 +1,4 @@
+import { cssImageUrl } from "@/lib/discovery/output-image";
 import Link from "next/link";
 import { ArrowUpRight, LockKeyhole } from "lucide-react";
 import type { PromptCardData } from "@/lib/discovery/types";
@@ -24,7 +25,7 @@ export function PromptCard({ prompt, refreshOnStar = false }: { prompt: PromptCa
       <Link
         href={href}
         className="prompt-card-art"
-        style={{ backgroundImage: `url(${prompt.outputImage})` }}
+        style={{ backgroundImage: cssImageUrl(prompt.outputImage) }}
         aria-label={`View ${prompt.title}`}
       >
         <span className="art-corner">P / {prompt.type.toUpperCase()}</span>

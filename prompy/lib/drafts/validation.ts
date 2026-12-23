@@ -3,9 +3,16 @@ import { LIMITS } from "./limits";
 import { PREVIEW_COPY_MESSAGE, previewRepeatsPrompt } from "./preview";
 import { normaliseTags, rupeesToMinor } from "./text";
 import { EMPTY_DRAFT, type DraftFields } from "./types";
+import { isOutputKind, safeHttpsUrl } from "@/lib/prompt-detail/output";
 
 /** A checked draft, ready to store. Tags are normalised; price is in paise. */
-export type DraftValues = Omit<DraftFields, "tags" | "aiTools" | "price" | "hub"> & {
+export type DraftValues = Omit<DraftFields, "tags" | "aiTools" | "price" | "hub" | "exampleId" | "exampleImageUrl" | "exampleUrl" | "exampleKind"> & {
+  // An older editor may omit these fields. Omission preserves saved media;
+  // an explicit empty string clears it.
+  exampleId?: string;
+  exampleImageUrl?: string;
+  exampleUrl?: string;
+  exampleKind?: DraftFields["exampleKind"];
   hubSlug: string | null;
   tags: { name: string; slug: string }[];
   aiTools: { name: string; slug: string }[];
@@ -30,7 +37,7 @@ const list = (value: unknown) =>
  * runs this; the form runs it too so people see the same messages before saving.
  * A draft needs only a title: the rest can be filled in later.
  */
-export function parseDraft(input: unknown): ParseResult {
+export function parseDraft(input: unknown, options: { allowPreservedMedia?: boolean } = {}): ParseResult {
   const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const errors: FieldErrors = {};
   const tooLong = (key: keyof DraftFields, value: string, max: number, label: string) => {
@@ -60,6 +67,10 @@ export function parseDraft(input: unknown): ParseResult {
   const preview = text(raw.preview).trim();
   tooLong("preview", preview, LIMITS.preview, "The public preview");
 
+  const exampleId = raw.exampleId === undefined ? undefined : text(raw.exampleId).trim().toLowerCase();
+  if (raw.exampleId !== undefined && (typeof raw.exampleId !== "string" || (exampleId && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(exampleId)))) {
+    errors.exampleId = "Reload this draft to select its example.";
+  }
   const exampleInput = text(raw.exampleInput).trim();
   const exampleOutput = text(raw.exampleOutput).trim();
   const exampleModel = text(raw.exampleModel).trim();
@@ -67,7 +78,36 @@ export function parseDraft(input: unknown): ParseResult {
   tooLong("exampleOutput", exampleOutput, LIMITS.example, "The example output");
   tooLong("exampleModel", exampleModel, LIMITS.exampleModel, "The tool name");
 
-  if (!exampleOutput && (exampleInput || exampleModel)) {
+  const outputUrl = (key: "exampleImageUrl" | "exampleUrl") => {
+    if (raw[key] === undefined) return undefined;
+    if (typeof raw[key] !== "string") {
+      errors[key] = "Enter a full https:// URL without a username or password.";
+      return "";
+    }
+    const value = raw[key].trim();
+    if (!value) return "";
+    const url = safeHttpsUrl(value);
+    if (value.length > LIMITS.exampleUrl || (url && url.length > LIMITS.exampleUrl)) {
+      errors[key] = `The URL can be at most ${LIMITS.exampleUrl} characters.`;
+    } else if (!url || /[\s\u0000-\u001f\u007f]/u.test(value)) {
+      errors[key] = "Enter a full https:// URL without a username or password.";
+    }
+    return url ?? "";
+  };
+  const exampleImageUrl = outputUrl("exampleImageUrl");
+  const exampleUrl = outputUrl("exampleUrl");
+  let exampleKind: DraftFields["exampleKind"] | undefined;
+  if (raw.exampleKind !== undefined) {
+    const kind = text(raw.exampleKind).trim();
+    if (typeof raw.exampleKind === "string" && (kind === "" || isOutputKind(kind))) {
+      exampleKind = kind;
+    } else {
+      errors.exampleKind = "Choose an output format from the list.";
+    }
+  }
+
+  const mayKeepMedia = options.allowPreservedMedia && (exampleImageUrl === undefined || exampleUrl === undefined);
+  if (!mayKeepMedia && !exampleOutput && !exampleImageUrl && !exampleUrl && (exampleInput || exampleModel || exampleKind)) {
     errors.exampleOutput = "Add the example output this input and tool produced.";
   }
 
@@ -118,6 +158,7 @@ export function parseDraft(input: unknown): ParseResult {
     values: {
       title, summary, body, usageInstructions, requirements, limitations, attribution, preview,
       exampleInput, exampleOutput, exampleModel, language, access, priceMinor,
+      exampleId, exampleImageUrl, exampleUrl, exampleKind,
       hubSlug: hub || null, tags, aiTools,
     },
   };

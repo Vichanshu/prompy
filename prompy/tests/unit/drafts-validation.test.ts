@@ -69,6 +69,39 @@ describe("parseDraft", () => {
     ok({ title: "t", exampleInput: "notes", exampleOutput: "result", exampleModel: "ChatGPT" });
   });
 
+  it("accepts image-only and linked outputs, with optional input, caption and format", () => {
+    const image = ok({ title: "Image", exampleImageUrl: " https://images.example/output.webp ", exampleInput: "A fox", exampleKind: "image" });
+    assert.equal(image.exampleImageUrl, "https://images.example/output.webp");
+    assert.equal(image.exampleOutput, "");
+    assert.equal(image.exampleKind, "image");
+    const linked = ok({ title: "Site", exampleUrl: "https://example.com", exampleOutput: "A saved demo", exampleKind: "website" });
+    assert.equal(linked.exampleUrl, "https://example.com/");
+    assert.ok(errors({ title: "t", exampleKind: "video" }).exampleKind);
+    assert.ok(errors({ title: "t", exampleKind: "image" }).exampleOutput);
+  });
+
+  it("rejects unsafe or malformed output URLs on both fields", () => {
+    for (const key of ["exampleImageUrl", "exampleUrl"] as const) {
+      for (const value of ["javascript:alert(1)", "data:image/png;base64,abc", "http://example.com/a", "/local.png", "https://user:secret@example.com/a", "https://example.com/a b", "https://example.com/a\nb", "https://", 42, null]) {
+        assert.ok(errors({ title: "t", [key]: value })[key], `${key}: ${value}`);
+      }
+      assert.ok(errors({ title: "t", [key]: "https://example.com/" + "x".repeat(LIMITS.exampleUrl) })[key]);
+      const url = "https://example.com/" + "x".repeat(LIMITS.exampleUrl - 20);
+      assert.equal(ok({ title: "t", [key]: url })[key], url);
+    }
+  });
+
+  it("distinguishes legacy omitted media from explicitly cleared fields", () => {
+    const legacy = ok({ title: "t", exampleOutput: "Keep the saved screenshot" });
+    assert.equal(legacy.exampleImageUrl, undefined);
+    assert.equal(legacy.exampleUrl, undefined);
+    assert.equal(legacy.exampleKind, undefined);
+    const cleared = ok({ title: "t", exampleImageUrl: "", exampleUrl: "", exampleKind: "" });
+    assert.equal(cleared.exampleImageUrl, "");
+    assert.equal(cleared.exampleUrl, "");
+    assert.equal(cleared.exampleKind, "");
+  });
+
   it("ignores wrong types instead of throwing", () => {
     const values = ok({ title: "t", body: 5, tags: "nope", aiTools: [1, "Claude"], summary: {} });
     assert.equal(values.body, "");
@@ -87,4 +120,13 @@ describe("parseDraft", () => {
     assert.ok(errors({ title: "t", tags: ["ChatGPT"], aiTools: ["chatgpt"] }).aiTools);
     ok({ title: "t", tags: ["study"], aiTools: ["ChatGPT"] });
   });
+});
+
+it("defers omitted-media output checks only for an update, and validates the example identity", () => {
+  const input = { title: "t", exampleInput: "notes", exampleModel: "A model" };
+  assert.equal(parseDraft(input).ok, false);
+  assert.equal(parseDraft(input, { allowPreservedMedia: true }).ok, true);
+  assert.equal(parseDraft({ ...input, exampleImageUrl: "", exampleUrl: "" }, { allowPreservedMedia: true }).ok, false);
+  assert.equal(parseDraft({ title: "t", exampleId: "not-an-id" }).ok, false);
+  assert.equal(parseDraft({ title: "t", exampleId: "" }).ok, true);
 });

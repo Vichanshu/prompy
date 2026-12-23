@@ -27,7 +27,7 @@ export const PATCH = withAuth<Context>(async ({ request, session, context }) => 
   if (revisions.length > 1 || (revisions[0] !== undefined && !UUID.test(revisions[0]))) {
     throw new HttpError(400, "Invalid version.");
   }
-  const parsed = parseDraft(await readJson(request, MAX_REQUEST_BYTES));
+  const parsed = parseDraft(await readJson(request, MAX_REQUEST_BYTES), { allowPreservedMedia: true });
   if (!parsed.ok) return privateJson({ error: "Check the highlighted fields.", errors: parsed.errors }, 400);
   return privateJson({ draft: await updateDraft(session.user.id, id, parsed.values, revisions[0] ?? null) });
 });

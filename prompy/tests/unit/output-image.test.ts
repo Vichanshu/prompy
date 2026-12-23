@@ -32,3 +32,9 @@ describe("cardOutputImage", () => {
     }
   });
 });
+
+it("quotes CSS image paths containing parentheses and escapes string delimiters", async () => {
+  const { cssImageUrl } = await import("@/lib/discovery/output-image");
+  assert.equal(cssImageUrl("https://example.com/image(1).png"), 'url("https://example.com/image(1).png")');
+  assert.equal(cssImageUrl('https://example.com/a"b\\c.png'), 'url("https://example.com/a\\22 b\\5c c.png")');
+});

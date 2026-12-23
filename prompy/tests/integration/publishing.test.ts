@@ -338,6 +338,38 @@ describe("updating a published prompt", () => {
     await updateDraft(owner, live.id, values(complete), next);
   });
 
+  it("publishes reviewed media to the output panel and discovery thumbnail", async () => {
+    const live = await livePrompt(`Output screenshot ${run}`);
+    const update = await startUpdate(owner, live.id);
+    const image = "https://images.example/actual-output.webp";
+    const url = "https://example.com/output-demo";
+    await updateDraft(owner, live.id, values({
+      ...complete,
+      exampleImageUrl: image,
+      exampleUrl: url,
+      exampleKind: "image",
+      exampleOutput: "Source-provided output screenshot",
+    }), update);
+    assert.notEqual((await promptRow(live.id)).publishedRevisionId, update, "an unreviewed screenshot stays off the live revision");
+    assert.deepEqual(await submitForReview(owner, live.id, update), { ok: true });
+    await approve(update);
+    const { listPublicCardsByIds } = await import("@/lib/server/discovery");
+    const { getPromptDetail } = await import("@/lib/server/prompt-detail");
+    const [card] = await listPublicCardsByIds([live.id]);
+    assert.equal(card?.outputImage, image);
+    const detail = await getPromptDetail((await promptRow(live.id)).slug, owner);
+    const example = detail?.versions[0]?.examples[0];
+    assert.equal(example?.imageUrl, image);
+    assert.equal(example?.visitUrl, url);
+    assert.equal(example?.kind, "image");
+    const next = await startUpdate(owner, live.id);
+    const copied = await getOwnDraft(owner, live.id);
+    assert.equal(copied.fields.exampleImageUrl, image);
+    assert.equal(copied.fields.exampleUrl, url);
+    assert.equal(copied.fields.exampleKind, "image");
+    await discardUpdate(owner, live.id, next);
+  });
+
   it("keeps the live version when an update is rejected or discarded", async () => {
     const live = await livePrompt(`Kept ${run}`);
     const update = await startUpdate(owner, live.id);

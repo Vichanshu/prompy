@@ -1,3 +1,4 @@
+import { cssImageUrl } from "@/lib/discovery/output-image";
 import Link from "next/link";
 import { StarButton, StarTally } from "@/components/star-button";
 import type { TrendingEntry } from "@/lib/server/trending/read";
@@ -17,7 +18,7 @@ export function Poster({ entry }: { entry: TrendingEntry }) {
       <Link
         href={href}
         className="trend-poster-art"
-        style={{ backgroundImage: `url(${card.outputImage})` }}
+        style={{ backgroundImage: cssImageUrl(card.outputImage) }}
         aria-label={`View ${card.title}`}
       >
         {card.isSample && <span className="sample-tag">Sample</span>}

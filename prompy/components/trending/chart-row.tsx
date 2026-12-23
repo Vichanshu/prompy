@@ -1,3 +1,4 @@
+import { cssImageUrl } from "@/lib/discovery/output-image";
 import Link from "next/link";
 import { StarButton, StarTally } from "@/components/star-button";
 import type { TrendingEntry } from "@/lib/server/trending/read";
@@ -18,7 +19,7 @@ export function ChartRow({ entry }: { entry: TrendingEntry }) {
       <Link
         href={href}
         className="trend-row-thumb"
-        style={{ backgroundImage: `url(${card.outputImage})` }}
+        style={{ backgroundImage: cssImageUrl(card.outputImage) }}
         aria-label={`View ${card.title}`}
         tabIndex={-1}
       />

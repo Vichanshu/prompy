@@ -26,8 +26,8 @@ const owner = `zz-test-owner-${run}`;
 const other = `zz-test-other-${run}`;
 const tagPrefix = `zz-test-${run}`;
 
-const draft = (input: Record<string, unknown>) => {
-  const result = parseDraft({ title: `Test prompt ${run}`, ...input });
+const draft = (input: Record<string, unknown>, allowPreservedMedia = false) => {
+  const result = parseDraft({ title: `Test prompt ${run}`, ...input }, { allowPreservedMedia });
   assert.ok(result.ok, JSON.stringify(!result.ok && result.errors));
   return result.values;
 };
@@ -54,6 +54,58 @@ after(async () => {
 
 describe("drafts against the database", () => {
   let id = "";
+
+  it("round-trips image and demo-only examples and preserves metadata on legacy saves", async () => {
+    const media = {
+      exampleImageUrl: "https://images.example/screenshot.webp",
+      exampleUrl: "https://example.com/demo",
+      exampleKind: "image",
+    };
+    const made = await createDraft(owner, draft(media));
+    assert.equal(made.fields.exampleOutput, "");
+    assert.equal(made.fields.exampleImageUrl, media.exampleImageUrl);
+    assert.equal(made.fields.exampleUrl, media.exampleUrl);
+    assert.equal(made.fields.exampleKind, media.exampleKind);
+    const example = await db.example.findFirstOrThrow({ where: { revisionId: made.workflow.revisionId } });
+    await db.example.update({ where: { id: example.id }, data: { generatedOn: new Date("2026-01-01"), sampleInputLabel: "Existing label" } });
+    await db.example.create({ data: { revisionId: made.workflow.revisionId, position: 5, output: "A separate example" } });
+
+    const saved = await updateDraft(owner, made.id, draft({ exampleOutput: "Caption from an older editor" }));
+    assert.equal(saved.fields.exampleImageUrl, media.exampleImageUrl);
+    assert.equal(saved.fields.exampleUrl, media.exampleUrl);
+    assert.equal(saved.fields.exampleKind, media.exampleKind);
+    const kept = await db.example.findUniqueOrThrow({ where: { id: example.id } });
+    assert.equal(kept.sampleInputLabel, "Existing label");
+    assert.equal(kept.generatedOn?.toISOString(), "2026-01-01T00:00:00.000Z");
+
+    const cleared = await updateDraft(owner, made.id, draft({ exampleOutput: "Text remains", exampleImageUrl: "", exampleUrl: "", exampleKind: "" }));
+    assert.equal(cleared.fields.exampleImageUrl, "");
+    assert.equal(cleared.fields.exampleUrl, "");
+    assert.equal(cleared.fields.exampleKind, "");
+    const empty = draft({ exampleId: example.id, exampleOutput: "", exampleImageUrl: "", exampleUrl: "", exampleKind: "" });
+    const removed = await updateDraft(owner, made.id, empty);
+    assert.equal(removed.fields.exampleId, "");
+    assert.equal(removed.fields.exampleOutput, "");
+    await updateDraft(owner, made.id, { ...empty, title: "Unrelated edit" });
+    await updateDraft(owner, made.id, { ...empty, exampleId: "", title: "Another edit" });
+    assert.equal(await db.example.findUnique({ where: { id: example.id } }), null);
+    assert.equal(await db.example.count({ where: { revisionId: made.workflow.revisionId } }), 1, "other examples survive");
+    // This test is independent of the shared draft used below.
+    await db.prompt.delete({ where: { id: made.id } });
+  });
+
+  it("validates legacy image-only and link-only saves against stored media", async () => {
+    for (const key of ["exampleImageUrl", "exampleUrl"]) {
+      const made = await createDraft(owner, draft({ [key]: "https://example.com/output", exampleInput: "Notes", exampleModel: "Model" }));
+      const legacy = draft({ exampleInput: "Changed input", exampleModel: "Model" }, true);
+      const saved = await updateDraft(owner, made.id, legacy);
+      assert.equal(saved.fields[key as "exampleImageUrl" | "exampleUrl"], "https://example.com/output");
+      await db.prompt.delete({ where: { id: made.id } });
+    }
+    const empty = await createDraft(owner, draft({}));
+    assert.equal(await status(updateDraft(owner, empty.id, draft({ exampleInput: "Orphan input" }, true))), 400);
+    await db.prompt.delete({ where: { id: empty.id } });
+  });
 
   it("creates a private draft and reads every field back", async () => {
     const created = await createDraft(owner, draft({
