@@ -35,8 +35,8 @@ const EDITABLE_STATUSES = ["draft", "changes_requested"] as const;
 export const EDITABLE_REVISION_STATES = ["editing", "changes_requested"] as const;
 const OPEN_REVISION_STATES = ["editing", "submitted", "changes_requested"] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** Longest a draft creation transaction may run, including its wait for the owner lock. */
-const CREATE_TIMEOUT_MS = 20_000;
+/** Complete draft writes include the owner lock, body, examples and taxonomy. */
+const SAVE_TIMEOUT_MS = 20_000;
 
 const notFound = () => new HttpError(404, "Prompt not found.");
 const isUniqueViolation = (error: unknown) =>
@@ -77,7 +77,7 @@ export async function createDraft(
         return readOwned(tx, ownerId, prompt.id, exampleId);
       // Requests for one owner queue on the lock above, so the time limit
       // covers the wait as well as the work (Prisma's default is 5 seconds).
-      }, { timeout: CREATE_TIMEOUT_MS });
+      }, { timeout: SAVE_TIMEOUT_MS });
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
     }
@@ -103,7 +103,7 @@ export async function updateDraft(
     if (values.access === "paid" && target.access !== "paid" && !target.livePaid) await requirePaidEligibility(ownerId, tx, settings);
     const exampleId = await applyValues(tx, target.promptId, target.revisionId, values, target.isUpdate);
     return readOwned(tx, ownerId, promptId, exampleId);
-  });
+  }, { timeout: SAVE_TIMEOUT_MS });
 }
 
 export async function getOwnDraft(ownerId: string, promptId: string): Promise<DraftRecord> {
