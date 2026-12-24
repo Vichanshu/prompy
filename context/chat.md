@@ -976,3 +976,5 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - Keep the PR unmerged until the user verifies the result and approves merging. Update the eight existing listings after deployment. Unit/type/build and local component browser checks are recorded in the PR; database integration and drift checks cannot complete in this checkout without a configured test database.
 
 - PR #141 review follow-up (2026-12-23): example saves carry a revision-scoped example identity so repeated clearing never deletes a secondary row. Legacy omitted-media validation uses the effective stored output inside the save transaction. Editor code previews strip fences like public pages; discovery and trending images use quoted, escaped CSS URLs. User approved merging without the remaining database checks.
+
+- 2026-12-24: While applying the approved output-media imports, longer update saves repeatedly returned a server error. Apply the existing 20-second creation transaction budget to complete update saves as well; retain owner locking and atomic writes. No migration. Verify by retrying the existing revisions through the normal creator and Admin workflow.
