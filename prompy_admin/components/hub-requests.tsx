@@ -9,16 +9,17 @@ import { resolveHubRequestAction } from "@/app/(admin)/hubs/actions";
  * Members' requests for a new hub. Accepting only marks the request: the admin adds the hub
  * with the form below (the link fills in the name). Declining needs a note the member sees.
  */
-export function HubRequests({ open, decided }: { open: HubRequestRow[]; decided: HubRequestRow[] }) {
+export function HubRequests({ open, openTotal, decided }: { open: HubRequestRow[]; openTotal: number; decided: HubRequestRow[] }) {
   return (
     <section className="hub-requests" aria-labelledby="hub-requests-heading">
-      <h2 id="hub-requests-heading">Requests from members{open.length ? ` (${open.length} waiting)` : ""}</h2>
+      <h2 id="hub-requests-heading">Requests from members{openTotal ? ` (${openTotal} waiting)` : ""}</h2>
       <p className="muted">
         Members ask for a hub while choosing one for a prompt. Add the hub below, then mark the request accepted, or decline it with a short note
         that the member will see.
       </p>
 
       {open.length === 0 ? <p className="muted">No requests waiting.</p> : null}
+      {openTotal > open.length ? <p className="muted">Showing the oldest {open.length} of {openTotal} waiting. The rest appear as these are decided.</p> : null}
       <ul className="hub-request-cards">
         {open.map((request) => (
           <li key={request.requestId} className="hub-request-card">

@@ -44,8 +44,12 @@ export type HubRequestCheck =
 
 const ALLOWED_KEYS = new Set(["name", "reason"]);
 
-/** Length of text the way the database counts it: Unicode code points. */
-const length = (value: string) => [...value].length;
+/** Length of text the way the database counts it: Unicode code points (not UTF-16 units). */
+export const charCount = (value: string) => [...value].length;
+const length = charCount;
+
+/** The first `max` characters, counted as code points, so a form can cap input without splitting an emoji. */
+export const clipChars = (value: string, max: number) => (charCount(value) <= max ? value : [...value].slice(0, max).join(""));
 
 export function validateHubRequest(raw: unknown): HubRequestCheck {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {

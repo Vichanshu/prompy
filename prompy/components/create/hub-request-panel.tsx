@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Send, X } from "lucide-react";
 import {
+  charCount,
+  clipChars,
   HUB_REQUEST_NAME_MAX,
   HUB_REQUEST_REASON_MAX,
   HUB_REQUEST_STATUS_LABEL,
@@ -107,8 +109,8 @@ export function HubRequestPanel({ onClose }: { onClose: () => void }) {
           <input
             ref={nameRef}
             value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={HUB_REQUEST_NAME_MAX}
+            onChange={(event) => setName(clipChars(event.target.value, HUB_REQUEST_NAME_MAX))}
+            disabled={busy}
             placeholder="e.g. Cooking"
             onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
               if (event.key === "Enter") {
@@ -121,14 +123,14 @@ export function HubRequestPanel({ onClose }: { onClose: () => void }) {
         <Field label="Why is it needed?" required hint="what kind of prompts would go there">
           <textarea
             value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            maxLength={HUB_REQUEST_REASON_MAX}
+            onChange={(event) => setReason(clipChars(event.target.value, HUB_REQUEST_REASON_MAX))}
+            disabled={busy}
             rows={3}
             placeholder="e.g. Recipe planning and meal prep prompts do not fit Study or Productivity."
           />
-          {reason.length > HUB_REQUEST_REASON_MAX * 0.8 && (
+          {charCount(reason) > HUB_REQUEST_REASON_MAX * 0.8 && (
             <span className="field-count">
-              {reason.length} / {HUB_REQUEST_REASON_MAX}
+              {charCount(reason)} / {HUB_REQUEST_REASON_MAX}
             </span>
           )}
         </Field>

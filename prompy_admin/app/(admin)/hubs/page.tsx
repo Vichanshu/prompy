@@ -9,6 +9,7 @@ import { STAFF_ERRORS } from "@/lib/server/auth/staff-admin";
 import { listHubRequests, listHubs } from "@/lib/server/taxonomy";
 import { HUB_IMAGES, TAXONOMY_NOTICES } from "@/lib/taxonomy/rules";
 import { createHubAction } from "./actions";
+import { HubNameField } from "@/components/hub-name-field";
 import { HubRequests } from "@/components/hub-requests";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -57,13 +58,13 @@ export default async function HubsPage({ searchParams }: { searchParams: Promise
         </table>
       </div>
 
-      <HubRequests open={requests.open} decided={requests.decided} />
+      <HubRequests open={requests.open} openTotal={requests.openTotal} decided={requests.decided} />
 
       <h2 id="add-hub">Add a hub</h2>
       <form action={createHubAction} className="form">
         <label className="field">
           <span>Name (1 to 60 characters)</span>
-          <input type="text" name="name" maxLength={60} defaultValue={typedName} required />
+          <HubNameField prefill={typedName} />
         </label>
         <label className="field">
           <span>Web address (optional: made from the name; type one when the name has no Latin letters. It can never change)</span>

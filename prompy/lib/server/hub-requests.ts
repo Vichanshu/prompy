@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
 import {
   HUB_REQUEST_MESSAGES,
+  HUB_REQUEST_OPEN_LIMIT,
   HUB_REQUEST_PER_DAY,
   HUB_REQUEST_WINDOW_SECONDS,
   hubNameKey,
@@ -42,12 +43,11 @@ export async function fileHubRequest(userId: string, rawInput: unknown): Promise
   const { name, reason } = parsed.data;
   const nameKey = hubNameKey(name);
 
-  // A friendly early answer; the database trigger is the last word.
-  const existing = await db.hub.findFirst({
-    where: { name: { equals: name, mode: "insensitive" } },
-    select: { id: true },
-  });
-  if (existing) throw new HttpError(409, HUB_REQUEST_MESSAGES.exists);
+  // A friendly early answer; the database trigger is the last word. Hub names are compared tidied
+  // (one space between words, lower-cased), the way the request's own name is.
+  const existing = await db.$queryRaw<{ id: string }[]>`
+    SELECT "id"::text AS "id" FROM "hub" WHERE lower(btrim(regexp_replace("name", '\s+', ' ', 'g'))) = ${nameKey} LIMIT 1`;
+  if (existing.length > 0) throw new HttpError(409, HUB_REQUEST_MESSAGES.exists);
 
   try {
     const created = await db.$transaction(async (tx) => {
@@ -74,15 +74,28 @@ export async function fileHubRequest(userId: string, rawInput: unknown): Promise
   }
 }
 
-/** The member's own latest requests, newest first. Never anyone else's. */
-export async function listOwnHubRequests(userId: string, limit = 10): Promise<OwnHubRequest[]> {
-  const rows = await db.hubRequest.findMany({
-    where: { requesterId: userId },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: limit,
-    select: { id: true, name: true, status: true, resolutionNote: true, createdAt: true },
-  });
-  return rows.map((row) => ({
+/**
+ * The member's own requests. Every waiting one (a member has at most 3), then the latest decided
+ * ones by decision time, so an old request decided today still shows its outcome and note.
+ * Never anyone else's.
+ */
+export async function listOwnHubRequests(userId: string, decidedLimit = 10): Promise<OwnHubRequest[]> {
+  const select = { id: true, name: true, status: true, resolutionNote: true, createdAt: true } as const;
+  const [waiting, decided] = await Promise.all([
+    db.hubRequest.findMany({
+      where: { requesterId: userId, status: "open" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: HUB_REQUEST_OPEN_LIMIT,
+      select,
+    }),
+    db.hubRequest.findMany({
+      where: { requesterId: userId, status: { not: "open" } },
+      orderBy: [{ handledAt: "desc" }, { id: "desc" }],
+      take: decidedLimit,
+      select,
+    }),
+  ]);
+  return [...waiting, ...decided].map((row) => ({
     id: row.id,
     name: row.name,
     status: row.status,

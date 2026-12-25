@@ -87,6 +87,13 @@ describe("filing a hub request", () => {
     assert.equal(await db.hubRequest.count({ where: { requesterId: userId } }), 0);
   });
 
+  it("refuses a name that matches an existing hub whose own name has extra inner spaces", async () => {
+    const userId = await makeUser("spaces");
+    await db.hub.create({ data: { slug: `${prefix}-home`, name: `${prefix} Home  Cooking`, description: "" } });
+    assert.equal(await status(fileHubRequest(userId, { name: `${prefix} home cooking`, reason })), 409);
+    assert.equal(await db.hubRequest.count({ where: { requesterId: userId } }), 0);
+  });
+
   it("keeps a member to three waiting requests, then frees a slot once one is decided", async () => {
     const userId = await makeUser("limit");
     for (let i = 0; i < HUB_REQUEST_OPEN_LIMIT; i += 1) {
@@ -127,6 +134,26 @@ describe("what the member can see", () => {
     assert.equal(JSON.stringify(list).includes("requesterId"), false);
   });
 
+  it("still shows an old request decided after many newer ones, by decision time", async () => {
+    const userId = await makeUser("old");
+    const first = await fileHubRequest(userId, { name: `${prefix} Old one`, reason });
+    // Twelve newer requests, decided a day ago: more than the latest-10 window. The database allows
+    // three waiting at once (the first is still waiting), so they go in two at a time and are decided.
+    for (let round = 0; round < 6; round += 1) {
+      for (let k = 0; k < 2; k += 1) {
+        await db.$executeRaw`INSERT INTO "hub_request" ("id", "requester_id", "name", "name_key", "reason", "updated_at") VALUES (uuidv7(), ${userId}, ${`${prefix} newer ${round}-${k}`}, 'x', ${reason}, now())`;
+      }
+      await db.$executeRaw`UPDATE "hub_request" SET "status" = 'declined', "handled_at" = now() - interval '1 day', "updated_at" = now() - interval '1 day' WHERE "requester_id" = ${userId} AND "status" = 'open' AND "id" <> ${first.id}::uuid`;
+    }
+    assert.equal(await db.hubRequest.count({ where: { requesterId: userId, status: "declined" } }), 12);
+    await db.$executeRaw`UPDATE "hub_request" SET "status" = 'accepted', "handled_at" = now(), "updated_at" = now(), "resolution_note" = 'Added.' WHERE "id" = ${first.id}::uuid`;
+    const list = await listOwnHubRequests(userId);
+    const old = list.find((item) => item.id === first.id);
+    assert.equal(old?.status, "accepted");
+    assert.equal(old?.note, "Added.");
+    assert.ok(list.length <= 10 + HUB_REQUEST_OPEN_LIMIT);
+  });
+
   it("does not show a note while the request is still waiting", async () => {
     const userId = await makeUser("pending");
     const filed = await fileHubRequest(userId, { name: `${prefix} Pending`, reason });
@@ -161,6 +188,20 @@ describe("what the database enforces by itself", () => {
       db.$executeRaw`UPDATE "hub_request" SET "status" = 'open', "handled_at" = NULL WHERE "id" = ${filed.id}::uuid`,
       /prompy_hub_request_frozen/,
     );
+  });
+
+  it("lets a handler's account be removed from a decided request, and nothing else change", async () => {
+    const userId = await makeUser("owner");
+    const handler = await makeUser("handler");
+    const filed = await fileHubRequest(userId, { name: `${prefix} Handled`, reason });
+    await db.$executeRaw`UPDATE "hub_request" SET "status" = 'accepted', "handled_by" = ${handler}, "handled_at" = now(), "updated_at" = now(), "resolution_note" = 'ok' WHERE "id" = ${filed.id}::uuid`;
+    await assert.rejects(db.$executeRaw`UPDATE "hub_request" SET "resolution_note" = 'changed' WHERE "id" = ${filed.id}::uuid`, /prompy_hub_request_frozen/);
+    await db.user.delete({ where: { id: handler } });
+    userIds.splice(userIds.indexOf(handler), 1);
+    const row = await db.hubRequest.findUniqueOrThrow({ where: { id: filed.id } });
+    assert.equal(row.handledById, null);
+    assert.equal(row.status, "accepted");
+    assert.equal(row.resolutionNote, "ok");
   });
 
   it("does not let the requester or name change while open", async () => {

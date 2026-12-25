@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import {
+  charCount,
+  clipChars,
   HUB_REQUEST_MESSAGES,
   HUB_REQUEST_NAME_MAX,
   HUB_REQUEST_REASON_MAX,
@@ -58,10 +60,30 @@ describe("hub request validation", () => {
   });
 });
 
+describe("counting characters like the database", () => {
+  it("counts code points, not UTF-16 units", () => {
+    assert.equal(charCount("abc"), 3);
+    assert.equal(charCount("🍳"), 1);
+    assert.equal(charCount(`a${"🍳".repeat(59)}`), 60);
+  });
+
+  it("clips without splitting an emoji", () => {
+    assert.equal(clipChars("abcdef", 3), "abc");
+    assert.equal(clipChars("abc", 5), "abc");
+    assert.equal(clipChars("🍳🍳🍳", 2), "🍳🍳");
+    assert.equal(clipChars(`a${"🍳".repeat(70)}`, 60), `a${"🍳".repeat(59)}`);
+  });
+});
+
 describe("hub request panel", () => {
   it("is not a <form>, because it sits inside the editor's form and nested forms submit the whole editor", () => {
     const source = readFileSync(new URL("../../components/create/hub-request-panel.tsx", import.meta.url), "utf8");
     assert.equal(/<form[\s>]/.test(source), false);
     assert.equal(/type="submit"/.test(source), false);
+  });
+
+  it("does not use the browser's maxLength, which counts UTF-16 units and would block valid names", () => {
+    const source = readFileSync(new URL("../../components/create/hub-request-panel.tsx", import.meta.url), "utf8");
+    assert.equal(/maxLength/.test(source), false);
   });
 });

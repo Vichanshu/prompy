@@ -16,7 +16,8 @@ one. Hubs themselves stay managed by staff only (`docs/taxonomy-admin.md`).
    *Add this hub* (opens the existing add form with the name filled in), *Mark accepted*, and
    *Decline* (a note is required; the member sees it).
 4. **Member** sees the result under "Your requests" in the same panel (waiting, accepted,
-   declined, with the note).
+   declined, with the note). Every waiting request shows, then the latest 10 decided ones by decision time,
+   so an old request decided today still shows its outcome.
 
 Accepting only marks the request. A request never creates a hub by itself.
 
@@ -25,7 +26,8 @@ Accepting only marks the request. A request never creates a hub by itself.
 - 3 waiting requests per member (database trigger) and 5 new requests in 24 hours.
 - The same name twice while waiting from the same member: refused (unique index on the lower-cased
   name). Two members may ask for the same name; the admin sees the count.
-- A name that is already a hub (any capitals) is refused.
+- A name that is already a hub is refused, comparing names tidied (any capitals, one space between words),
+  so a hub saved with extra inner spaces still matches.
 
 ## Database (migration `20261226000000_hub_requests`)
 
@@ -34,10 +36,19 @@ Accepting only marks the request. A request never creates a hub by itself.
 - Trigger `hub_request_guard` (insert): tidies the name, sets the repeat key, only `open`, refuses an
   existing hub name, enforces 3 open per member under an advisory lock.
 - Trigger `hub_request_frozen` (update): a decided request cannot change, and name, reason and
-  requester never change.
+  requester never change. The one exception is clearing `handled_by` when the handler's account is removed.
 - View `admin_hub_request_queue` and function `prompy_admin_resolve_hub_request(actor, id, status,
   note, expected)` for the admin role: admins only, stale-checked, audited as `hub_request.resolve`.
   See `docs/admin-database.md`.
+
+Migration `20261226010000_hub_requests_fixes` (PR review) holds the tidied-name comparison and the
+handler-removal exception.
+
+## Admin page
+
+The Hubs page lists the oldest 50 waiting requests and says so when more wait ("Showing the oldest 50 of N");
+the heading count is the true total. The name box of "Add a hub" is filled by "Add this hub" even over text
+typed earlier, and keeps typed text when a create is refused.
 
 ## Not included
 

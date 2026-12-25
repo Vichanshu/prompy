@@ -109,13 +109,14 @@ const toHubRequest = (r: HubRequestSql): HubRequestRow => ({
 export const HUB_REQUEST_PAGE_SIZE = 50;
 
 /** Waiting requests first (oldest first, so none is forgotten), then the latest decided ones. */
-export async function listHubRequests(): Promise<{ open: HubRequestRow[]; decided: HubRequestRow[] }> {
+export async function listHubRequests(): Promise<{ open: HubRequestRow[]; openTotal: number; decided: HubRequestRow[] }> {
   const columns = Prisma.sql`"request_id", "name", "reason", "status", "requester_handle", "created_at", "handled_at", "updated_at", "resolution_note", "handled_by_handle", "same_name_open", "hub_exists"`;
-  const [open, decided] = await Promise.all([
+  const [open, decided, total] = await Promise.all([
     db.$queryRaw<HubRequestSql[]>`SELECT ${columns} FROM "admin_hub_request_queue" WHERE "status" = 'open' ORDER BY "created_at", "request_id" LIMIT ${HUB_REQUEST_PAGE_SIZE}`,
     db.$queryRaw<HubRequestSql[]>`SELECT ${columns} FROM "admin_hub_request_queue" WHERE "status" <> 'open' ORDER BY "handled_at" DESC, "request_id" DESC LIMIT 10`,
+    db.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS "n" FROM "admin_hub_request_queue" WHERE "status" = 'open'`,
   ]);
-  return { open: open.map(toHubRequest), decided: decided.map(toHubRequest) };
+  return { open: open.map(toHubRequest), openTotal: total[0]?.n ?? open.length, decided: decided.map(toHubRequest) };
 }
 
 export const resolveHubRequest = (actorId: string, requestId: string, decision: "accepted" | "declined", note: string, expected: Date) =>
