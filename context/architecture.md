@@ -199,8 +199,15 @@ skeleton and re-renders only that column; the header, heading and sidebar stay.
 - The public-listing rule (`publicPromptWhere`, `isPubliclyListed`, the search
   SQL) also hides prompts of actively banned creators.
 - Lists mark the viewer's stars with one query per page (`withViewerStars`).
-- Collections (`/collections/<slug>`) read their sample prompts from the
-  database instead of the code catalog.
+- Collections (`/collections` and `/collections/<slug>`, issue #143) use
+  curated topic-tag rules from `prompy/lib/collections/definitions.ts` and
+  request-time queries in `lib/server/collections.ts`. Overview, homepage
+  links and paginated details share public-discovery eligibility; counts
+  and previews/results use repeatable-read snapshots. Only published-revision
+  topic tags match. Empty themes are hidden from discovery but keep their
+  detail URLs. Collections remain behind sign-in and noindex. The existing
+  explicit-membership tables are unchanged and unused by these rule-based
+  views. No new migration, job or environment variable. See `prompy/docs/collections.md`.
 
 ## Publishing workflow (issue #11)
 

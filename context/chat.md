@@ -979,11 +979,41 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 
 - 2026-12-24: While applying the approved output-media imports, longer update saves repeatedly returned a server error. Apply the existing 20-second creation transaction budget to complete update saves as well; retain owner locking and atomic writes. No migration. Verify by retrying the existing revisions through the normal creator and Admin workflow.
 
-## 2026-12-26 — Request a hub
+## 2026-12-26 — Request a hub (PR #145)
 
 - Owner asked whether members can create hubs (only admins can) and then for a "request a hub" option in the hub picker of the creator editor, implemented, tested and shown with screenshots.
 - Built on branch `hub-request` (worktree, from `origin/main`): table `hub_request` and migration `20261226000000_hub_requests` (applied to the Neon test branch only), member API and editor panel, admin queue and decision on the Hubs page. Tests: 431 app unit tests, 583 admin unit tests, 12 new database tests for filing and limits, 6 for the admin side; the admin-role grants test lists the new view and function.
 - Found by testing in a browser: the first version of the panel was a form inside the editor's form, so Send reloaded the page; it is now a plain panel with a button, with a unit test against nested forms. Also fixed the Language field stretching beside the taller Hub field.
-- Not done: no pull request opened yet, migration not applied to production (needs the owner's approval and a backup branch), no email to the member when a request is decided (they see the outcome in the editor).
+- Not done: migration not applied to production (needs the owner's approval and a backup branch), no email to the member when a request is decided (they see the outcome in the editor).
 - PR #145 review (2026-12-26): CodeRabbit's 9 minor findings were all valid and fixed: "Add this hub" replaces typed text (new `HubNameField`), the waiting count is the true total, tests read fixtures by id, the panel is disabled while sending and counts characters as the validator does (no `maxLength`), the member's list shows every waiting request and the latest decided by decision time, hub names are compared tidied, a deleted handler no longer blocks, and the close button is 44px on touch screens. New migration `20261226010000_hub_requests_fixes` (test branch only).
 
+## 2026-12-26: Issue #143, Collections refresh
+
+- Owner assigned #143 and requested an isolated branch, localhost:3001 review
+  and no commit before approval. Existing checkout changes are preserved.
+- After the manual-membership plan, owner explicitly chose automatic
+  membership within curated themes. Topic-tag rules match published revisions
+  and normal discovery eligibility. New tags alone do not create themes.
+- Six themes follow a read-only audit of published titles/tags: study, work,
+  web development, content creation, financial research and careers. Original
+  three collection URLs remain. Overview/home counts and previews come from
+  live queries; detail results use shared cards, viewer stars and pagination.
+- Empty themes retain their URLs but are omitted from discovery. Added a
+  distinct error state. No migration, job, dependency or admin-site changes.
+- Typecheck, all 427 unit tests, production build and two select-only
+  database integration checks passed. No test data was created or edited.
+  The preview moved from port 3001 to 3000 at the owner's request because
+  authentication rejected the 3001 origin. The owner signed in, reviewed the
+  result and approved the current design and local commit; further design
+  changes are deferred to later PRs. Agent browser verification covered the
+  public homepage's collection links/counts; authenticated visual review was
+  performed by the owner. Branch pushed and PR #144 opened.
+- PR #144 review follow-up: verified and fixed all three supplied CodeRabbit
+  findings. A collection-query failure now falls back only for collections
+  on the homepage; profile collection footers explicitly use the shared footer
+  class; roadmap status links the open PR. No membership or access-rule change.
+  Follow-up validation: typecheck, all 427 unit tests, production build and
+  diff whitespace checks passed. Public-profile browser check confirmed flex
+  layout, spacing and actions on all three collection footers. Preview restarted
+  on localhost:3000; owner reviewed the fixes and authorized commit and push
+  to the existing PR #144 branch.

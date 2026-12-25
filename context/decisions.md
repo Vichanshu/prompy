@@ -191,3 +191,10 @@ Newest last. Each entry: date, decision, reason, and where it is recorded.
 - PR #141 review follow-up (2026-12-23): example saves carry a revision-scoped example identity so repeated clearing never deletes a secondary row. Legacy omitted-media validation uses the effective stored output inside the save transaction. Editor code previews strip fences like public pages; discovery and trending images use quoted, escaped CSS URLs. User approved merging without the remaining database checks.
 
 - 2026-12-24: While applying the approved output-media imports, longer update saves repeatedly returned a server error. Apply the existing 20-second creation transaction budget to complete update saves as well; retain owner locking and atomic writes. No migration. Verify by retrying the existing revisions through the normal creator and Admin workflow.
+
+- 2026-12-26, issue #143: owner approved automatic membership within curated
+  collection themes. Match explicit topic-tag slugs on published revisions,
+  with normal public visibility, ban and sample filters. New matching prompts
+  join on the next page load; unrelated new tags do not create collections.
+  Keep rule definitions in Git rather than adding a membership writer, admin
+  interface or database synchronization job.

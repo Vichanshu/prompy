@@ -349,24 +349,3 @@ export const getPrompt = (slug: string) =>
   catalog.find((prompt) => prompt.slug === slug);
 export const getCreator = (id: string) =>
   creators.find((creator) => creator.id === id);
-
-export const collections = [
-  {
-    slug: "exam-week",
-    title: "Exam week, simplified",
-    description: "Start with revision, then switch to active recall.",
-    ids: ["study-revision-map", "active-recall-tutor"],
-  },
-  {
-    slug: "clearer-workdays",
-    title: "Clearer workdays",
-    description: "Turn notes and briefs into focused next steps.",
-    ids: ["meeting-to-actions", "client-brief-decoder"],
-  },
-  {
-    slug: "build-with-care",
-    title: "Build with care",
-    description: "A small toolkit for reviewing software work.",
-    ids: ["code-review-compass"],
-  },
-];
