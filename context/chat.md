@@ -999,4 +999,13 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
   result and approved the current design and local commit; further design
   changes are deferred to later PRs. Agent browser verification covered the
   public homepage's collection links/counts; authenticated visual review was
-  performed by the owner. Push and PR remain pending.
+  performed by the owner. Branch pushed and PR #144 opened.
+- PR #144 review follow-up: verified and fixed all three supplied CodeRabbit
+  findings. A collection-query failure now falls back only for collections
+  on the homepage; profile collection footers explicitly use the shared footer
+  class; roadmap status links the open PR. No membership or access-rule change.
+  Follow-up validation: typecheck, all 427 unit tests, production build and
+  diff whitespace checks passed. Public-profile browser check confirmed flex
+  layout, spacing and actions on all three collection footers. Preview restarted
+  on localhost:3000; owner reviewed the fixes and authorized commit and push
+  to the existing PR #144 branch.

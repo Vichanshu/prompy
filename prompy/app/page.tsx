@@ -39,7 +39,10 @@ async function loadHomeData(): Promise<{
       listHubs(),
       listCreators(1),
       getSession(),
-      listCollections(),
+      listCollections().catch(() => {
+        console.error("[prompy] home page collections unavailable");
+        return [];
+      }),
     ]);
     return {
       featured: await withViewerStars(featured, session?.user.id ?? null),

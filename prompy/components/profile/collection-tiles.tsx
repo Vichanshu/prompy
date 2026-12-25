@@ -41,7 +41,7 @@ export function CollectionTiles({
               <span className="eyebrow">{count === 1 ? `1 public ${label.one}` : `${count} public ${label.many}`}</span>
               <h2>{label.title}</h2>
               <p>{BLURB[kind]}</p>
-              <span>
+              <span className="collection-card-end">
                 Open {label.many} <ArrowUpRight size={17} aria-hidden="true" />
               </span>
             </Link>
