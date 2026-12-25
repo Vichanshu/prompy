@@ -347,6 +347,17 @@ change avoids it. Keep doing that in plans.
       kind is never sent or changed, and a hub picture comes only from the four
       shipped file names (the database pattern is the second wall). Refusals show
       fixed messages, never raw database text.
+- [ ] **Request a hub** (`prompy/docs/hub-requests.md`). `POST /api/me/hub-requests` uses
+      `withAuth`, a 8 KB body cap and a strict two-field schema (`name`, `reason`; a
+      `status` or `requesterId` is refused). The requester is the session user, status is
+      always `open` on creation (trigger), and the database repeats the length checks, the
+      repeat key, the "name is already a hub" refusal and the limit of 3 open requests
+      (serialised per member). New requests are limited to 5 per 24 hours. A member lists
+      only their own requests and sees the admin's note only once decided. The admin site
+      reads the queue through `admin_hub_request_queue` (requester handle for staff only) and
+      decides through `prompy_admin_resolve_hub_request` (admins only, stale-checked, audited
+      as `hub_request.resolve`); the role never writes `hub_request`. The request panel
+      must not be a `<form>` (it sits inside the editor's form; a unit test checks it).
 
 - [ ] **Admin search operations** (issue #50). The Search index page reads only the
       existing status, job and log views (short reasons and counts, never vectors,

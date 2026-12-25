@@ -87,7 +87,7 @@ SQL rule are in `prompy/prisma/README.md`.
 | --- | --- |
 | Better Auth | `user`, `session`, `account`, `verification`, `rate_limit` |
 | Identity | `profile` (public creator profile; `is_official` for the Prompy team) |
-| Taxonomy | `hub`, `tag`, `revision_tag` |
+| Taxonomy | `hub`, `tag`, `revision_tag`, `hub_request` (members' requests for a hub; the admin site decides) |
 | Curation | `curation_item` (collected open-licence prompts waiting for review; status pending, accepted, second_look, rejected, published) |
 | Content | `prompt` (listing, owner, lifecycle, price), `prompt_revision` (immutable snapshot), `prompt_revision_body` (locked text), `prompt_variant`, `prompt_variant_body`, `example` |
 | Library | `star`, `collection`, `collection_item` |
@@ -139,6 +139,8 @@ Migrations on `main`:
 | `20261220010000_analytics_first_week_copy` | Issue #103 (applied to production 2026-12-19): `copied_in_first_week` on `analytics_signup_source` |
 | `20261221000000_admin_analytics_today` | Issue #105 (applied to production 2026-12-20): view `admin_analytics_today`, one row of counts for the current UTC day |
 | `20261223000000_admin_curation` | Prompt curation (applied to production 2026-12-21 after backup branch `backup-before-admin-curation-2026-12-21`): table `curation_item` (collected open-licence prompts, never public), views `admin_curation_item`, `admin_curation_counts`, `admin_curation_publisher`, functions `prompy_curation_edit`, `prompy_curation_decide`, `prompy_curation_publish` (admin only) and their helpers |
+| `20261226000000_hub_requests` | Request a hub (**not yet applied to production**): table `hub_request` with CHECKs and two triggers (name tidy and repeat key, refuses an existing hub name, 3 open requests per member; decided requests are frozen), view `admin_hub_request_queue` and the audited function `prompy_admin_resolve_hub_request` for the admin role |
+| `20261226010000_hub_requests_fixes` | PR #145 review (**not yet applied to production**): existing hub names are compared tidied (extra inner spaces) in the insert trigger and in the admin view; the freeze trigger lets a deleted handler's link be cleared |
 | `20261223010000_admin_curation_fixes` | PR #128 review (applied to production 2026-12-21 with the one above): edits and the decision in one function call, duplicate hash trims after collapsing spaces, attribution is never cut, failed candidates publish last |
 | `20261222000000_hub_photos` | Hub photos (data only, **not yet applied to production**): the eight starting hubs move from the shared artwork to their own `hub-<slug>.webp`, only where the seed's picture is still set |
 | `20261217040000_admin_reports_queue_fixes` | Issue #53 review fixes (applied to production 2026-12-17): bulk dismiss leaves out the acting admin's own prompts; `admin_content_matches` returns one row per other prompt with its newest matching title |

@@ -426,8 +426,12 @@
     height: 44px;
   }
   .copy-compact,
-  .report-popover-close {
+  .report-popover-close,
+  .hub-request-close {
     min-width: 44px;
+  }
+  .hub-request-close {
+    min-height: 44px;
   }
 }
 

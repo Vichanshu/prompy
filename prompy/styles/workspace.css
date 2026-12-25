@@ -200,6 +200,11 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 15px;
 }
+/* A taller neighbour (the hub field's "request a hub" link) must not stretch this field's rows. */
+.form-row > .field-group,
+.form-row > label {
+  align-content: start;
+}
 .choice-card {
   position: relative;
   display: grid;
@@ -551,4 +556,128 @@
 }
 .editor-fieldset:disabled {
   opacity: 0.7;
+}
+
+/* Request a hub (under the hub picker) */
+.text-button {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.text-button:hover {
+  color: var(--blue-ink);
+}
+.hub-request {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-panel);
+  background: var(--surface-muted);
+}
+.hub-request-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.hub-request h3 {
+  margin: 0 0 4px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 26px;
+  font-weight: 600;
+}
+.hub-request-head p {
+  margin: 0;
+}
+.hub-request-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+.hub-request-close:hover {
+  background: var(--hover);
+}
+.hub-request-form {
+  display: grid;
+  gap: 14px;
+}
+.hub-request-error {
+  margin: 0;
+  color: var(--danger-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hub-request-sent {
+  margin: 0;
+  color: var(--success-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hub-request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.hub-request-list h4 {
+  margin: 0 0 8px;
+  color: var(--text-label);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hub-request-list ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hub-request-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  font-size: 13px;
+}
+.hub-request-name {
+  font-weight: 700;
+}
+.hub-request-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--tint-strip);
+  color: var(--text-label);
+  font-size: 11px;
+  font-weight: 700;
+}
+.hub-request-status.status-accepted {
+  background: var(--green-bg);
+  color: var(--success-text);
+}
+.hub-request-status.status-declined {
+  background: var(--surface-disabled);
+  color: var(--danger-muted);
+}
+.hub-request-note {
+  flex-basis: 100%;
+  color: var(--muted);
 }

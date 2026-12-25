@@ -198,28 +198,30 @@ model User {
   accounts Account[]
   profile  Profile?
 
-  ownedPrompts      Prompt[]         @relation("PromptOwner")
-  authoredRevisions PromptRevision[] @relation("RevisionAuthor")
-  stars             Star[]
-  collections       Collection[]
-  orders            PurchaseOrder[]
-  wallet            Wallet?
-  walletTopUps WalletTopUp[]
-  payoutDetail PayoutDetail?
-  withdrawals  Withdrawal[]
-  entitlements      Entitlement[]
-  reviewDecisions   ReviewDecision[]
-  revisionTests     RevisionTest[]
-  reportsFiled      Report[]         @relation("ReportReporter")
-  reportsHandled    Report[]         @relation("ReportHandler")
-  auditEntries      AuditLog[]
-  settingsChanged   PlatformSetting[] @relation("PlatformSettingUpdater")
-  following         Follow[]         @relation("FollowFollower")
-  followers         Follow[]         @relation("FollowFollowee")
+  ownedPrompts       Prompt[]               @relation("PromptOwner")
+  authoredRevisions  PromptRevision[]       @relation("RevisionAuthor")
+  stars              Star[]
+  collections        Collection[]
+  orders             PurchaseOrder[]
+  wallet             Wallet?
+  walletTopUps       WalletTopUp[]
+  payoutDetail       PayoutDetail?
+  withdrawals        Withdrawal[]
+  entitlements       Entitlement[]
+  reviewDecisions    ReviewDecision[]
+  revisionTests      RevisionTest[]
+  reportsFiled       Report[]               @relation("ReportReporter")
+  reportsHandled     Report[]               @relation("ReportHandler")
+  hubRequests        HubRequest[]           @relation("HubRequestRequester")
+  hubRequestsHandled HubRequest[]           @relation("HubRequestHandler")
+  auditEntries       AuditLog[]
+  settingsChanged    PlatformSetting[]      @relation("PlatformSettingUpdater")
+  following          Follow[]               @relation("FollowFollower")
+  followers          Follow[]               @relation("FollowFollowee")
   /// The admin website login of a staff member (issue #42), if they have one.
-  adminUser         AdminUser?
-  analyticsDays     AnalyticsMemberDay[]
-  analyticsSource   AnalyticsSignupSource?
+  adminUser          AdminUser?
+  analyticsDays      AnalyticsMemberDay[]
+  analyticsSource    AnalyticsSignupSource?
 
   @@map("user")
 }
@@ -420,38 +422,38 @@ model Prompt {
 
 /// Immutable snapshot of everything a reviewer approves, once it leaves `editing`.
 model PromptRevision {
-  id                String        @id @default(uuid(7)) @db.Uuid
-  promptId          String        @map("prompt_id") @db.Uuid
-  version           Int
-  authorId          String?       @map("author_id")
-  state             RevisionState @default(editing)
-  title             String
-  summary           String        @default("")
-  hubId             String?       @map("hub_id") @db.Uuid
+  id                 String        @id @default(uuid(7)) @db.Uuid
+  promptId           String        @map("prompt_id") @db.Uuid
+  version            Int
+  authorId           String?       @map("author_id")
+  state              RevisionState @default(editing)
+  title              String
+  summary            String        @default("")
+  hubId              String?       @map("hub_id") @db.Uuid
   /// BCP 47 language code.
-  language          String        @default("en")
-  intendedUse       String        @default("") @map("intended_use")
-  requirements      String        @default("")
-  usageInstructions String        @default("") @map("usage_instructions")
-  limitations       String        @default("")
-  attribution       String?
+  language           String        @default("en")
+  intendedUse        String        @default("") @map("intended_use")
+  requirements       String        @default("")
+  usageInstructions  String        @default("") @map("usage_instructions")
+  limitations        String        @default("")
+  attribution        String?
   /// Public teaser for paid prompts. Never the full text.
-  lockedPreview     String?       @map("locked_preview")
+  lockedPreview      String?       @map("locked_preview")
   /// The AI model the main prompt body works best with, e.g. "Claude Sonnet".
-  bestModel         String?       @map("best_model")
+  bestModel          String?       @map("best_model")
   /// [{ key, label, hint, example }]
-  placeholders      Json          @default("[]")
+  placeholders       Json          @default("[]")
   /// SHA-256 of the normalised body, for duplicate detection.
-  contentHash       String?       @map("content_hash")
+  contentHash        String?       @map("content_hash")
   /// Price this version asks for when it updates a live prompt; applied on
   /// approval. Null when it changes nothing (and always for first versions).
-  proposedAccess     Access?      @map("proposed_access")
-  proposedPriceMinor Int?         @map("proposed_price_minor")
-  proposedCurrency   String?      @map("proposed_currency") @db.Char(3)
-  submittedAt       DateTime?     @map("submitted_at") @db.Timestamptz(3)
-  approvedAt        DateTime?     @map("approved_at") @db.Timestamptz(3)
-  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  proposedAccess     Access?       @map("proposed_access")
+  proposedPriceMinor Int?          @map("proposed_price_minor")
+  proposedCurrency   String?       @map("proposed_currency") @db.Char(3)
+  submittedAt        DateTime?     @map("submitted_at") @db.Timestamptz(3)
+  approvedAt         DateTime?     @map("approved_at") @db.Timestamptz(3)
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   prompt          Prompt              @relation("PromptRevisions", fields: [promptId], references: [id], onDelete: Cascade)
   author          User?               @relation("RevisionAuthor", fields: [authorId], references: [id], onDelete: SetNull)
@@ -469,10 +471,10 @@ model PromptRevision {
   searchDocuments SearchDocument[]
 
   @@unique([promptId, version])
-  @@index([promptId, version(sort: Desc)])
-  @@index([submittedAt], map: "prompt_revision_review_queue_idx", where: raw("state = 'submitted'"))
   // A prompt has at most one version being written or reviewed at a time.
   @@unique([promptId], map: "prompt_revision_one_open_idx", where: raw("(state = ANY (ARRAY['editing'::revision_state, 'submitted'::revision_state, 'changes_requested'::revision_state]))"))
+  @@index([promptId, version(sort: Desc)])
+  @@index([submittedAt], map: "prompt_revision_review_queue_idx", where: raw("state = 'submitted'"))
   @@index([contentHash])
   @@index([hubId])
   @@map("prompt_revision")
@@ -650,28 +652,28 @@ model CollectionItem {
 
 /// Created on the server before checkout opens; price and revision frozen from the database.
 model PurchaseOrder {
-  id              String      @id @default(uuid(7)) @db.Uuid
+  id                   String      @id @default(uuid(7)) @db.Uuid
   /// Null only if the buyer's account is deleted; the order is kept for accounting.
-  buyerId         String?     @map("buyer_id")
-  promptId        String      @map("prompt_id") @db.Uuid
-  revisionId      String      @map("revision_id") @db.Uuid
-  amountMinor     Int         @map("amount_minor")
-  currency        String      @db.Char(3)
-  status          OrderStatus @default(created)
+  buyerId              String?     @map("buyer_id")
+  promptId             String      @map("prompt_id") @db.Uuid
+  revisionId           String      @map("revision_id") @db.Uuid
+  amountMinor          Int         @map("amount_minor")
+  currency             String      @db.Char(3)
+  status               OrderStatus @default(created)
   /// The payment gateway adapter that made this order (for example "cashfree"); never defaulted.
-  provider        String
-  providerOrderId String?     @map("provider_order_id")
+  provider             String
+  providerOrderId      String?     @map("provider_order_id")
   /// Set when a dispute for this order was finally lost: no access is ever granted for it afterwards.
-  disputeLostAt   DateTime?   @map("dispute_lost_at") @db.Timestamptz(3)
+  disputeLostAt        DateTime?   @map("dispute_lost_at") @db.Timestamptz(3)
   /// Platform fee rate, fee and creator share, frozen when the order is made (fee + earnings = amount).
-  feeBps               Int    @map("fee_bps")
-  platformFeeMinor     Int    @map("platform_fee_minor")
-  creatorEarningsMinor Int    @map("creator_earnings_minor")
+  feeBps               Int         @map("fee_bps")
+  platformFeeMinor     Int         @map("platform_fee_minor")
+  creatorEarningsMinor Int         @map("creator_earnings_minor")
   /// "sandbox" (test money) or "live", set from the gateway settings at creation and fixed. Only live orders are revenue.
-  environment     String      @default("sandbox")
-  paidAt          DateTime?   @map("paid_at") @db.Timestamptz(3)
-  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  environment          String      @default("sandbox")
+  paidAt               DateTime?   @map("paid_at") @db.Timestamptz(3)
+  createdAt            DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   buyer       User?          @relation(fields: [buyerId], references: [id], onDelete: SetNull)
   prompt      Prompt         @relation(fields: [promptId], references: [id], onDelete: Restrict)
@@ -790,16 +792,16 @@ model ReviewDecision {
 
 /// A staff test run. "Tested" needs a pass with model and date.
 model RevisionTest {
-  id         String      @id @default(uuid(7)) @db.Uuid
-  revisionId String      @map("revision_id") @db.Uuid
-  testedById String?     @map("tested_by")
-  modelName  String      @map("model_name")
-  testedOn   DateTime    @map("tested_on") @db.Date
-  outcome    TestOutcome
-  notes      String?
+  id           String      @id @default(uuid(7)) @db.Uuid
+  revisionId   String      @map("revision_id") @db.Uuid
+  testedById   String?     @map("tested_by")
+  modelName    String      @map("model_name")
+  testedOn     DateTime    @map("tested_on") @db.Date
+  outcome      TestOutcome
+  notes        String?
   /// The submission (prompt_revision.submitted_at) this record was made for; a version submitted again no longer counts it.
-  submissionAt DateTime? @map("submission_at") @db.Timestamptz(3)
-  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  submissionAt DateTime?   @map("submission_at") @db.Timestamptz(3)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
 
   revision PromptRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
   testedBy User?          @relation(fields: [testedById], references: [id], onDelete: SetNull)
@@ -832,6 +834,41 @@ model Report {
   @@index([status, createdAt])
   @@index([promptId])
   @@map("report")
+}
+
+/// How a member's request for a new hub stands.
+enum HubRequestStatus {
+  open
+  accepted
+  declined
+
+  @@map("hub_request_status")
+}
+
+/// A member asks for a hub that does not exist yet (issue: request a hub). Only the admin
+/// website acts on it; the member app files requests and shows the member their own.
+model HubRequest {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  requesterId    String           @map("requester_id")
+  /// The name as typed (trimmed, 2 to 60 characters).
+  name           String
+  /// The same name lower-cased with single spaces: used to spot repeats.
+  nameKey        String           @map("name_key")
+  reason         String
+  status         HubRequestStatus @default(open)
+  handledById    String?          @map("handled_by")
+  handledAt      DateTime?        @map("handled_at") @db.Timestamptz(3)
+  resolutionNote String?          @map("resolution_note")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  requester User  @relation("HubRequestRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  handledBy User? @relation("HubRequestHandler", fields: [handledById], references: [id], onDelete: SetNull)
+
+  @@unique([requesterId, nameKey], map: "hub_request_one_open_idx", where: raw("status = 'open'"))
+  @@index([status, createdAt])
+  @@index([nameKey])
+  @@map("hub_request")
 }
 
 /// Append-only record of staff and sensitive actions.
@@ -880,7 +917,7 @@ model AdminUser {
   /// The Prompy account that invited this login (a superadmin).
   invitedBy        String?   @map("invited_by")
 
-  prompyUser User            @relation(fields: [prompyUserId], references: [id], onDelete: Cascade)
+  prompyUser User             @relation(fields: [prompyUserId], references: [id], onDelete: Cascade)
   sessions   AdminSession[]
   accounts   AdminAccount[]
   twoFactors AdminTwoFactor[]
@@ -891,18 +928,18 @@ model AdminUser {
 }
 
 model AdminSession {
-  id          String    @id
-  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
-  token       String    @unique
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
-  ipAddress   String?   @map("ip_address")
-  userAgent   String?   @map("user_agent")
-  userId      String    @map("user_id")
+  id         String    @id
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  token      String    @unique
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ipAddress  String?   @map("ip_address")
+  userAgent  String?   @map("user_agent")
+  userId     String    @map("user_id")
   /// Last request; a session idle for 30 minutes is refused.
-  lastSeenAt  DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
   /// When an email code last proved this person is present (step-up for risky actions).
-  stepUpAt    DateTime? @map("step_up_at") @db.Timestamptz(3)
+  stepUpAt   DateTime? @map("step_up_at") @db.Timestamptz(3)
 
   user AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1280,15 +1317,15 @@ model AnalyticsMemberDay {
 
 /// Where a new account first came from, stored once at sign-up.
 model AnalyticsSignupSource {
-  userId       String   @id @map("user_id")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  route        String?
-  referrerHost String?  @map("referrer_host")
-  utmSource    String?  @map("utm_source")
-  utmMedium    String?  @map("utm_medium")
-  utmCampaign  String?  @map("utm_campaign")
+  userId            String   @id @map("user_id")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  route             String?
+  referrerHost      String?  @map("referrer_host")
+  utmSource         String?  @map("utm_source")
+  utmMedium         String?  @map("utm_medium")
+  utmCampaign       String?  @map("utm_campaign")
   /// Copied someone else's prompt within 7 days of signing up.
-  copiedInFirstWeek Boolean @default(false) @map("copied_in_first_week")
+  copiedInFirstWeek Boolean  @default(false) @map("copied_in_first_week")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1328,12 +1365,12 @@ model AnalyticsStatus {
 
 /// Where a creator's withdrawals are paid (issue #89). `sealed` is encrypted by the app.
 model PayoutDetail {
-  userId    String   @id @map("user_id")
-  method    String
-  sealed    String
-  masked    String
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  changedAt DateTime @default(now()) @map("changed_at") @db.Timestamptz(3)
+  userId     String    @id @map("user_id")
+  method     String
+  sealed     String
+  masked     String
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  changedAt  DateTime  @default(now()) @map("changed_at") @db.Timestamptz(3)
   /// Set only when saved details are replaced.
   replacedAt DateTime? @map("replaced_at") @db.Timestamptz(3)
 

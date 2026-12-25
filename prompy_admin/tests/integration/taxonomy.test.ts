@@ -3,7 +3,7 @@
  * branch (never production). Run: DATABASE_URL=<test branch> npm run test:db
  */
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { after, before, beforeEach, describe, it } from "node:test";
 import pg from "pg";
 
 process.env.ADMIN_AUTH_SECRET = "test-secret-".padEnd(48, "x");
@@ -56,6 +56,7 @@ before(async () => {
 });
 
 after(async () => {
+  await pool.query(`DELETE FROM "hub_request" WHERE "requester_id" LIKE $1`, [`${tag}%`]).catch(() => {});
   await pool.query(`DELETE FROM "prompt" WHERE "slug" LIKE $1`, [`${tag}%`]).catch(() => {});
   await pool.query(`DELETE FROM "hub" WHERE "slug" LIKE $1`, [`${tag}%`]).catch(() => {});
   await pool.query(`DELETE FROM "tag" WHERE "slug" LIKE $1`, [`${tag}%`]).catch(() => {});
@@ -244,5 +245,101 @@ describe("the hidden hub reaches the app and search", () => {
     assert.equal(await active(), 1);
     await tax.updateHub(U.admin, id, (await tax.getHub(id))!.updatedAt, { ...base, name: `${tag} Hide`, active: false });
     assert.equal(await active(), 0);
+  });
+});
+
+describe("members' hub requests", () => {
+  const reason = "Recipe planning prompts do not fit any hub today.";
+  // A member can have three requests waiting, so each test starts from none of this run's.
+  beforeEach(async () => {
+    await pool.query(`DELETE FROM "hub_request" WHERE "requester_id" LIKE $1`, [`${tag}%`]);
+  });
+  const addRequest = async (name: string, requester = U.plain) =>
+    (await pool.query(
+      `INSERT INTO "hub_request" ("id", "requester_id", "name", "name_key", "reason", "updated_at") VALUES (uuidv7(), $1, $2, 'x', $3, now()) RETURNING "id"`,
+      [requester, name, reason],
+    )).rows[0].id as string;
+  // Read each fixture by its id from the queue view: the page's list is capped at 50 waiting requests,
+  // so a test branch with many older requests must not hide the rows these tests create.
+  const queueRow = async (id: string) => {
+    const r = (await pool.query(`SELECT * FROM "admin_hub_request_queue" WHERE "request_id" = $1`, [id])).rows[0];
+    return r && { requestId: r.request_id as string, status: r.status as string, reason: r.reason as string, updatedAt: r.updated_at as Date, resolutionNote: r.resolution_note as string | null, sameNameOpen: r.same_name_open as number, hubExists: r.hub_exists as boolean };
+  };
+
+  it("lists a waiting request with how many members asked for the same name", async () => {
+    const one = await addRequest(`${tag} Cooking`);
+    await addRequest(`${tag} cooking`, U.reviewer);
+    const row = (await queueRow(one))!;
+    assert.equal(row.status, "open");
+    assert.equal(row.sameNameOpen, 2);
+    assert.equal(row.hubExists, false);
+    assert.equal(row.reason, reason);
+  });
+
+  it("accepts a request, audited, and it leaves the waiting list", async () => {
+    const id = await addRequest(`${tag} Accept me`);
+    const row = (await queueRow(id))!;
+    await tax.resolveHubRequest(U.admin, id, "accepted", "", row.updatedAt);
+    const after = (await queueRow(id))!;
+    assert.equal(after.status, "accepted");
+    assert.equal(after.resolutionNote, null);
+    assert.equal((await pool.query(`SELECT 1 FROM "admin_hub_request_queue" WHERE "request_id" = $1 AND "status" = 'open'`, [id])).rowCount, 0);
+    const entries = await audit("hub_request.resolve", id);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].actor_id, U.admin);
+    assert.equal(entries[0].data.status, "accepted");
+  });
+
+  it("needs a note to decline, and keeps it for the member", async () => {
+    const id = await addRequest(`${tag} Decline me`);
+    const row = (await queueRow(id))!;
+    assert.equal(await refusal(tax.resolveHubRequest(U.admin, id, "declined", "  ", row.updatedAt)), "hub_request_note_needed");
+    await tax.resolveHubRequest(U.admin, id, "declined", "Too narrow for a hub of its own.", row.updatedAt);
+    const after = (await queueRow(id))!;
+    assert.equal(after.status, "declined");
+    assert.equal(after.resolutionNote, "Too narrow for a hub of its own.");
+  });
+
+  it("refuses a stale decision and a second decision", async () => {
+    const id = await addRequest(`${tag} Stale`);
+    const row = (await queueRow(id))!;
+    await tax.resolveHubRequest(U.admin, id, "accepted", "", row.updatedAt);
+    assert.equal(await refusal(tax.resolveHubRequest(U.superadmin, id, "declined", "later", row.updatedAt)), "hub_request_changed");
+    assert.equal((await queueRow(id))!.status, "accepted");
+  });
+
+  it("only an admin or the superadmin may decide: a reviewer, member, banned admin and stranger are refused", async () => {
+    const id = await addRequest(`${tag} Guarded`);
+    const row = (await queueRow(id))!;
+    for (const actor of [U.reviewer, U.plain, U.banned, `${tag}-nobody`]) {
+      const outcome = await refusal(tax.resolveHubRequest(actor, id, "accepted", "", row.updatedAt));
+      assert.ok(outcome !== "", `${actor} was allowed`);
+    }
+    assert.equal((await queueRow(id))!.status, "open");
+  });
+
+  it("lists waiting requests oldest first with the true waiting total, and decided ones newest first", async () => {
+    const id = await addRequest(`${tag} Listed`);
+    const list = await tax.listHubRequests();
+    assert.ok(list.openTotal >= list.open.length);
+    assert.ok(list.open.length <= tax.HUB_REQUEST_PAGE_SIZE);
+    const times = list.open.map((item) => item.createdAt.getTime());
+    assert.deepEqual(times, [...times].sort((a, b) => a - b));
+    assert.ok(list.decided.every((item) => item.status !== "open"));
+    const row = (await queueRow(id))!;
+    await tax.resolveHubRequest(U.admin, id, "accepted", "", row.updatedAt);
+    assert.equal((await tax.listHubRequests()).decided[0]!.requestId, id);
+  });
+
+  it("matches an existing hub whose name has extra inner spaces", async () => {
+    const id = await addRequest(`${tag} Home   Cooking`);
+    await tax.createHub(U.admin, `${tag}-home-cooking`, { ...base, name: `${tag} Home  Cooking` });
+    assert.equal((await queueRow(id))!.hubExists, true);
+  });
+
+  it("shows that a hub of the same name now exists", async () => {
+    const id = await addRequest(`${tag} Already added`);
+    await tax.createHub(U.admin, `${tag}-already-added`, { ...base, name: `${tag} ALREADY ADDED` });
+    assert.equal((await queueRow(id))!.hubExists, true);
   });
 });

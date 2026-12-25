@@ -150,6 +150,12 @@ owner on 2026-12-21. Branch `reviewer-curation`.
 | --- | --- | --- |
 | 140 | Attach real output screenshots and demo links to saved examples | Implemented on `codex/output-example-media`; awaiting PR verification and approval before merge. No schema migration. Database integration checks require a configured Neon test branch. The eight source previews are prepared locally; live listing updates follow deployment. |
 
+## Request a hub (no GitHub issue yet)
+
+| # | Issue | Status |
+| --- | --- | --- |
+| - | Members request a new hub from the editor's hub picker; admins accept or decline on the Hubs page | Implemented on branch `hub-request`; tested on the Neon test branch; migrations `20261226000000_hub_requests` and `20261226010000_hub_requests_fixes` not applied to production; PR [#145](https://github.com/Vichanshu/prompy/pull/145) open. |
+
 ## Collections refresh
 
 | # | Issue | Status |
