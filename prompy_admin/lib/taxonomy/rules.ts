@@ -29,6 +29,16 @@ const hubFields = {
 export const hubCreateSchema = z.strictObject({ ...hubFields, slug: z.string().trim().max(60).optional().default("") });
 export const hubUpdateSchema = z.strictObject({ ...hubFields, id, expected: expectedTime });
 export const hubDeleteSchema = z.strictObject({ id, expected: expectedTime, confirm: z.literal("yes") });
+/** Accept or decline a member's request for a new hub. A note is needed to decline. */
+export const hubRequestResolveSchema = z
+  .strictObject({
+    id,
+    expected: expectedTime,
+    decision: z.enum(["accepted", "declined"]),
+    note: z.string().trim().max(500).optional().default(""),
+  })
+  .refine((value) => value.decision === "accepted" || value.note !== "", { path: ["note"], message: "A note is needed to decline." });
+
 export const tagRenameSchema = z.strictObject({ id, name: z.string().trim().min(1).max(60), expected: z.string().min(1).max(60) });
 export const tagDeleteSchema = z.strictObject({ id, expected: z.string().min(1).max(60), confirm: z.literal("yes") });
 
@@ -53,6 +63,8 @@ export const TAXONOMY_ERRORS = {
   tag_slug_changes: "That change would give the tag a different web address, which would split it into two tags. Only capital letters, spacing and accents can change.",
   tag_in_use: "Prompts use this tag, so it cannot be deleted.",
   slug_fixed: "A web address can never be changed.",
+  hub_request_changed: "That request was already decided or changed. The list has been reloaded.",
+  hub_request_note_needed: "Write a short note for the member to decline a request (up to 500 characters).",
 } as const;
 export type TaxonomyErrorKey = keyof typeof TAXONOMY_ERRORS;
 
@@ -71,6 +83,10 @@ const CODES: [string, TaxonomyErrorKey][] = [
   ["tag_name_length", "tag_name_length"],
   ["revision_tag_tag_id_fkey", "tag_in_use"],
   ["cannot change", "slug_fixed"],
+  ["prompy_hub_request_stale", "hub_request_changed"],
+  ["prompy_hub_request_not_found", "hub_request_changed"],
+  ["prompy_hub_request_note_required", "hub_request_note_needed"],
+  ["prompy_hub_request_note_too_long", "hub_request_note_needed"],
 ];
 
 /** Maps a database error to a fixed key, or null when it is not one of these. `prompy_admin_not_found` is shared with other pages. */
@@ -86,6 +102,8 @@ export const TAXONOMY_NOTICES = {
   hub_deleted: "Hub deleted.",
   tag_renamed: "Tag renamed. It shows in the app on the next page load.",
   tag_deleted: "Tag deleted.",
+  hub_request_accepted: "Request marked as accepted. Add the hub below if you have not yet.",
+  hub_request_declined: "Request declined. The member sees your note.",
 } as const;
 
 export const TAG_KINDS = ["topic", "task", "output_type", "ai_tool"] as const;

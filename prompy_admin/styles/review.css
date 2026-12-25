@@ -703,3 +703,38 @@ ol.rv-list > li::before {
     gap: 4px;
   }
 }
+
+/* Members' hub requests on the Hubs page. No inline styles: the CSP blocks them. */
+.hub-request-cards {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.hub-request-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--border, #d4d4d4);
+  border-radius: 8px;
+}
+.hub-request-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.hub-request-reason {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.hub-request-form {
+  display: grid;
+  gap: 8px;
+}
+.hub-request-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

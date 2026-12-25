@@ -978,3 +978,11 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - PR #141 review follow-up (2026-12-23): example saves carry a revision-scoped example identity so repeated clearing never deletes a secondary row. Legacy omitted-media validation uses the effective stored output inside the save transaction. Editor code previews strip fences like public pages; discovery and trending images use quoted, escaped CSS URLs. User approved merging without the remaining database checks.
 
 - 2026-12-24: While applying the approved output-media imports, longer update saves repeatedly returned a server error. Apply the existing 20-second creation transaction budget to complete update saves as well; retain owner locking and atomic writes. No migration. Verify by retrying the existing revisions through the normal creator and Admin workflow.
+
+## 2026-12-26 — Request a hub
+
+- Owner asked whether members can create hubs (only admins can) and then for a "request a hub" option in the hub picker of the creator editor, implemented, tested and shown with screenshots.
+- Built on branch `hub-request` (worktree, from `origin/main`): table `hub_request` and migration `20261226000000_hub_requests` (applied to the Neon test branch only), member API and editor panel, admin queue and decision on the Hubs page. Tests: 431 app unit tests, 583 admin unit tests, 12 new database tests for filing and limits, 6 for the admin side; the admin-role grants test lists the new view and function.
+- Found by testing in a browser: the first version of the panel was a form inside the editor's form, so Send reloaded the page; it is now a plain panel with a button, with a unit test against nested forms. Also fixed the Language field stretching beside the taller Hub field.
+- Not done: no pull request opened yet, migration not applied to production (needs the owner's approval and a backup branch), no email to the member when a request is decided (they see the outcome in the editor).
+

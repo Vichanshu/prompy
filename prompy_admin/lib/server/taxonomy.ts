@@ -91,3 +91,32 @@ export const renameTag = (actorId: string, tagId: string, name: string, expected
   guarded(async () => void (await db.$executeRaw`SELECT "prompy_admin_tag_rename"(${actorId}, ${tagId}::uuid, ${name}, ${expected})`));
 export const deleteTag = (actorId: string, tagId: string, expected: string) =>
   guarded(async () => void (await db.$executeRaw`SELECT "prompy_admin_tag_delete"(${actorId}, ${tagId}::uuid, ${expected})`));
+
+export type HubRequestRow = {
+  requestId: string; name: string; reason: string; status: string; requesterHandle: string | null; createdAt: Date; handledAt: Date | null;
+  updatedAt: Date; resolutionNote: string | null; handledByHandle: string | null; sameNameOpen: number; hubExists: boolean;
+};
+type HubRequestSql = {
+  request_id: string; name: string; reason: string; status: string; requester_handle: string | null; created_at: Date; handled_at: Date | null;
+  updated_at: Date; resolution_note: string | null; handled_by_handle: string | null; same_name_open: number; hub_exists: boolean;
+};
+const toHubRequest = (r: HubRequestSql): HubRequestRow => ({
+  requestId: r.request_id, name: r.name, reason: r.reason, status: r.status, requesterHandle: r.requester_handle, createdAt: r.created_at,
+  handledAt: r.handled_at, updatedAt: r.updated_at, resolutionNote: r.resolution_note, handledByHandle: r.handled_by_handle,
+  sameNameOpen: r.same_name_open, hubExists: r.hub_exists,
+});
+
+export const HUB_REQUEST_PAGE_SIZE = 50;
+
+/** Waiting requests first (oldest first, so none is forgotten), then the latest decided ones. */
+export async function listHubRequests(): Promise<{ open: HubRequestRow[]; decided: HubRequestRow[] }> {
+  const columns = Prisma.sql`"request_id", "name", "reason", "status", "requester_handle", "created_at", "handled_at", "updated_at", "resolution_note", "handled_by_handle", "same_name_open", "hub_exists"`;
+  const [open, decided] = await Promise.all([
+    db.$queryRaw<HubRequestSql[]>`SELECT ${columns} FROM "admin_hub_request_queue" WHERE "status" = 'open' ORDER BY "created_at", "request_id" LIMIT ${HUB_REQUEST_PAGE_SIZE}`,
+    db.$queryRaw<HubRequestSql[]>`SELECT ${columns} FROM "admin_hub_request_queue" WHERE "status" <> 'open' ORDER BY "handled_at" DESC, "request_id" DESC LIMIT 10`,
+  ]);
+  return { open: open.map(toHubRequest), decided: decided.map(toHubRequest) };
+}
+
+export const resolveHubRequest = (actorId: string, requestId: string, decision: "accepted" | "declined", note: string, expected: Date) =>
+  guarded(async () => void (await db.$executeRaw`SELECT "prompy_admin_resolve_hub_request"(${actorId}, ${requestId}::uuid, ${decision}, ${note}, ${expected}::timestamptz)`));

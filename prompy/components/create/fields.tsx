@@ -95,6 +95,7 @@ export function SelectField({
   options,
   emptyLabel,
   error,
+  footer,
 }: {
   label: string;
   value: string;
@@ -102,6 +103,8 @@ export function SelectField({
   options: { value: string; label: string }[];
   emptyLabel?: string;
   error?: string;
+  /** Extra content under the control, such as a link to a related form. */
+  footer?: ReactNode;
 }) {
   const labelId = useId();
   const listOptions: SelectOption[] =
@@ -116,6 +119,7 @@ export function SelectField({
         labelledBy={labelId}
         invalid={Boolean(error)}
       />
+      {footer}
     </Field>
   );
 }
