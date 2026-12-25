@@ -119,7 +119,7 @@ owner on 2026-12-21. Branch `reviewer-curation`.
 - Reports are real now (issue #17, `POST /api/me/reports`; the staff moderation queue and resolution workflow are issue #53, PR 79). Stars are
   real (issue #10); the dashboard's Purchases section reads only the database
   and says it is not connected yet.
-- Creator, collection and checkout pages still partly read `lib/catalog.ts`
+- Creator and checkout pages still partly read `lib/catalog.ts`
   (profiles move to the DB in PR #29).
 - Search is keyword-only and labelled so until issue #9 merges and the Cloudflare keys are set.
 - Payments (issue #15) are built for Cashfree sandbox and stay closed until `PAYMENT_PROVIDER` and the Cashfree keys are set; the payout of creator earnings is not decided (the fee is a ledger only).
@@ -149,3 +149,9 @@ owner on 2026-12-21. Branch `reviewer-curation`.
 | # | Issue | Status |
 | --- | --- | --- |
 | 140 | Attach real output screenshots and demo links to saved examples | Implemented on `codex/output-example-media`; awaiting PR verification and approval before merge. No schema migration. Database integration checks require a configured Neon test branch. The eight source previews are prepared locally; live listing updates follow deployment. |
+
+## Collections refresh
+
+| # | Issue | Status |
+| --- | --- | --- |
+| 143 | Refresh Collections: replace sample-only sets with current, curated prompt collections | In review — PR [#144](https://github.com/Vichanshu/prompy/pull/144), branch `codex/143-refresh-collections`. Implemented and owner-reviewed on localhost:3000. Automatic topic-based membership, live counts and paginated results; original URLs retained. Typecheck, 427 unit tests, production build and two select-only database checks passed. Authenticated visual review performed by the owner; further design changes deferred. No migration, deployment or database write. |

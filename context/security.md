@@ -509,3 +509,9 @@ change avoids it. Keep doing that in plans.
       not abort current-account requests or publish their responses.
 
 - [ ] **Creator example media** (issue #140). Validate image and output links on the server: absolute HTTPS, no credentials or whitespace, maximum 2048 characters after normalization. Rendering uses existing safe output components and no-referrer images/links; the server does not fetch supplied URLs. Only the session owner can edit an open revision, and media updates need the normal review before going live. An omitted media field from an older editor preserves stored media; explicit empty strings clear it.
+
+- [ ] **Task collections (issue #143).** Membership matches topic tags on the
+  published revision, combined with `publicPromptWhere`. Overview counts,
+  title previews, homepage links and paginated details use the same rule.
+  Never broaden to editing revisions, AI-tool tags, private folders, unlisted
+  prompts or a hidden sample. Select card metadata only, never prompt bodies.
