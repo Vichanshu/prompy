@@ -1,38 +1,29 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { collections } from "@/lib/catalog";
+import { requireSession } from "@/lib/auth/session";
+import { listCollections } from "@/lib/server/collections";
+import { CollectionCard } from "@/components/collections/collection-card";
+import { CollectionEmptyState } from "@/components/collections/empty-state";
 
-export default function Collections() {
+export const metadata = { title: "Prompt collections | Prompy" };
+
+export default async function Collections() {
+  await requireSession("/collections");
+  const collections = await listCollections();
   return (
-    <main className="site-shell standard-page">
-      <div className="page-heading compact">
-        <span className="eyebrow">CURATED PATHS / SAMPLE CONTENT</span>
-        <h1>
-          Explore collections<em>.</em>
-        </h1>
-        <p>
-          A short route through a task is sometimes more useful than a long list
-          of results.
-        </p>
+    <main className="site-shell standard-page collections-page">
+      <div className="page-heading compact collection-heading">
+        <span className="eyebrow">FIND YOUR NEXT STEP</span>
+        <h1>A collection for<br />what’s next<em>.</em></h1>
+        <p>Pick a task. Find prompts that belong together. From exam prep to your next project, start with a little direction.</p>
       </div>
-      <div className="collection-grid">
-        {collections.map((item, index) => (
-          <Link
-            href={`/collections/${item.slug}`}
-            key={item.slug}
-            className="collection-card"
-          >
-            <span className="eyebrow">
-              COLLECTION {String(index + 1).padStart(2, "0")}
-            </span>
-            <h2>{item.title}</h2>
-            <p>{item.description}</p>
-            <span>
-              {item.ids.length} sample prompts <ArrowUpRight size={18} />
-            </span>
-          </Link>
-        ))}
+      <div className="collection-intro">
+        <p>Curated themes. Fresh prompts.</p>
+        <span>Collections update as matching prompts are published.</span>
+        <Link href="/explore" className="text-link">Browse all prompts <span aria-hidden="true">↗</span></Link>
       </div>
+      {collections.length ? (
+        <div className="collection-grid">{collections.map((collection) => <CollectionCard key={collection.slug} collection={collection} />)}</div>
+      ) : <CollectionEmptyState />}
     </main>
   );
 }

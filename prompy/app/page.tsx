@@ -7,7 +7,8 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { connection } from "next/server";
-import { collections } from "@/lib/catalog";
+import { listCollections, type CollectionSummary } from "@/lib/server/collections";
+import { promptCountLabel } from "@/lib/collections/definitions";
 import { getSession } from "@/lib/auth/session";
 import { listFeaturedPrompts, listHubs } from "@/lib/server/discovery";
 import { withViewerStars } from "@/lib/server/stars";
@@ -29,28 +30,31 @@ async function loadHomeData(): Promise<{
   featured: PromptCardData[];
   hubs: HubSummary[];
   creators: CreatorSummary[];
+  collections: CollectionSummary[];
 }> {
   await connection();
   try {
-    const [featured, hubs, makers, session] = await Promise.all([
+    const [featured, hubs, makers, session, collections] = await Promise.all([
       listFeaturedPrompts(4),
       listHubs(),
       listCreators(1),
       getSession(),
+      listCollections(),
     ]);
     return {
       featured: await withViewerStars(featured, session?.user.id ?? null),
       hubs,
       creators: makers.creators.slice(0, 3),
+      collections,
     };
   } catch (error) {
     console.error("[prompy] home page data unavailable:", error);
-    return { featured: [], hubs: [], creators: [] };
+    return { featured: [], hubs: [], creators: [], collections: [] };
   }
 }
 
 export default async function Home() {
-  const { featured, hubs, creators } = await loadHomeData();
+  const { featured, hubs, creators, collections } = await loadHomeData();
   const hubSlugs = hubs.map((hub) => hub.slug);
   return (
     <main>
@@ -117,12 +121,13 @@ export default async function Home() {
             <p>Small sets of prompts for moments that matter.</p>
           </div>
           <div className="collection-mini-list">
-            {collections.map((item) => (
+            {collections.slice(0, 3).map((item) => (
               <Link key={item.slug} href={`/collections/${item.slug}`}>
-                <span>{item.title}</span>
+                <span>{item.title}<small className="collection-mini-count">{promptCountLabel(item.total)}</small></span>
                 <ArrowRight size={19} />
               </Link>
             ))}
+            <Link href="/collections"><span>{collections.length ? "View all collections" : "Explore collections"}</span><ArrowUpRight size={19} /></Link>
           </div>
         </div>
       </section>

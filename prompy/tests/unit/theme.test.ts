@@ -139,6 +139,8 @@ describe("contrast in both themes", () => {
   // Text and the surface it sits on. All must meet WCAG AA for body text.
   const pairs: [string, string][] = [
     ["ink", "paper"], ["ink", "light"], ["ink", "surface"], ["ink", "tint-panel"], ["ink", "hover"],
+    ["ink", "collection-1"], ["ink", "collection-2"], ["ink", "collection-3"],
+    ["muted", "collection-1"], ["muted", "collection-2"], ["muted", "collection-3"],
     ["muted", "paper"], ["muted", "light"], ["muted", "surface"], ["muted", "tint-section"], ["muted", "tint-strip"],
     ["blue", "paper"], ["blue", "light"], ["blue", "surface"], ["olive", "paper"], ["olive", "light"],
     ["on-ink", "ink"], ["on-ink-muted", "ink"], ["light", "ink"], ["light", "olive"], ["light", "ink-hover"],

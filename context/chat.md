@@ -978,3 +978,25 @@ decided. Times are UTC. Decisions are also in `decisions.md`.
 - PR #141 review follow-up (2026-12-23): example saves carry a revision-scoped example identity so repeated clearing never deletes a secondary row. Legacy omitted-media validation uses the effective stored output inside the save transaction. Editor code previews strip fences like public pages; discovery and trending images use quoted, escaped CSS URLs. User approved merging without the remaining database checks.
 
 - 2026-12-24: While applying the approved output-media imports, longer update saves repeatedly returned a server error. Apply the existing 20-second creation transaction budget to complete update saves as well; retain owner locking and atomic writes. No migration. Verify by retrying the existing revisions through the normal creator and Admin workflow.
+
+## 2026-12-26: Issue #143, Collections refresh
+
+- Owner assigned #143 and requested an isolated branch, localhost:3001 review
+  and no commit before approval. Existing checkout changes are preserved.
+- After the manual-membership plan, owner explicitly chose automatic
+  membership within curated themes. Topic-tag rules match published revisions
+  and normal discovery eligibility. New tags alone do not create themes.
+- Six themes follow a read-only audit of published titles/tags: study, work,
+  web development, content creation, financial research and careers. Original
+  three collection URLs remain. Overview/home counts and previews come from
+  live queries; detail results use shared cards, viewer stars and pagination.
+- Empty themes retain their URLs but are omitted from discovery. Added a
+  distinct error state. No migration, job, dependency or admin-site changes.
+- Typecheck, all 427 unit tests, production build and two select-only
+  database integration checks passed. No test data was created or edited.
+  The preview moved from port 3001 to 3000 at the owner's request because
+  authentication rejected the 3001 origin. The owner signed in, reviewed the
+  result and approved the current design and local commit; further design
+  changes are deferred to later PRs. Agent browser verification covered the
+  public homepage's collection links/counts; authenticated visual review was
+  performed by the owner. Push and PR remain pending.
